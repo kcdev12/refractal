@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
 import { Player } from './player/player.js';
+import { createWorld } from './world/world.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -12,17 +13,14 @@ document.body.appendChild(renderer.domElement);
 document.body.appendChild(VRButton.createButton(renderer));
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x100820);
 const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 2000);
 
 const player = new Player(renderer, camera, scene);
 
-// Placeholder ground until the world lands.
-const ground = new THREE.Mesh(
-  new THREE.CircleGeometry(10, 32).rotateX(-Math.PI / 2),
-  new THREE.MeshBasicMaterial({ color: 0x3a2a40 }),
-);
-scene.add(ground);
+const world = createWorld(scene);
+
+// Debug handle for the console and screenshot scripts.
+window.refractal = { player, world, scene, renderer };
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -30,9 +28,14 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-const clock = new THREE.Clock();
-renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 1 / 30);
+const timer = new THREE.Timer();
+timer.connect(document);
+renderer.setAnimationLoop((time) => {
+  timer.update(time);
+  const dt = Math.min(timer.getDelta(), 1 / 30);
+  const t = timer.getElapsed();
   player.update(dt);
+  world.update(t);
+  world.follow(player.rig.position);
   renderer.render(scene, camera);
 });
