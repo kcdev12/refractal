@@ -1,12 +1,17 @@
 // All gameplay knobs in one place. Tune these while playtesting.
 export const T = {
   // Where crystals live (metres). The sea is toward -Z; the player stands near z = 1..8.
-  box: { minX: -22, maxX: 22, minY: 3.5, maxY: 15, minZ: -28, maxZ: 6 },
+  box: { minX: -16, maxX: 16, minY: 3.5, maxY: 13, minZ: -26, maxZ: 3 }, // kept in front of the hills
   crystalRadius: [0.6, 1.1],
   crystalSpeed: [0.6, 1.5],
-  waveBase: 26, // crystals in wave 1
-  waveGrow: 4, // extra crystals per wave
-  maxCrystals: 48,
+  waveTotal: 400, // crystals sent in wave 1 (a long, steady stream)
+  waveGrow: 100, // extra crystals per later wave
+  waveAlive: 34, // the sky is kept topped up to this many
+  spawnInterval: 0.25, // seconds between top-up spawns
+  maxCrystals: 48, // hard cap (Quest perf)
+  entrySpeed: 6, // extra m/s while flying in from the horizon / down to the player
+  visitorChance: 0.12, // share of crystals that come down to punching reach
+  visitorHold: 5, // seconds a visitor hovers near the player
   aimAssist: 0.025, // extra hit radius per metre of distance
   punchRadius: 0.12, // controller reach added to the crystal radius
   punchSpeed: 0.6, // m/s the controller must be moving for a touch to count as a punch

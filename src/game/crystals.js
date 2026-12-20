@@ -51,6 +51,8 @@ export class Crystals {
       pending: -1, // > 0 while scheduled to shatter (chain delay)
       pendingEnergy: 0,
       pullTo: null,
+      visit: null, // hover point near the player (visitors only)
+      hold: 0,
       pullStrength: 0,
     };
     type.init(c);
@@ -86,8 +88,18 @@ export class Crystals {
     for (const c of this.list) {
       if (c.target) {
         _a.subVectors(c.target, c.pos);
-        if (_a.lengthSq() < 4) c.target = null;
+        if (_a.lengthSq() < 4) c.target = c.visit || null; // visitors continue down to the player
         else c.heading.lerp(_a.normalize(), Math.min(1, dt * 2));
+        if (c.target === c.visit && c.visit && _a.subVectors(c.visit, c.pos).lengthSq() < 0.3) {
+          c.target = null; // arrived: hover
+        }
+      } else if (c.visit) {
+        // Hover near the player, then drift back up to the sky.
+        c.hold -= dt;
+        _a.subVectors(c.visit, c.pos);
+        c.heading.copy(_a).normalize();
+        c.vel.multiplyScalar(Math.max(0, 1 - dt * 3)).addScaledVector(_a, dt * 2);
+        if (c.hold <= 0) { c.visit = null; c.heading.set(0, 1, -1); }
       } else {
         c.heading.x += (Math.random() - 0.5) * dt * 1.5;
         c.heading.y += (Math.random() - 0.5) * dt * 0.8;
@@ -100,12 +112,13 @@ export class Crystals {
         if (c.pos.z > b.maxZ) c.heading.z -= dt * 3;
       }
       c.heading.normalize();
-      c.type.move(c, dt, t, this.particles);
+      if (!c.visit || c.target) c.type.move(c, dt, t, this.particles);
       if (c.pullTo) {
         _a.subVectors(c.pullTo, c.pos).normalize();
         c.vel.addScaledVector(_a, c.pullStrength * dt);
       }
       c.pos.addScaledVector(c.vel, dt);
+      if (c.target) c.pos.addScaledVector(c.heading, T.entrySpeed * dt); // glide in from the horizon quickly
     }
     this._writeInstances(t);
   }
