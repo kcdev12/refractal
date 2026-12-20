@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { T } from '../game/tuning.js';
 
 // Walkable cove: a circle on the sand. Head position is clamped inside it.
 export const WALK_CENTER = new THREE.Vector2(0, 1);
@@ -36,6 +37,16 @@ export class Player {
     this._attachGunsDesktop();
     this._mouse = { right: false, left: false };
     this.desktopPunch = false; // F key, rising edge this frame
+
+    // Floating
+    this.airborne = false;
+    this.vy = 0;
+    this.headVel = 0;
+    this._prevH = null;
+    this.standH = 0;
+    this.crouchMin = 0;
+    this._pushing = false;
+    this.glide = 1; // 0 = tucked, 1 = arms fully out (for HUD/debug)
 
     this.controllers = [];
     this.right = null; // { controller, source }
@@ -83,6 +94,7 @@ export class Player {
     document.addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('keydown', (e) => {
       if (e.code === 'KeyF' && !e.repeat) this._punchKey = true;
+      if (e.code === 'Space' && !e.repeat) this._jumpKey = true;
       this.keys.add(e.code);
     });
     document.addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -114,6 +126,7 @@ export class Player {
     }
     xr.addEventListener('sessionstart', () => {
       this.inXR = true;
+      this._prevH = null;
       document.getElementById('start').classList.add('hidden');
       document.getElementById('crosshair').classList.add('hidden');
       this.camera.position.set(0, 0, 0);
@@ -180,6 +193,92 @@ export class Player {
     }
     this.desktopPunch = !this.inXR && !!this._punchKey;
     this._punchKey = false;
+    this._updateFloat(dt);
+  }
+
+  // ---------- floating ----------
+  // Launch from head-height velocity (a knee bend then a quick push up, no real
+  // jump needed). In the air: low gravity, and the glide depends on how far the
+  // hands are from the chest (a sphere, so direction doesn't matter).
+  _updateFloat(dt) {
+    const F = T.float;
+    if (dt <= 0) return;
+    if (this.inXR) {
+      const h = this.camera.position.y; // head height above the floor (local-floor space)
+      if (this._prevH === null) { this._prevH = h; this._warm = 1; }
+      let v = (h - this._prevH) / dt;
+      this._prevH = h;
+      if (this._warm > 0 || Math.abs(v) > 5) {
+        // First second of a session (pose settling) or a tracking jump: just calibrate.
+        this._warm -= dt;
+        v = 0;
+        this.headVel = 0;
+        this.standH = this.crouchMin = h;
+      }
+      this.headVel += (v - this.headVel) * Math.min(1, dt * 25);
+      if (h > this.standH) this.standH = h;
+      else this.standH -= dt * 0.01; // slowly re-calibrates if the player sits/kneels
+      this.crouchMin = Math.min(this.crouchMin, h);
+      this.crouchMin += (h - this.crouchMin) * Math.min(1, dt * 1.5); // crouch "memory" fades in ~0.7 s
+      // A push starts when the head rises fast out of a crouch. Measure its peak
+      // speed, then launch as it eases off, so a harder push goes higher.
+      if (!this.airborne) {
+        if (!this._pushing && this.headVel > F.launchVel && this.standH - this.crouchMin > F.crouchDepth) {
+          this._pushing = true;
+          this._pushPeak = this.headVel;
+          this._pushT = 0;
+        }
+        if (this._pushing) {
+          this._pushPeak = Math.max(this._pushPeak, this.headVel);
+          this._pushT += dt;
+          if (this.headVel < this._pushPeak * 0.8 || this._pushT > 0.3) {
+            this._pushing = false;
+            this._launch(F.launchBase + F.launchGain * (this._pushPeak - F.launchVel));
+          }
+        }
+      }
+    } else if (this._jumpKey && !this.airborne) {
+      this._launch(6);
+    }
+    this._jumpKey = false;
+    if (!this.airborne) return;
+
+    // Glide amount from the hand-to-chest distance.
+    let ext = 1;
+    if (this.inXR) {
+      this.camera.getWorldPosition(_v);
+      _v.y -= 0.3; // chest is ~30 cm below the eyes
+      let sum = 0, n = 0;
+      for (const hand of Object.values(this.hands)) {
+        if (!hand.entry) continue;
+        sum += hand.pos.distanceTo(_v);
+        n++;
+      }
+      if (n) ext = THREE.MathUtils.clamp((sum / n - F.chestIn) / (F.chestOut - F.chestIn), 0, 1);
+    } else if (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')) ext = 0;
+    this.glide = ext;
+
+    // Rising uses low gravity (launch height comes from the push); the arms only shape the fall.
+    const g = this.vy > 0 ? F.gravityRise : THREE.MathUtils.lerp(F.gravityTucked, F.gravityGlide, ext);
+    const maxFall = THREE.MathUtils.lerp(F.fallTucked, F.fallGlide, ext);
+    this.vy = Math.max(this.vy - g * dt, -maxFall);
+    this.rig.position.y += this.vy * dt;
+    if (this.rig.position.y > F.maxHeight) { this.rig.position.y = F.maxHeight; this.vy = Math.min(this.vy, 0); }
+    if (this.rig.position.y <= 0) {
+      this.rig.position.y = 0;
+      this.vy = 0;
+      this.airborne = false;
+      this.crouchMin = this.standH; // landing dip shouldn't relaunch
+      for (const hand of Object.values(this.hands)) this.haptic(0.4, 40, hand);
+    }
+  }
+
+  _launch(vy) {
+    this.airborne = true;
+    this.vy = Math.min(T.float.launchMax, vy);
+    this.teleportAiming = false;
+    this.arc.visible = this.marker.visible = false;
+    for (const hand of Object.values(this.hands)) this.haptic(0.7, 80, hand);
   }
 
   _updateDesktop(dt) {
@@ -195,8 +294,9 @@ export class Player {
       const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
       const dx = (s * cos - f * sin) / len;
       const dz = (-s * sin - f * cos) / len;
-      this.rig.position.x += dx * MOVE_SPEED * dt;
-      this.rig.position.z += dz * MOVE_SPEED * dt;
+      const sp = MOVE_SPEED * (this.airborne ? T.float.airMoveBoost : 1);
+      this.rig.position.x += dx * sp * dt;
+      this.rig.position.z += dz * sp * dt;
     }
     this._clampToCove();
   }
@@ -213,8 +313,9 @@ export class Player {
         _v.y = 0;
         _v.normalize();
         _v2.crossVectors(_v, UP); // right
-        this.rig.position.addScaledVector(_v, -y * MOVE_SPEED * dt);
-        this.rig.position.addScaledVector(_v2, x * MOVE_SPEED * dt);
+        const sp = MOVE_SPEED * (this.airborne ? T.float.airMoveBoost : 1);
+        this.rig.position.addScaledVector(_v, -y * sp * dt);
+        this.rig.position.addScaledVector(_v2, x * sp * dt);
       }
     }
 
@@ -222,7 +323,7 @@ export class Player {
       const x = right.axes[2] || 0, y = right.axes[3] || 0;
 
       // Right stick forward: aim teleport arc; release to jump.
-      if (y < -0.7) this.teleportAiming = true;
+      if (y < -0.7 && !this.airborne) this.teleportAiming = true;
       if (this.teleportAiming) {
         this._updateArc();
         if (Math.abs(y) < 0.3) {

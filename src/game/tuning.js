@@ -1,5 +1,23 @@
 // All gameplay knobs in one place. Tune these while playtesting.
 export const T = {
+  // Floating / flight. Launch: bend your knees, then push up quickly.
+  float: {
+    launchVel: 0.9, // head must rise faster than this (m/s) ...
+    crouchDepth: 0.15, // ... after dipping at least this far below standing height (m)
+    launchBase: 3.5, // launch speed at the threshold (m/s)
+    launchGain: 3, // extra launch speed per m/s of push-off above the threshold
+    launchMax: 8,
+    gravityRise: 3.5, // m/s^2 on the way up (low gravity)
+    gravityGlide: 2.0, // m/s^2 with arms fully out (any direction)
+    gravityTucked: 9, // m/s^2 with the guns pulled in to the chest
+    fallGlide: 0.7, // max fall speed with arms out (m/s)
+    fallTucked: 12, // max fall speed tucked
+    chestIn: 0.25, // hand-to-chest distance (m) that counts as fully tucked
+    chestOut: 0.55, // ... and as fully extended
+    maxHeight: 30,
+    airMoveBoost: 1.5, // thumbstick speed multiplier while airborne
+  },
+
   // Where crystals live (metres). The sea is toward -Z; the player stands near z = 1..8.
   box: { minX: -16, maxX: 16, minY: 3.5, maxY: 13, minZ: -26, maxZ: 3 }, // kept in front of the hills
   crystalRadius: [0.6, 1.1],
