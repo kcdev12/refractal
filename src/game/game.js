@@ -4,6 +4,8 @@ import { Crystals } from './crystals.js';
 import { Shards } from './shards.js';
 import { Combo } from './combo.js';
 import { Plume } from '../fx/plume.js';
+import { Bolts } from '../fx/bolts.js';
+import { Leaves } from '../fx/leaves.js';
 import { playShatter } from '../core/audio.js';
 
 const _v = new THREE.Vector3();
@@ -16,8 +18,19 @@ export class Game {
     this.particles = particles;
     this.player = player;
     this.crystals = new Crystals(scene, particles);
-    this.shards = new Shards(scene, particles);
+    this.shards = new Shards(scene, particles, { chains: false, max: 300 });
+    this.paint = new Shards(scene, particles, {
+      geometry: new THREE.IcosahedronGeometry(1, 1), additive: false, gravity: 5, drag: 1.4, trail: 0.6, thin: 0.55, stretch: 0.22, max: 500,
+    });
+    this.bolts = new Bolts(scene);
+    this.leaves = new Leaves(scene);
+    // What crystal types get to touch when they explode.
+    this.fx = {
+      particles, player, crystals: this.crystals, shards: this.shards, paint: this.paint,
+      bolts: this.bolts, leaves: this.leaves, schedule: (c, d, p) => this.schedule(c, d, p),
+    };
     this.combo = new Combo();
+    
     this.plume = new Plume(scene, particles, skyUniforms);
     this.wave = 0;
     this.waveSize = 0;
@@ -90,62 +103,44 @@ export class Game {
     this.shatter(c, this.combo.power, dir, false);
   }
 
-  shatter(c, energy, impactDir, chained) {
+  // Break a crystal. power = explosion strength (tier multiplier for direct
+  // hits, decayed for chains). Each type has its own explosion.
+  shatter(c, power, impactDir, chained) {
     this.crystals.remove(c);
     this.lastBreak.copy(c.pos);
-    if (chained) this.stats.chains++;
     this.breaksThisFrame++;
+    if (chained) this.stats.chains++;
     playShatter(this.combo.value, chained);
-    if (chained && this.breaksThisFrame === 1) this.player.haptic(Math.min(1, 0.2 + energy * 0.08), 25);
+    if (chained && this.breaksThisFrame === 1) this.player.haptic(Math.min(1, 0.2 + power * 0.08), 25);
 
-    const n = T.shardCount(energy);
-    const speed = T.shardSpeed(energy);
-    const life = T.shardLife(energy);
-    const size = 0.12 + Math.min(energy, 11) * 0.03;
+    // Shared fracture: a few glass shards (decorative, they don't chain) + flash.
     const p = c.pos;
+    const n = Math.min(14, Math.round(5 + power * 1.5));
     for (let i = 0; i < n; i++) {
-      // Random direction on a sphere, nudged along the impact so it feels like it was punched.
       _d.set(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1).normalize();
       _d.addScaledVector(impactDir, 0.5).normalize();
-      const sp = speed * (0.6 + Math.random() * 0.6);
-      _c.copy(c.color).offsetHSL((Math.random() - 0.5) * 0.12, 0, 0);
-      this.shards.emit(p.x, p.y, p.z, _d.x * sp, _d.y * sp, _d.z * sp, _c, energy, life * (0.7 + Math.random() * 0.5), size);
+      const sp = 3 + Math.random() * 3 * Math.sqrt(power);
+      _c.copy(c.color).lerp(WHITE, Math.random() * 0.4);
+      this.shards.emit(p.x, p.y, p.z, _d.x * sp, _d.y * sp, _d.z * sp, _c, 0, 0.5 + Math.random() * 0.3, 0.1 + 0.02 * power);
     }
+    this.particles.emit(p.x, p.y, p.z, 0, 0, 0, WHITE, c.radius * 4 * Math.sqrt(power), 0.12);
+    this.particles.emit(p.x, p.y, p.z, 0, 0, 0, c.color, c.radius * 8 * Math.sqrt(power), 0.3);
 
-    // Flash + sparks: the "pop".
-    this.particles.emit(p.x, p.y, p.z, 0, 0, 0, WHITE, c.radius * 5, 0.14);
-    this.particles.emit(p.x, p.y, p.z, 0, 0, 0, c.color, c.radius * 9, 0.3);
-    const sparks = chained ? 14 : 26;
-    for (let i = 0; i < sparks; i++) {
-      _d.set(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1).normalize();
-      const sp = 3 + Math.random() * 6 + energy * 0.3;
-      _c.copy(c.color).lerp(WHITE, Math.random() * 0.6);
-      this.particles.emit(p.x, p.y, p.z, _d.x * sp, _d.y * sp, _d.z * sp, _c, 0.06 + Math.random() * 0.08, 0.3 + Math.random() * 0.4, 3);
-    }
+    c.type.explode(this.fx, c, power, impactDir);
+  }
 
-    // High combo: a blast that takes nearby crystals with it after a beat.
-    const R = T.blastRadius(energy);
-    if (R > 0) {
-      for (let i = 0; i < 40; i++) {
-        const a = (i / 40) * Math.PI * 2;
-        this.particles.emit(p.x, p.y, p.z, Math.cos(a) * R * 3, (Math.random() - 0.5) * 2, Math.sin(a) * R * 3, c.color, 0.2, 0.33, 0);
-      }
-      for (const o of this.crystals.list) {
-        if (o.pending > 0) continue;
-        const d = o.pos.distanceTo(p);
-        if (d < R + o.radius) {
-          o.pending = 0.06 + (d / R) * 0.14;
-          o.pendingEnergy = energy * T.chainKeep;
-        }
-      }
-    }
+  // Queue a chained break (bolts, pulls, blasts) after a short delay.
+  schedule(c, delay, power) {
+    if (c.pending > 0 || power < T.minChainPower) return;
+    c.pending = delay;
+    c.pendingEnergy = power;
   }
 
   // Chains: power decays each hop and never touches the combo.
   onShardHit = (c, shardIndex) => {
     this.sinceHit = 0;
-    const p = this.shards.energy[shardIndex] * T.chainKeep;
-    this.shards.getVel(shardIndex, _v).normalize();
+    const p = this.paint.energy[shardIndex] * T.chainKeep;
+    this.paint.getVel(shardIndex, _v).normalize();
     this.shatter(c, p, _v, true);
   };
 
@@ -185,6 +180,9 @@ export class Game {
     }
 
     this.shards.update(dt, this.crystals, this.onShardHit);
+    this.paint.update(dt, this.crystals, this.onShardHit);
+    this.bolts.update(dt);
+    this.leaves.update(dt, t);
 
     // Enough combo detonates everything left, rippling out from the last break.
     if (!this.supernova && this.combo.value >= T.supernovaCombo && list.length) {

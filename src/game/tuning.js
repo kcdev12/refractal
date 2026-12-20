@@ -21,11 +21,11 @@ export const T = {
   chainKeep: 0.8, // a chained explosion has this fraction of the power of the one that set it off
   minChainPower: 0.6, // chains weaker than this fizzle (no further chaining)
 
-  // Generic shatter as a function of power p (1 = no combo)
-  shardCount: (p) => Math.min(40, Math.round(6 * p)),
-  shardSpeed: (p) => Math.min(20, 3.5 + 2.5 * (p - 1)),
-  shardLife: (p) => Math.min(1.6, 0.55 + 0.15 * (p - 1)),
-  blastRadius: (p) => (p < 1.5 ? 0 : Math.min(10, 1.5 * (p - 1))),
+  // Per-type explosion sizes at power 1. Each scales up with tierPower.
+  bolt: { length: 7, width: 0.06, reach: 0.5 }, // lightning: metres
+  leaf: { size: 3 }, // mandelbrot: leaf length in metres
+  splash: { count: 24, speed: 6, size: 0.32 }, // paint
+
   shardHitRadius: 0.25,
   maxShards: 400,
 };
