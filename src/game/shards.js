@@ -61,6 +61,7 @@ export class Shards {
     const list = crystals.list;
     const hr = T.shardHitRadius;
     const trails = this.particles.n < 2200;
+    const minE = T.minChainPower / T.chainKeep; // weaker shards can no longer chain
     for (let i = 0; i < this.max; i++) {
       if (!this.alive[i]) continue;
       this.life[i] -= dt;
@@ -75,7 +76,7 @@ export class Shards {
       const z = (this.pos[i3 + 2] += this.vel[i3 + 2] * dt);
 
       let hit = null;
-      for (let j = 0; j < list.length; j++) {
+      if (this.energy[i] >= minE) for (let j = 0; j < list.length; j++) {
         const c = list[j];
         if (c.pending > 0) continue;
         const dx = c.pos.x - x, dy = c.pos.y - y, dz = c.pos.z - z;

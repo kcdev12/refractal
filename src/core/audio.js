@@ -19,9 +19,45 @@ export function initAudio() {
   noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noise.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  loadPending();
 }
 
 const ok = () => ctx && ctx.state === 'running';
+
+// ---------- samples ----------
+const buffers = new Map(); // name -> AudioBuffer
+const pending = new Map(); // name -> url, loaded once the context exists
+
+export function registerSamples(map) {
+  for (const [name, url] of Object.entries(map)) pending.set(name, url);
+  if (ctx) loadPending();
+}
+
+function loadPending() {
+  for (const [name, url] of pending) {
+    pending.delete(name);
+    fetch(url)
+      .then((r) => r.arrayBuffer())
+      .then((b) => ctx.decodeAudioData(b))
+      .then((buf) => buffers.set(name, buf))
+      .catch((e) => console.warn('audio load failed', url, e));
+  }
+}
+
+// Returns the source node (or null if not loaded / audio locked).
+export function playSample(name, { gain = 1, rate = 1, when = 0, dest = null } = {}) {
+  if (!ok()) return null;
+  const buf = buffers.get(name);
+  if (!buf) return null;
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.playbackRate.value = rate;
+  const g = ctx.createGain();
+  g.gain.value = gain;
+  src.connect(g).connect(dest || master);
+  src.start(ctx.currentTime + when);
+  return src;
+}
 
 function env(gainNode, t, peak, attack, decay) {
   const g = gainNode.gain;

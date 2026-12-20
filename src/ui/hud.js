@@ -31,7 +31,7 @@ export class Hud {
       this.frames = 0;
       this.fpsT = 0;
     }
-    const combo = game.combo.level;
+    const combo = game.combo.value;
     const key = `${combo}|${game.crystals.count}|${game.wave}|${this.fps}`;
     if (key === this.last) {
       this.panel.scale.setScalar(1 + game.combo.pulse * 0.25);

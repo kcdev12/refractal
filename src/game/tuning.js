@@ -12,16 +12,20 @@ export const T = {
   punchSpeed: 0.6, // m/s the controller must be moving for a touch to count as a punch
 
   // Combo
-  comboWindow: 1.0, // seconds to land the next hit before the combo drops
-  chainComboGain: 0.5, // combo added by each chain-reaction shatter
-  supernovaCombo: 20, // combo that detonates the whole sky
+  comboWindow: 0, // seconds to land the next hit before the combo drops; 0 = never times out
+  tiers: [3, 5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+  // Explosion power per tier: index 0 is below 3 combo, index 1 is 3 combo, ... index 13 is 100 combo.
+  // Every explosion size/strength below scales with this. Each tier should be a big, obvious jump.
+  tierPower: [1, 1.7, 2.4, 3.3, 4.2, 5.2, 6.0, 6.8, 7.5, 8.2, 8.8, 9.4, 10, 11],
+  supernovaCombo: 20, // reaching this combo detonates everything in the sky
+  chainKeep: 0.8, // a chained explosion has this fraction of the power of the one that set it off
+  minChainPower: 0.6, // chains weaker than this fizzle (no further chaining)
 
-  // Shatter as a function of energy e (= combo at the moment of the break)
-  shardCount: (e) => Math.min(36, Math.round(5 + e * 2.2)),
-  shardSpeed: (e) => Math.min(18, 3 + e * 0.9),
-  shardLife: (e) => Math.min(1.4, 0.5 + e * 0.06),
-  blastRadius: (e) => (e < 4 ? 0 : Math.min(8, (e - 3) * 0.6)),
-  chainEnergyKeep: 0.9, // chained shatter energy = max(shard energy * this, current combo)
+  // Generic shatter as a function of power p (1 = no combo)
+  shardCount: (p) => Math.min(40, Math.round(6 * p)),
+  shardSpeed: (p) => Math.min(20, 3.5 + 2.5 * (p - 1)),
+  shardLife: (p) => Math.min(1.6, 0.55 + 0.15 * (p - 1)),
+  blastRadius: (p) => (p < 1.5 ? 0 : Math.min(10, 1.5 * (p - 1))),
   shardHitRadius: 0.25,
   maxShards: 400,
 };

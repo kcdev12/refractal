@@ -49,10 +49,10 @@ export class Game {
       return null;
     }
     this.stats.hits++;
-    this.combo.hit(1);
+    this.combo.hit();
     this.sinceHit = 0;
     this.player.haptic(1.0, 60, hand);
-    this.shatter(hit.c, this.combo.value, dir, false);
+    this.shatter(hit.c, this.combo.power, dir, false);
     return hit.t;
   }
 
@@ -84,10 +84,10 @@ export class Game {
 
   _punch(c, hand, dir) {
     this.stats.hits++;
-    this.combo.hit(1);
+    this.combo.hit();
     this.sinceHit = 0;
     this.player.haptic(1.0, 90, hand);
-    this.shatter(c, this.combo.value, dir, false);
+    this.shatter(c, this.combo.power, dir, false);
   }
 
   shatter(c, energy, impactDir, chained) {
@@ -96,12 +96,12 @@ export class Game {
     if (chained) this.stats.chains++;
     this.breaksThisFrame++;
     playShatter(this.combo.value, chained);
-    if (chained && this.breaksThisFrame === 1) this.player.haptic(Math.min(1, 0.25 + this.combo.value * 0.03), 25);
+    if (chained && this.breaksThisFrame === 1) this.player.haptic(Math.min(1, 0.2 + energy * 0.08), 25);
 
     const n = T.shardCount(energy);
     const speed = T.shardSpeed(energy);
     const life = T.shardLife(energy);
-    const size = 0.12 + Math.min(energy, 20) * 0.006;
+    const size = 0.12 + Math.min(energy, 11) * 0.03;
     const p = c.pos;
     for (let i = 0; i < n; i++) {
       // Random direction on a sphere, nudged along the impact so it feels like it was punched.
@@ -135,18 +135,18 @@ export class Game {
         const d = o.pos.distanceTo(p);
         if (d < R + o.radius) {
           o.pending = 0.06 + (d / R) * 0.14;
-          o.pendingEnergy = energy * T.chainEnergyKeep;
+          o.pendingEnergy = energy * T.chainKeep;
         }
       }
     }
   }
 
+  // Chains: power decays each hop and never touches the combo.
   onShardHit = (c, shardIndex) => {
-    this.combo.hit(T.chainComboGain);
     this.sinceHit = 0;
-    const e = Math.max(this.shards.energy[shardIndex] * T.chainEnergyKeep, this.combo.value);
+    const p = this.shards.energy[shardIndex] * T.chainKeep;
     this.shards.getVel(shardIndex, _v).normalize();
-    this.shatter(c, e, _v, true);
+    this.shatter(c, p, _v, true);
   };
 
   update(dt, t) {
@@ -178,9 +178,8 @@ export class Game {
       if (c.pending > 0) {
         c.pending -= dt;
         if (c.pending <= 0) {
-          this.combo.hit(T.chainComboGain);
           _v.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
-          this.shatter(c, Math.max(c.pendingEnergy, this.combo.value), _v, true);
+          this.shatter(c, c.pendingEnergy, _v, true);
         }
       }
     }
@@ -192,7 +191,7 @@ export class Game {
       this.supernova = true;
       for (const c of list) {
         c.pending = 0.1 + c.pos.distanceTo(this.lastBreak) / 35;
-        c.pendingEnergy = this.combo.value;
+        c.pendingEnergy = this.combo.power;
       }
     }
 
