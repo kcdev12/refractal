@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import { playShot } from '../core/audio.js';
 
-const COOLDOWN = 0.07; // minimum seconds between shots (click as fast as you like)
-const AUTO_RATE = 0.13; // held trigger auto-fire interval
+const COOLDOWN = 0.05; // debounce: semi-auto, one shot per trigger pull
 const FLASH_TIME = 0.045;
 const TRACER_TIME = 0.08;
 const MAX_RANGE = 120;
@@ -78,10 +77,10 @@ export class Gun {
     this._end = new THREE.Vector3();
   }
 
-  // Returns true if a shot fires this frame.
-  wantsFire(dt, pressed, held) {
+  // Returns true if a shot fires this frame. Only a fresh trigger pull fires.
+  wantsFire(dt, pressed) {
     this.since += dt;
-    if ((pressed && this.since >= COOLDOWN) || (held && this.since >= AUTO_RATE)) {
+    if (pressed && this.since >= COOLDOWN) {
       this.since = 0;
       return true;
     }

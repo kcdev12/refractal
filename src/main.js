@@ -25,9 +25,10 @@ const player = new Player(renderer, camera, scene);
 const world = createWorld(scene);
 
 const particles = new Particles(scene);
-const gun = new Gun(player.gunAnchor, scene, particles);
+const hands = [player.hands.right, player.hands.left];
+const guns = hands.map((h) => new Gun(h.anchor, scene, particles));
 const game = new Game(scene, particles, player, world.skyUniforms);
-const hud = new Hud(player.gunAnchor);
+const hud = new Hud(player.hands.right.anchor);
 
 // Audio needs a user gesture; any click (start overlay or Enter VR) unlocks it.
 window.addEventListener('pointerdown', initAudio);
@@ -44,7 +45,7 @@ function pointScale() {
 }
 
 // Debug handle for the console and screenshot scripts.
-window.refractal = { player, world, scene, renderer, particles, gun, game };
+window.refractal = { player, world, scene, renderer, particles, guns, game };
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -62,13 +63,17 @@ renderer.setAnimationLoop((time) => {
   world.update(t);
   world.follow(player.rig.position);
 
-  if (gun.wantsFire(dt, player.triggerPressed, player.triggerDown)) {
-    player.getAim(aimO, aimD);
-    const hitDist = game.shoot(aimO, aimD); // a hit does its own, stronger haptic
-    if (hitDist === null) player.haptic(0.5, 30);
-    gun.fire(aimO, aimD, hitDist);
+  for (let i = 0; i < 2; i++) {
+    const hand = hands[i], gun = guns[i];
+    if (gun.wantsFire(dt, hand.triggerPressed)) {
+      player.getAim(aimO, aimD, hand);
+      const hitDist = game.shoot(aimO, aimD, hand); // a hit does its own, stronger haptic
+      if (hitDist === null) player.haptic(0.5, 30, hand);
+      gun.fire(aimO, aimD, hitDist);
+    }
+    gun.update(dt);
   }
-  gun.update(dt);
+  game.checkPunches();
   game.update(dt, t);
   hud.update(dt, game);
   particles.update(dt, pointScale());

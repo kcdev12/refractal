@@ -8,6 +8,8 @@ export const T = {
   waveGrow: 4, // extra crystals per wave
   maxCrystals: 48,
   aimAssist: 0.025, // extra hit radius per metre of distance
+  punchRadius: 0.12, // controller reach added to the crystal radius
+  punchSpeed: 0.6, // m/s the controller must be moving for a touch to count as a punch
 
   // Combo
   comboWindow: 1.0, // seconds to land the next hit before the combo drops

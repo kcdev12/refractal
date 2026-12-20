@@ -30,13 +30,12 @@ export class Player {
     this.locked = false;
     this.inXR = false;
 
-    // Gun anchor: child of camera on desktop, child of the right controller in XR.
-    this.gunAnchor = new THREE.Group();
-    this._attachGunDesktop();
-
-    this.triggerDown = false;
-    this.triggerPressed = false; // rising edge this frame
-    this._prevTrigger = false;
+    // One hand per side. Each has a gun anchor: child of the camera on desktop,
+    // child of that controller in XR. Triggers are edge-detected (semi-auto).
+    this.hands = { right: makeHand('right'), left: makeHand('left') };
+    this._attachGunsDesktop();
+    this._mouse = { right: false, left: false };
+    this.desktopPunch = false; // F key, rising edge this frame
 
     this.controllers = [];
     this.right = null; // { controller, source }
@@ -47,10 +46,12 @@ export class Player {
   }
 
   // ---------- desktop ----------
-  _attachGunDesktop() {
-    this.camera.add(this.gunAnchor);
-    this.gunAnchor.position.set(0.22, -0.22, -0.45);
-    this.gunAnchor.rotation.set(0, 0, 0);
+  _attachGunsDesktop() {
+    for (const h of Object.values(this.hands)) {
+      this.camera.add(h.anchor);
+      h.anchor.position.set(h.name === 'right' ? 0.22 : -0.22, -0.22, -0.45);
+      h.anchor.rotation.set(0, 0, 0);
+    }
   }
 
   _setupDesktop() {
@@ -69,13 +70,21 @@ export class Player {
       this.pitch -= e.movementY * 0.0022;
       this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch));
     });
+    // Left click = right gun, right click = left gun.
     document.addEventListener('mousedown', (e) => {
-      if (this.locked && e.button === 0) this._mouseDown = true;
+      if (!this.locked) return;
+      if (e.button === 0) this._mouse.right = true;
+      if (e.button === 2) this._mouse.left = true;
     });
     document.addEventListener('mouseup', (e) => {
-      if (e.button === 0) this._mouseDown = false;
+      if (e.button === 0) this._mouse.right = false;
+      if (e.button === 2) this._mouse.left = false;
     });
-    document.addEventListener('keydown', (e) => this.keys.add(e.code));
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyF' && !e.repeat) this._punchKey = true;
+      this.keys.add(e.code);
+    });
     document.addEventListener('keyup', (e) => this.keys.delete(e.code));
   }
 
@@ -89,16 +98,17 @@ export class Player {
       this.controllers.push(entry);
       controller.addEventListener('connected', (e) => {
         entry.source = e.data;
-        if (e.data.handedness === 'left') this.left = entry;
-        else {
-          this.right = entry;
-          controller.add(this.gunAnchor);
-          this.gunAnchor.position.set(0, 0, 0);
-        }
+        const hand = e.data.handedness === 'left' ? this.hands.left : this.hands.right;
+        if (hand.name === 'left') this.left = entry;
+        else this.right = entry;
+        hand.entry = entry;
+        controller.add(hand.anchor);
+        hand.anchor.position.set(0, 0, 0);
       });
       controller.addEventListener('disconnected', () => {
         if (this.right === entry) this.right = null;
         if (this.left === entry) this.left = null;
+        for (const h of Object.values(this.hands)) if (h.entry === entry) h.entry = null;
         entry.source = null;
       });
     }
@@ -112,8 +122,9 @@ export class Player {
     xr.addEventListener('sessionend', () => {
       this.inXR = false;
       this.right = this.left = null;
+      for (const h of Object.values(this.hands)) h.entry = null;
       this.camera.position.set(0, DESKTOP_EYE, 0);
-      this._attachGunDesktop();
+      this._attachGunsDesktop();
       document.getElementById('start').classList.remove('hidden');
     });
   }
@@ -136,10 +147,11 @@ export class Player {
   }
 
   // ---------- aim + haptics (used by the gun) ----------
-  getAim(origin, dir) {
+  // Aim ray of a hand's gun. On desktop both guns aim at the crosshair.
+  getAim(origin, dir, hand = this.hands.right) {
     if (this.inXR) {
-      this.gunAnchor.getWorldPosition(origin);
-      this.gunAnchor.getWorldQuaternion(_q);
+      hand.anchor.getWorldPosition(origin);
+      hand.anchor.getWorldQuaternion(_q);
       dir.set(0, 0, -1).applyQuaternion(_q);
     } else {
       this.camera.getWorldPosition(origin);
@@ -147,22 +159,27 @@ export class Player {
     }
   }
 
-  haptic(intensity, ms) {
-    const act = this.right?.source?.gamepad?.hapticActuators?.[0];
+  haptic(intensity, ms, hand = this.hands.right) {
+    const act = hand.entry?.source?.gamepad?.hapticActuators?.[0];
     if (act?.pulse) act.pulse(intensity, ms);
   }
 
   // ---------- per-frame ----------
   update(dt) {
-    let trigger = false;
-    if (this.inXR) trigger = this._updateXR(dt);
-    else {
-      this._updateDesktop(dt);
-      trigger = !!this._mouseDown;
+    if (this.inXR) this._updateXR(dt);
+    else this._updateDesktop(dt);
+    for (const h of Object.values(this.hands)) {
+      const down = this.inXR ? !!h.entry?.source?.gamepad?.buttons[0]?.pressed : this._mouse[h.name];
+      h.triggerPressed = down && !h.triggerDown;
+      h.triggerDown = down;
+      // Hand velocity, for punches.
+      h.anchor.getWorldPosition(_v);
+      if (h.hasPrev && dt > 0) h.vel.subVectors(_v, h.pos).divideScalar(dt);
+      h.pos.copy(_v);
+      h.hasPrev = true;
     }
-    this.triggerPressed = trigger && !this._prevTrigger;
-    this.triggerDown = trigger;
-    this._prevTrigger = trigger;
+    this.desktopPunch = !this.inXR && !!this._punchKey;
+    this._punchKey = false;
   }
 
   _updateDesktop(dt) {
@@ -185,7 +202,6 @@ export class Player {
   }
 
   _updateXR(dt) {
-    let trigger = false;
     const left = this.left?.source?.gamepad;
     const right = this.right?.source?.gamepad;
 
@@ -203,7 +219,6 @@ export class Player {
     }
 
     if (right) {
-      trigger = !!right.buttons[0]?.pressed;
       const x = right.axes[2] || 0, y = right.axes[3] || 0;
 
       // Right stick forward: aim teleport arc; release to jump.
@@ -226,7 +241,6 @@ export class Player {
       this.right.prevX = x;
     }
     this._clampToCove();
-    return trigger;
   }
 
   _updateArc() {
@@ -281,6 +295,19 @@ export class Player {
       this.rig.position.z -= dz * k;
     }
   }
+}
+
+function makeHand(name) {
+  return {
+    name,
+    anchor: new THREE.Group(),
+    entry: null,
+    triggerDown: false,
+    triggerPressed: false,
+    pos: new THREE.Vector3(),
+    vel: new THREE.Vector3(),
+    hasPrev: false,
+  };
 }
 
 function clampXZ(p) {

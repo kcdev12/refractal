@@ -41,7 +41,7 @@ export class Game {
   }
 
   // Returns the hit distance (for the tracer) or null on a miss.
-  shoot(origin, dir) {
+  shoot(origin, dir, hand) {
     this.stats.shots++;
     const hit = this.crystals.raycast(origin, dir);
     if (!hit) {
@@ -51,9 +51,43 @@ export class Game {
     this.stats.hits++;
     this.combo.hit(1);
     this.sinceHit = 0;
-    this.player.haptic(1.0, 60);
+    this.player.haptic(1.0, 60, hand);
     this.shatter(hit.c, this.combo.value, dir, false);
     return hit.t;
+  }
+
+  // Punching: a controller touching a crystal at speed is a direct hit.
+  // Desktop: F punches anything within reach in front of the camera.
+  checkPunches() {
+    const list = this.crystals.list;
+    for (const hand of Object.values(this.player.hands)) {
+      if (!this.player.inXR) break;
+      if (hand.vel.lengthSq() < T.punchSpeed * T.punchSpeed) continue;
+      for (let i = list.length - 1; i >= 0; i--) {
+        const c = list[i];
+        const r = c.radius + T.punchRadius;
+        if (c.pos.distanceToSquared(hand.pos) < r * r) {
+          this._punch(c, hand, _d.copy(hand.vel).normalize());
+          break;
+        }
+      }
+    }
+    if (this.player.desktopPunch) {
+      this.player.camera.getWorldPosition(_v);
+      this.player.camera.getWorldDirection(_d);
+      _v.addScaledVector(_d, 1.0);
+      for (const c of list) {
+        if (c.pos.distanceTo(_v) < c.radius + 1.2) { this._punch(c, this.player.hands.right, _d); break; }
+      }
+    }
+  }
+
+  _punch(c, hand, dir) {
+    this.stats.hits++;
+    this.combo.hit(1);
+    this.sinceHit = 0;
+    this.player.haptic(1.0, 90, hand);
+    this.shatter(c, this.combo.value, dir, false);
   }
 
   shatter(c, energy, impactDir, chained) {
