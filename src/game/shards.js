@@ -30,6 +30,8 @@ export class Shards {
     this.size = new Float32Array(max);
     this.spin = new Float32Array(max);
     this.colors = Array.from({ length: max }, () => new THREE.Color());
+    this.tag = new Array(max).fill(null); // owner tag (the chain a paint blob belongs to)
+    this.curTag = null; // stamped on every emit
     this.next = 0;
     this.activeCount = 0;
 
@@ -57,6 +59,7 @@ export class Shards {
     this.size[i] = size;
     this.spin[i] = Math.random() * 6;
     this.colors[i].copy(color);
+    this.tag[i] = this.curTag;
   }
 
   // onHit(crystal, shardIndex) is called when a shard touches a crystal; the shard dies.

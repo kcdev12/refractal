@@ -25,13 +25,16 @@ function starGeometry() {
 
 const frag = /* glsl */ `
 uniform float uTime;
+uniform float uMono;
 varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec3 vI;
 void main() {
   float f = 1.0 - abs(dot(normalize(vN), vV));
   float flick = 0.75 + 0.25 * sin(uTime * 47.0 + vI.x * 13.0) * sin(uTime * 23.0 + vP.y * 9.0);
   float tip = smoothstep(0.9, 1.6, length(vP));
   vec3 c = mix(vec3(0.25, 0.5, 1.0), vec3(0.85, 0.95, 1.0), f * f + tip) * flick * vI.y;
-  gl_FragColor = vec4(c + vec3(pow(f, 4.0)), 0.9);
+  c += vec3(pow(f, 4.0));
+  c = mix(c, vec3(smoothstep(0.5, 0.8, f) * 1.3), uMono); // level 4: black with white outline
+  gl_FragColor = vec4(c, 0.9);
 }`;
 
 const SPARK = new THREE.Color(0.75, 0.9, 1.0);
@@ -80,10 +83,12 @@ export const lightning = {
   // Bolts: 3-4 jagged leaps; each snaps to a crystal roughly in its path, and
   // anything the bolt passes close to is chained. Longer/thicker with power.
   explode(fx, c, power) {
-    const n = power >= 2.4 ? 4 : 3;
-    const L = Math.min(45, T.bolt.length * power);
-    const width = Math.min(0.4, T.bolt.width * Math.pow(power, 0.7));
-    const reach = T.bolt.reach + 0.15 * power;
+    // Lightning keeps its pre-round-3 size and reach: undo the global explosion scale, apply its own.
+    const P = power * T.lightningScale / (T.explosionScale || 1);
+    const n = P >= 2.4 ? 4 : 3;
+    const L = Math.min(45, T.bolt.length * P);
+    const width = Math.min(0.4, T.bolt.width * Math.pow(P, 0.7));
+    const reach = T.bolt.reach + 0.15 * P;
     const dirs = [];
     for (let i = 0; i < n; i++) {
       // Spread the bolts around the whole sphere (no two closer than ~70 deg) so the burst is 3D.
@@ -101,7 +106,7 @@ export const lightning = {
         if (d < bestD && _a.dot(_d) > d * 0.82) { best = o; bestD = d; }
       }
       if (best) _end.copy(best.pos); else _end.copy(c.pos).addScaledVector(_d, L);
-      const pts = fx.bolts.add(c.pos, _end, width, 0.32 + 0.04 * power);
+      const pts = fx.bolts.add(c.pos, _end, width, 0.32 + 0.04 * P);
       // Side branches.
       for (let k = 0; k < 2; k++) {
         const j = 2 + ((Math.random() * (pts.length - 4)) | 0);
@@ -129,7 +134,7 @@ export const lightning = {
     }
     for (let k = 0; k < 30; k++) {
       randDir(_a);
-      const sp = rand(4, 12) * Math.sqrt(power);
+      const sp = rand(4, 12) * Math.sqrt(P);
       fx.particles.emit(c.pos.x, c.pos.y, c.pos.z, _a.x * sp, _a.y * sp, _a.z * sp, SPARK, 0.06, rand(0.2, 0.5), 2, 5);
     }
   },

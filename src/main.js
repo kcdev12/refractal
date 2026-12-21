@@ -1,18 +1,21 @@
 import * as THREE from 'three';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
 import { Player } from './player/player.js';
-import { createWorld } from './world/world.js';
 import { Particles } from './fx/particles.js';
 import { Gun, LEVELS, MAX_LEVEL } from './game/gun.js';
 import { Bullets } from './fx/bullets.js';
 import { T } from './game/tuning.js';
-import { initAudio, musicPlaying, playSample, playFor } from './core/audio.js';
+import { initAudio, playSample, playFor } from './core/audio.js';
+import { music, musicPlaying } from './core/music.js';
 import { Game } from './game/game.js';
 import { Hud } from './ui/hud.js';
 import { Callout } from './ui/callout.js';
 import { SettingsMenu } from './ui/settings.js';
 import { Status } from './ui/status.js';
 import { GameOver } from './ui/gameover.js';
+import { Spatial } from './core/spatial.js';
+import { Director } from './game/director.js';
+import { Tally } from './ui/tally.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -28,25 +31,33 @@ const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerH
 
 const player = new Player(renderer, camera, scene);
 
-const world = createWorld(scene);
-
 const particles = new Particles(scene);
 const hands = [player.hands.right, player.hands.left];
 const bullets = new Bullets(scene);
 const guns = hands.map((h) => new Gun(h.anchor, bullets, particles, scene, camera));
-const game = new Game(scene, particles, player, world.skyUniforms);
-const hud = new Hud(player.hands.right.anchor);
+const game = new Game(scene, particles, player, {});
+const hud = new Hud(hands);
 const callout = new Callout(scene, camera);
 const settings = new SettingsMenu(scene, player);
-game.combo.onTier = (threshold) => callout.show(threshold);
+game.onCombo = (n) => callout.show(n); // a new best combo for the level
 game.guns = guns;
 // A collected gun pickup lands on the gun that shot it and upgrades it (or the other gun if that one is maxed).
 const status = new Status(camera, renderer);
+const spatial = new Spatial(scene, camera);
 const gameOver = new GameOver(scene, player, renderer, () => game.reset());
-game.onDamage = () => status.damage();
+const tally = new Tally(camera, renderer);
+// Levels: environments, ramp to a chaotic finale, warp tunnel + score tally between levels.
+const director = new Director({ scene, game, player, spatial, tally, guns, callout });
+game.onReset = () => director.restart();
+// Music follows the level; a level change crossfades across the warp.
+director.onLevel = (def) => music.set(def.music);
+director.onWarp = (next) => music.set(next.music, T.level.warp * 0.6);
+music.set(director.def.music);
+game.director = director;
+game.onDamage = (light) => status.damage(light);
 game.onGameOver = () => {
   playSample('gameover', { gain: 0.9 });
-  gameOver.show(game.score ?? 0, Math.floor(game.combo.best), game.wave);
+  gameOver.show(game.score, Math.max(game.streaks.right.best, game.streaks.left.best), game.bestCombo, director.index + 1);
 };
 game.pickups.onCollect = (p, hand) => {
   if (p.kind === 'heart') {
@@ -64,7 +75,7 @@ game.pickups.onCollect = (p, hand) => {
   playSample('upgrade', { gain: 0.8 });
 };
 // Debug handle for the console and screenshot scripts.
-window.refractal = { T, bullets, gameOver, status, player, world, scene, renderer, particles, guns, game, callout, musicPlaying, settings };
+window.refractal = { director, tally, spatial, T, bullets, gameOver, status, player, world: { update: (t) => director.env?.update(t, 0) }, scene, renderer, particles, guns, game, callout, musicPlaying, music, settings };
 
 // Audio needs a user gesture; any click (start overlay or Enter VR) unlocks it.
 window.addEventListener('pointerdown', initAudio);
@@ -78,19 +89,22 @@ const pellets = [];
 function pull(hand, gun, t) {
   player.getAim(aimO, aimD, hand);
   game.stats.shots++;
+  const chain = game.beginShot(hand);
+  const streak = game.streakOf(hand);
   if (LEVELS[gun.level] === 'beam') {
     gun.startBeam();
+    gun.beamChain = chain;
     gun.beamSound = playFor('beam', T.guns.beamTime, { gain: 0.9 });
     return;
   }
   let hit = false;
   for (const d of gun.pattern(aimD, pellets)) {
-    const dist = game.shootRay(aimO, d, hand);
+    const dist = game.shootRay(aimO, d, hand, chain);
     if (dist !== null) hit = true;
-    gun.bullet(aimO, d, dist, game.combo.value);
+    gun.bullet(aimO, d, dist, streak.value);
   }
-  if (!hit) { game.combo.miss(); player.haptic(0.5, 30, hand); }
-  gun.fireFx(aimD, game.combo.value);
+  if (!hit) { streak.miss(); player.haptic(0.5, 30, hand); }
+  gun.fireFx(aimD, streak.value);
 }
 
 window.refractal.pull = pull;
@@ -98,9 +112,9 @@ window.refractal.pull = pull;
 // Beam: sweeps for ~1 s; everything it passes through is a direct hit. No hit at all = a miss.
 function beam(dt, t, hand, gun) {
   player.getAim(aimO, aimD, hand);
-  gun.beamHits += game.beamSweep(aimO, aimD, T.guns.beamHitRadius, hand);
-  if (!gun.updateBeam(dt, t, aimD, game.combo.value)) {
-    if (!gun.beamHits) game.combo.miss();
+  gun.beamHits += game.beamSweep(aimO, aimD, T.guns.beamHitRadius, hand, gun.beamChain);
+  if (!gun.updateBeam(dt, t, aimD, game.streakOf(hand).value)) {
+    if (!gun.beamHits) game.streakOf(hand).miss();
   } else if (Math.random() < 0.5) player.haptic(0.6, 20, hand);
 }
 
@@ -125,22 +139,24 @@ renderer.setAnimationLoop((time) => {
   const dt = Math.min(timer.getDelta(), 1 / 30);
   const t = timer.getElapsed();
   player.update(dt);
-  world.update(t);
-  world.follow(player.rig.position);
+  director.update(dt, t);
+  music.update();
 
   settings.update();
   const over = gameOver.update(dt);
   for (let i = 0; i < 2; i++) {
     const hand = hands[i], gun = guns[i];
-    if (!settings.open && !over && gun.wantsFire(dt, hand.triggerPressed)) pull(hand, gun, t);
+    if (!settings.open && !over && director.playing && gun.wantsFire(dt, hand.triggerPressed)) pull(hand, gun, t);
     if (gun.beamT > 0) beam(dt, t, hand, gun);
-    gun.update(dt);
+    gun.update(dt, t);
   }
   bullets.update(dt);
-  game.checkPunches();
   game.update(dt, t);
   hud.update(dt, game);
+  game.pixelScale = renderer.xr.isPresenting ? 800 // Quest 2 eye buffer
+    : renderer.domElement.height / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
   status.update(dt, game, t);
+  spatial.update(dt, game);
   callout.update(dt);
   particles.update(dt, pointScale());
   renderer.render(scene, camera);

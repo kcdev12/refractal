@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // One pooled, additive point cloud for every small glowing bit in the game
-// (sputter puffs, sparks, muzzle sparks, the reward plume). Alive particles are
+// (sputter puffs, sparks, muzzle sparks). Alive particles are
 // kept packed at the front of the buffers so the draw range is tight.
 const MAX = 3000;
 

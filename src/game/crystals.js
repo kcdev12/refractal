@@ -30,7 +30,7 @@ export class Crystals {
 
   get count() { return this.list.length; }
 
-  spawn(fromFar = true, type = pickType()) {
+  spawn(fromFar = true, type = pickType(this.allow)) {
     if (this.list.length >= T.maxCrystals) return null;
     const b = T.box;
     const target = new THREE.Vector3(rand(b.minX, b.maxX), rand(b.minY, b.maxY), rand(b.minZ, b.maxZ));

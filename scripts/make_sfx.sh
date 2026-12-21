@@ -39,12 +39,6 @@ ffmpeg -loglevel error -y -i $src/fs719131.mp3 -i $src/fs495118.mp3 -filter_comp
 [0]volume=1[a];[1]atrim=0.06:0.5,asetpts=PTS-STARTPTS,adelay=25,volume=0.8[b];[a][b]amix=inputs=2:normalize=0" "$tmp/p.wav"
 norm "$tmp/p.wav" $out/paint.mp3
 
-# Plume: long magic glitter + glass shimmer.
-ffmpeg -loglevel error -y -i $src/fs211624.mp3 -i $src/fs361704.mp3 -filter_complex "\
-[0]atrim=0.1:7.5,asetpts=PTS-STARTPTS,afade=t=in:d=0.2,afade=t=out:st=5:d=2.4[g];\
-[1]atrim=0.5:6.5,asetpts=PTS-STARTPTS,volume=0.7,afade=t=out:st=4:d=2[s];[g][s]amix=inputs=2:normalize=0" "$tmp/pl.wav"
-norm "$tmp/pl.wav" $out/plume.mp3
-
 # Black hole: deep sub drop with a reversed sparkle whoosh sucking inward on top.
 ffmpeg -loglevel error -y -i $src/fs879281.mp3 -i $src/fs877981.mp3 -filter_complex "\
 [0]atrim=0:3.2,afade=t=out:st=2:d=1.2[sub];\
@@ -76,9 +70,13 @@ norm "$tmp/hurt.wav" $out/hurt.mp3
 ffmpeg -loglevel error -y -i $src/fs533034.mp3 -af "afade=t=out:st=4.2:d=0.6" "$tmp/go.wav"
 norm "$tmp/go.wav" $out/gameover.mp3
 
-# Tier pulse (combo 3): a soft starry UI click, quiet and short.
-ffmpeg -loglevel error -y -i $src/fs876009.mp3 -af "afade=t=out:st=0.5:d=0.5" "$tmp/tier.wav"
-norm "$tmp/tier.wav" $out/tier.mp3
+# Warp entry: a drive spooling up.
+ffmpeg -loglevel error -y -i $src/fs630037.mp3 -af "afade=t=out:st=1.2:d=0.4" "$tmp/w.wav"
+norm "$tmp/w.wav" $out/warpin.mp3
+
+# Level 3 background explosion (one-shot, played quietly for far-off flashes).
+ffmpeg -loglevel error -y -i $src/fs372086.mp3 -af "afade=t=out:st=3.4:d=0.9" "$tmp/b.wav"
+norm "$tmp/b.wav" $out/boom.mp3
 
 rm -rf "$tmp"
 ls -la $out

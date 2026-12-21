@@ -5,6 +5,11 @@ Planet and ring maps in `public/textures/` (2k_saturn.jpg, 2k_saturn_ring_alpha.
 2k_moon.jpg, 2k_mars.jpg) are by **Solar System Scope** (https://www.solarsystemscope.com/textures/),
 licensed **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/).
 
+Beach sand (`public/textures/sand.jpg`, `sand_n.jpg`) is from
+[Sand Texture - Sand - Seamless Texture with normalmap](https://opengameart.org/content/sand-texture-sand-seamless-texture-with-normalmap)
+by **Keith333** on OpenGameArt, licensed **CC BY 3.0** (https://creativecommons.org/licenses/by/3.0/).
+Sources in `assets/texturesource/`; resized by `scripts/make_textures.sh`.
+
 ## Sound effects
 All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freesound HQ previews) are in
 `assets/audiosource/`; `scripts/make_sfx.sh` trims, layers and normalises them into `public/audio/sfx/`.
@@ -18,10 +23,7 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs877981.mp3 | [Whoosh Magic Sparkle](https://freesound.org/s/877981/) | Qvantor | black hole well (reversed) |
 | fs719131.mp3 | [Splat 3](https://freesound.org/s/719131/) | sebastientate | paint break |
 | fs495118.mp3 | [Wet Splat 1](https://freesound.org/s/495118/) | nebulasnails | paint break |
-| fs211624.mp3 | [Magic Wand Glitter](https://freesound.org/s/211624/) | qubodup | sky-clear plume |
-| fs361704.mp3 | [Shimmer glass](https://freesound.org/s/361704/) | Dasgoat | sky-clear plume |
 | fs221536.mp3 | [Glass Shards 2](https://freesound.org/s/221536/) | unfa | mandelbrot break (shards rustling) |
-| fs876009.mp3 | [Starry_UI_Click_62](https://freesound.org/s/876009/) | SignatureSoundsOrg | combo-3 tier pulse |
 | fs879281.mp3 | [Sub Drop](https://freesound.org/s/879281/) | Qvantor | black hole well (plus fs877981 reversed) |
 | fs220173.mp3 | [Spacey 1up/Power up](https://freesound.org/s/220173/) | GameAudio | pickup collected |
 | fs735168.mp3 | [Item Pickup Chime](https://freesound.org/s/735168/) | Irolan | gun upgrade lands |
@@ -29,12 +31,38 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs878324.mp3 | [8-Bit Explosion](https://freesound.org/s/878324/) | Qvantor | voxel critter destroyed |
 | fs475005.mp3 | [Synth Bass Drop Impact](https://freesound.org/s/475005/) | AlexLane | hurt (critter reached you) |
 | fs533034.mp3 | [8-bit Game Over Sound/Tune](https://freesound.org/s/533034/) | EVRetro | game over |
+| fs630037.mp3 | [Warp Drive Initiate](https://freesound.org/s/630037/) | el_boss | warp jump (`warpin.mp3`) |
+| fs372086.mp3 | [Distant Explosion](https://freesound.org/s/372086/) | Mr_KeybOred | level 3 background explosions (`boom.mp3`) |
+
+## 3D loops
+All CC0 from Freesound (HQ previews in `assets/audiosource/`); `scripts/make_loops.sh` trims them,
+crossfades the loop seam and loudness-matches them into `public/audio/loops/*.ogg`.
+
+| File | Freesound sound | Author | Used in |
+|---|---|---|---|
+| fs871766.mp3 | [ELECArc_Sparking Electricity Bed](https://freesound.org/s/871766/) | harrisonlace | lightning crystal hum |
+| fs772279.mp3 | [MUSCChim_Atonal Crystal Chime Texture 1_EM](https://freesound.org/s/772279/) | newlocknew | Mandelbrot crystal hum |
+| fs521392.mp3 | [Water bubbles loop](https://freesound.org/s/521392/) | GoldenTricycle | paint crystal hum |
+| fs875512.mp3 | [Ambient Deep Bubbly Rumble Loop](https://freesound.org/s/875512/) | loganzsound | black hole hum |
+| fs877805.mp3 | [Slow Heartbeat - Deep Steady Pulse](https://freesound.org/s/877805/) | gionui | critter pulse (pitched down) |
+| fs232115.mp3 | [Electronic Pounding Sound mono](https://freesound.org/s/232115/) | tec_studio | critter pulse (low-passed layer) |
+| fs852826.mp3 | [Gentle Ocean Waves Loop](https://freesound.org/s/852826/) | kkenny101 | level 1 shoreline ambience |
+| fs883852.mp3 | [Hyperspace Travel Loop](https://freesound.org/s/883852/) | Qvantor | warp tunnel |
+| fs883868.mp3 | [Alien Ship Idle Loop](https://freesound.org/s/883868/) | Qvantor | level 2 ship deck ambience |
+| fs320788.mp3 | [distant explosions](https://freesound.org/s/320788/) | Kostrava | level 3 battle ambience |
 
 ## Music
-`public/audio/music/ambient.ogg` is built by `scripts/make_music.sh` from
-[Remove Control Pad [F Major]](https://freesound.org/s/588181/) by deadrobotmusic (CC0), source in
-`assets/audiosource/fs588181.mp3`: the steady middle section, tail crossfaded into its head for a
-seamless loop.
+All CC0 from Freesound (HQ previews in `assets/audiosource/`); `scripts/make_music.sh` trims, fades and
+loudness-matches them into `public/audio/music/*.ogg`.
+
+| File | Freesound sound | Author | Used in |
+|---|---|---|---|
+| fs588181.mp3 | [Remove Control Pad [F Major]](https://freesound.org/s/588181/) | deadrobotmusic | level 1 (`beach1`) |
+| fs436130.mp3 | [Em Pentatonic Pads 80bpm.WAV](https://freesound.org/s/436130/) | BuytheField | level 1 (`beach2`) |
+| fs829151.mp3 | [Angelic heaven atmosphere](https://freesound.org/s/829151/) | numerocuatro | level 1 (`beach3`) |
+| fs473996.mp3 | [Space Arp F Chords.wav](https://freesound.org/s/473996/) | BuytheField | level 2 (`warp`) |
+| fs518933.mp3 | [Interstellar sound space orchestral](https://freesound.org/s/518933/) | hicixama | level 3 (`battle`) |
+| fs332802.mp3 | [Drone 070116 03](https://freesound.org/s/332802/) | cabled_mess | level 4 (`mono`) |
 
 ## Voice
 Combo callouts in `public/audio/voice/` were generated offline with Piper TTS using the

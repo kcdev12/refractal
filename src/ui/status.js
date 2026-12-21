@@ -62,7 +62,7 @@ export class Status {
     this.last = '';
   }
 
-  damage() { this.hurt = 1; }
+  damage(light = false) { this.hurt = Math.max(this.hurt, light ? 0.35 : 1); }
 
   update(dt, game, t) {
     const vr = this.renderer.xr.isPresenting;

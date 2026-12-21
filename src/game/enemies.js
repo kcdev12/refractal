@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { T } from './tuning.js';
+import { PAL } from './palette.js';
 import { playSample } from '../core/audio.js';
 
 // Voxel critter: a chunky retro pixel-alien built from cubes, glowing menacing
@@ -52,11 +53,13 @@ function critterGeometry() {
 
 const frag = /* glsl */ `
 uniform float uTime;
+uniform float uMono;
 varying vec3 vC; varying vec3 vN; varying vec3 vV; varying float vHit;
 void main() {
   float f = 1.0 - abs(dot(normalize(vN), vV));
   float pulse = 0.75 + 0.25 * sin(uTime * 5.0);
   vec3 c = vC * (0.7 + 0.5 * pulse) + vec3(1.0, 0.1, 0.05) * pow(f, 2.0) * 0.9 * pulse; // red rim glow
+  c = mix(c, vec3(smoothstep(0.35, 0.75, f) * 1.2), uMono); // level 4: black with a white outline
   gl_FragColor = vec4(mix(c, vec3(1.0), vHit), 1.0);
 }`;
 const vert = /* glsl */ `
@@ -86,7 +89,7 @@ export class Enemies {
     this.player = player;
     const { geometry, voxels } = critterGeometry();
     this.voxels = voxels;
-    this.material = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 } }, vertexShader: vert, fragmentShader: frag });
+    this.material = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uMono: PAL.u.uMono }, vertexShader: vert, fragmentShader: frag });
     this.mesh = new THREE.InstancedMesh(geometry, this.material, MAX);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
     this.mesh.count = 0;
@@ -96,6 +99,7 @@ export class Enemies {
     this.timer = T.enemies.first;
     this.radius = 0.55;
     this.onReach = null; // (enemy) => void: it got to the player
+    this.rate = 1; // spawn-rate multiplier set by the level director (0 = no critters in this level)
   }
 
   spawn() {
@@ -142,8 +146,8 @@ export class Enemies {
 
   update(dt, t) {
     this.material.uniforms.uTime.value = t;
-    if (T.enemies.every > 0) {
-      this.timer -= dt;
+    if (T.enemies.every > 0 && this.rate > 0) {
+      this.timer -= dt * this.rate;
       if (this.timer <= 0) {
         this.timer = T.enemies.every * (0.7 + Math.random() * 0.6);
         this.spawn();

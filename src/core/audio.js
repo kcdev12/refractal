@@ -17,8 +17,11 @@ export function initAudio() {
   master = ctx.createGain();
   master.gain.value = T.sfxVolume;
   master.connect(comp).connect(ctx.destination);
+  // Music bypasses the effects compressor so explosions don't pump it.
+  music = ctx.createGain();
+  music.gain.value = T.musicVolume;
+  music.connect(ctx.destination);
   loadPending();
-  startMusic();
 }
 
 const ok = () => ctx && ctx.state === 'running';
@@ -40,14 +43,13 @@ function loadPending() {
       .then((b) => ctx.decodeAudioData(b))
       .then((buf) => {
         buffers.set(name, buf);
-        if (name === 'music') startMusic();
       })
       .catch((e) => console.warn('audio load failed', url, e));
   }
 }
 
 // Returns the source node (or null if not loaded / audio locked).
-export function playSample(name, { gain = 1, rate = 1, when = 0, dest = null } = {}) {
+export function playSample(name, { gain = 1, rate = 1, when = 0, dest = null, offset = 0, duration } = {}) {
   if (!ok()) return null;
   const buf = buffers.get(name);
   if (!buf) return null;
@@ -57,7 +59,7 @@ export function playSample(name, { gain = 1, rate = 1, when = 0, dest = null } =
   const g = ctx.createGain();
   g.gain.value = gain;
   src.connect(g).connect(dest || master);
-  src.start(ctx.currentTime + when);
+  src.start(ctx.currentTime + when, offset, duration);
   return src;
 }
 
@@ -85,8 +87,6 @@ registerSamples({
   lightning: `${base}audio/sfx/lightning.mp3`,
   mandelbrot: `${base}audio/sfx/mandelbrot.mp3`,
   paint: `${base}audio/sfx/paint.mp3`,
-  plume: `${base}audio/sfx/plume.mp3`,
-  tier: `${base}audio/sfx/tier.mp3`,
   blackhole: `${base}audio/sfx/blackhole.mp3`,
   pickup: `${base}audio/sfx/pickup.mp3`,
   upgrade: `${base}audio/sfx/upgrade.mp3`,
@@ -94,6 +94,8 @@ registerSamples({
   critter: `${base}audio/sfx/critter.mp3`,
   hurt: `${base}audio/sfx/hurt.mp3`,
   gameover: `${base}audio/sfx/gameover.mp3`,
+  warpin: `${base}audio/sfx/warpin.mp3`,
+  boom: `${base}audio/sfx/boom.mp3`,
 });
 
 // Glassy laser crack with a shimmer ring. Tiny pitch variation so rapid fire doesn't sound looped.
@@ -114,34 +116,23 @@ export function playShatter(type, tier, chained = false) {
   playSample(type, { gain: chained ? 0.55 : 1, rate });
 }
 
-export function playPlume() {
-  playSample('plume', { gain: 1 });
-}
 
-// ---------- background music ----------
-// A seamless ambient loop, much quieter than the effects and outside the
-// effects compressor so explosions don't pump it. Starts on the first click or
-// Enter VR (browsers block audio before a user gesture), as soon as it's decoded.
-registerSamples({ music: `${base}audio/music/ambient.ogg` });
+// ---------- music bus ----------
+// Per-level music lives in music.js; it streams into this gain node.
 let music = null;
-let musicGain = null;
-function startMusic() {
-  if (music || !ctx || !buffers.has('music')) return;
-  const g = (musicGain = ctx.createGain());
-  g.gain.setValueAtTime(0, ctx.currentTime);
-  g.gain.linearRampToValueAtTime(T.musicVolume, ctx.currentTime + 4); // gentle fade in
-  g.connect(ctx.destination);
-  music = ctx.createBufferSource();
-  music.buffer = buffers.get('music');
-  music.loop = true;
-  music.connect(g);
-  music.start();
-}
-export const musicPlaying = () => !!music;
+export const musicBus = () => music;
 
 // Called by the settings menu when a volume slider moves.
 export function applyVolumes() {
   if (!ctx) return;
   master.gain.setTargetAtTime(T.sfxVolume, ctx.currentTime, 0.05);
-  if (musicGain) musicGain.gain.setTargetAtTime(T.musicVolume, ctx.currentTime, 0.05);
+  if (music) music.gain.setTargetAtTime(T.musicVolume, ctx.currentTime, 0.05);
 }
+
+// For the positional (3D) sounds: the shared context, the effects bus and decoded buffers.
+export const audioCtx = () => ctx;
+export const sfxBus = () => master;
+export const getBuffer = (name) => buffers.get(name);
+// Drop a decoded buffer (a level's ambience when the level ends); it can be registered again later.
+export function unloadSample(name) { buffers.delete(name); pending.delete(name); }
+export const audioRunning = ok;

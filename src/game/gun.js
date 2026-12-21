@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { T } from './tuning.js';
 import { playShot } from '../core/audio.js';
 import { bulletColor } from '../fx/bullets.js';
+import { PAL, gradient } from './palette.js';
 import { basis } from './crystaltypes/common.js';
 
 const COOLDOWN = 0.05; // debounce: semi-auto, one shot per trigger pull
@@ -32,6 +33,19 @@ function flashTexture() {
     g.lineTo(32 + Math.cos(a) * 30, 32 + Math.sin(a) * 30);
     g.stroke();
   }
+  return new THREE.CanvasTexture(c);
+}
+
+function haloTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, 'rgba(255,255,255,0.7)');
+  grd.addColorStop(0.4, 'rgba(255,255,255,0.25)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
 }
 
@@ -107,6 +121,15 @@ export class Gun {
     ];
     this.level = 0;
 
+    // Power-up glow around the gun (fades with the upgrade's timer).
+    this.halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: haloTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true,
+    }));
+    this.halo.position.set(0, 0, -0.08);
+    this.halo.visible = false;
+    this.model.add(this.halo);
+    this.powerT = 0;
+
     this.muzzle = new THREE.Object3D();
     this.muzzle.position.set(0, 0, -0.21);
     this.model.add(this.muzzle);
@@ -141,10 +164,20 @@ export class Gun {
     this._end = new THREE.Vector3();
   }
 
+  // Level 4 (black and white): a black gun with white edges instead of the coloured one.
+  setMono(on) {
+    this.body.color.set(on ? 0x050505 : 0x2a2040);
+    const t = this.powerT;
+    this.setLevel(this.level); // re-picks the glow colour from the (new) palette
+    this.powerT = t;
+  }
+
+  // Upgrades are temporary: each one (re)starts the power timer; at 0 the gun drops back to single.
   setLevel(n) {
     this.level = Math.max(0, Math.min(MAX_LEVEL, n));
+    this.powerT = this.level > 0 ? T.guns.powerTime : 0;
     this.parts.forEach((p, i) => { if (p) p.visible = i === this.level; });
-    this.glow.color.set([0x66ffff, 0x66ff99, 0xffee55, 0xff8844, 0xff55ff][this.level]);
+    gradient(PAL.cur.bullet, this.level / MAX_LEVEL, this.glow.color);
   }
 
   // Returns true if a shot fires this frame. Only a fresh trigger pull fires (not while a beam is on).
@@ -245,7 +278,18 @@ export class Gun {
     return true;
   }
 
-  update(dt) {
+  update(dt, t = 0) {
+    if (this.level > 0 && this.beamT <= 0) {
+      this.powerT -= dt;
+      if (this.powerT <= 0) this.setLevel(0);
+    }
+    // Power-up glow: bright when fresh, fading as the timer runs out, flickering in the last 3 s.
+    const f = this.level > 0 ? Math.max(0, this.powerT / T.guns.powerTime) : 0;
+    const flick = this.powerT < 3 ? 0.55 + 0.45 * Math.sin(t * 22) : 1;
+    this.halo.visible = f > 0;
+    this.halo.material.opacity = (0.25 + 0.75 * f) * flick * 0.8;
+    this.halo.material.color.copy(this.glow.color);
+    this.halo.scale.setScalar(0.3 + 0.25 * f);
     if (this.flashT > 0) {
       this.flashT -= dt;
       if (this.flashT <= 0) this.flash.visible = false;
