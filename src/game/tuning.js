@@ -64,14 +64,16 @@ export const T = {
   tierPower: [1, 1.7, 2.4, 3.3, 4.2, 5.2, 6.0, 6.8, 7.5, 8.2, 8.8, 9.4, 10, 11],
   supernovaCombo: 20, // every this many combo on one gun detonates everything in the sky
   chainKeep: 0.8, // a chained explosion has this fraction of the power of the one that set it off
-  minChainPower: 0.6, // chains weaker than this fizzle (no further chaining)
+  minChainPower: 0.6, // bolt and shard chains weaker than this fizzle (no further chaining)
+  blastMinPower: 0.2, // Mandelbulb / paint blasts keep chaining down to this power (every crystal inside breaks)
 
   // Per-type explosion sizes at power 1. Each scales up with tierPower.
   bolt: { length: 7, width: 0.06, reach: 0.5 }, // lightning: metres
   // Mandelbrot: a real Mandelbulb point-cloud burst (baked offline). size = radius (m) at power 1;
   // the next, more detailed version every stepEvery combo; life (s); point = point size (m).
   bulb: { size: 4.2, stepEvery: 5, life: 2.2, point: 0.04 },
-  splash: { count: 24, speed: 6, size: 0.32 }, // paint
+  // Paint: globs + droplets fly out in every direction; every crystal within reach (m, at power 1) breaks.
+  splash: { count: 30, speed: 7, size: 0.2, reach: 3.6 },
 
   // Black hole crystal: rare; shooting it opens a gravity well that bunches crystals up (destroys nothing).
   // Radius / pull grow with explosion power (combo tier).

@@ -21,8 +21,6 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs879786.mp3 | [Glass Ping Notification](https://freesound.org/s/879786/) | Qvantor | gun (shimmer ring) |
 | fs750682.mp3 | [Firework Crackle](https://freesound.org/s/750682/) | LukaCafuka | lightning break |
 | fs877981.mp3 | [Whoosh Magic Sparkle](https://freesound.org/s/877981/) | Qvantor | black hole well (reversed) |
-| fs719131.mp3 | [Splat 3](https://freesound.org/s/719131/) | sebastientate | paint break |
-| fs495118.mp3 | [Wet Splat 1](https://freesound.org/s/495118/) | nebulasnails | paint break |
 | fs221536.mp3 | [Glass Shards 2](https://freesound.org/s/221536/) | unfa | mandelbrot break (shards rustling) |
 | fs879281.mp3 | [Sub Drop](https://freesound.org/s/879281/) | Qvantor | black hole well (plus fs877981 reversed) |
 | fs220173.mp3 | [Spacey 1up/Power up](https://freesound.org/s/220173/) | GameAudio | pickup collected |
@@ -30,6 +28,9 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs883865.mp3 | [UFO Tractor Beam Loop](https://freesound.org/s/883865/) | Qvantor | beam hum |
 | fs878324.mp3 | [8-Bit Explosion](https://freesound.org/s/878324/) | Qvantor | voxel critter destroyed |
 | fs475005.mp3 | [Synth Bass Drop Impact](https://freesound.org/s/475005/) | AlexLane | hurt (critter reached you) |
+| fs577966.mp3 | [Paint splash](https://freesound.org/s/577966/) | colorsCrimsonTea | paint break (splat) |
+| fs807962.mp3 | [splash 1b](https://freesound.org/s/807962/) | Logicogonist | paint break (splash) |
+| fs667273.mp3 | [Bottle Slosh 2](https://freesound.org/s/667273/) | alegemaate | paint break (slosh) |
 | fs533034.mp3 | [8-bit Game Over Sound/Tune](https://freesound.org/s/533034/) | EVRetro | game over |
 | fs630037.mp3 | [Warp Drive Initiate](https://freesound.org/s/630037/) | el_boss | warp jump (`warpin.mp3`) |
 | fs372086.mp3 | [Distant Explosion](https://freesound.org/s/372086/) | Mr_KeybOred | level 3 background explosions (`boom.mp3`) |

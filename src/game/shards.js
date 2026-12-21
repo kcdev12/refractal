@@ -14,6 +14,32 @@ const _c = new THREE.Color();
 const UP = new THREE.Vector3(0, 1, 0);
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
+// Wet liquid look for paint: wrapped diffuse from above, a sharp specular glint and a
+// soft rim, in the blob's own colour. One draw call for every blob.
+function liquidMaterial() {
+  return new THREE.ShaderMaterial({
+    vertexShader: /* glsl */ `
+      varying vec3 vN; varying vec3 vV; varying vec3 vC;
+      void main() {
+        vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
+        vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+        vV = normalize(cameraPosition - wp.xyz);
+        vC = instanceColor;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: /* glsl */ `
+      varying vec3 vN; varying vec3 vV; varying vec3 vC;
+      void main() {
+        vec3 n = normalize(vN);
+        vec3 l = normalize(vec3(0.3, 0.9, 0.35));
+        float dif = 0.45 + 0.55 * max(dot(n, l), 0.0);
+        float spec = pow(max(dot(n, normalize(l + vV)), 0.0), 48.0);
+        float rim = pow(1.0 - max(dot(n, vV), 0.0), 3.0);
+        gl_FragColor = vec4(vC * dif + vec3(spec * 0.9) + vC * rim * 0.6, 1.0);
+      }`,
+  });
+}
+
 export class Shards {
   // opts: geometry, additive, gravity, drag, trail (chance per frame), thin (x/z scale), chains
   constructor(scene, particles, opts = {}) {
@@ -36,7 +62,7 @@ export class Shards {
     this.activeCount = 0;
 
     const geo = this.opts.geometry || new THREE.OctahedronGeometry(1, 0);
-    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({
+    this.mesh = new THREE.InstancedMesh(geo, this.opts.liquid ? liquidMaterial() : new THREE.MeshBasicMaterial({
       blending: this.opts.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
       depthWrite: false, transparent: true, opacity: this.opts.additive ? 1 : 0.92,
     }), max);
@@ -68,7 +94,9 @@ export class Shards {
     const hr = T.shardHitRadius;
     const o = this.opts;
     const trails = o.trail > 0 && this.particles.n < 2200;
-    const minE = o.chains ? T.minChainPower / T.chainKeep : Infinity; // weaker shards can no longer chain
+    // Weaker shards can no longer chain. Paint globs (blastHit) chain down to blastMinPower and
+    // hit with their own size.
+    const minE = !o.chains ? Infinity : (o.blastHit ? T.blastMinPower : T.minChainPower) / T.chainKeep;
     for (let i = 0; i < this.max; i++) {
       if (!this.alive[i]) continue;
       this.life[i] -= dt;
@@ -87,7 +115,7 @@ export class Shards {
         const c = list[j];
         if (c.pending > 0) continue;
         const dx = c.pos.x - x, dy = c.pos.y - y, dz = c.pos.z - z;
-        const r = c.radius + hr;
+        const r = c.radius + (o.blastHit ? Math.max(hr, this.size[i]) : hr);
         if (dx * dx + dy * dy + dz * dz < r * r) { hit = c; break; }
       }
       if (hit) {
@@ -108,7 +136,12 @@ export class Shards {
       _q2.setFromAxisAngle(UP, this.spin[i]);
       _q.multiply(_q2);
       const s = this.size[i] * (0.3 + 0.7 * Math.sqrt(f));
-      _s.set(s * o.thin, s * (1 + Math.min(sp, 15) * o.stretch), s * o.thin); // stretch with speed = smear
+      if (o.liquid) {
+        // Big globs stay round and wobble; small droplets stretch into smears along their path.
+        const st = Math.min(sp, 15) * o.stretch * Math.min(1.6, 0.12 / Math.max(0.05, this.size[i]));
+        const wob = 1 + 0.18 * Math.sin(this.spin[i] * 1.7);
+        _s.set(s * wob, s * (1 + st) / wob, s * wob);
+      } else _s.set(s * o.thin, s * (1 + Math.min(sp, 15) * o.stretch), s * o.thin); // stretch with speed = smear
       _m.compose(_p.set(x, y, z), _q, _s);
       this.mesh.setMatrixAt(i, _m);
       this.mesh.setColorAt(i, _c.copy(this.colors[i]).multiplyScalar(o.additive ? 0.4 + 1.2 * f : 0.6 + 0.6 * f));

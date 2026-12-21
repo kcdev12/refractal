@@ -31,7 +31,7 @@ export class Game {
     this.crystals = new Crystals(scene, particles);
     this.shards = new Shards(scene, particles, { chains: false, max: 300 });
     this.paint = new Shards(scene, particles, {
-      geometry: new THREE.IcosahedronGeometry(1, 1), additive: false, gravity: 5, drag: 1.4, trail: 0.6, thin: 0.55, stretch: 0.22, max: 500,
+      geometry: new THREE.IcosahedronGeometry(1, 2), liquid: true, gravity: 6, drag: 1.2, trail: 0.6, stretch: 0.5, max: 500, blastHit: true,
     });
     this.bolts = new Bolts(scene);
     this.bulbs = new Bulbs(scene);
@@ -42,6 +42,7 @@ export class Game {
     this.fx = {
       particles, player, crystals: this.crystals, shards: this.shards, paint: this.paint,
       bolts: this.bolts, bulbs: this.bulbs, pixelScale: () => this.pixelScale, wells: this.wells, schedule: (c, d, p) => this.schedule(c, d, p),
+      blast: (src, R, p, speed) => this.blast(src, R, p, speed),
     };
     // Each gun has its own combo (consecutive direct hits with that gun).
     this.combos = { right: new Combo(), left: new Combo() };
@@ -312,9 +313,25 @@ export class Game {
     this._ctx = this.paint.curTag = prev;
   }
 
+  // A blast (Mandelbulb bloom, paint splash): every crystal the blast reaches (its edge inside
+  // R of the centre) shatters when the blast front gets there (front speed m/s) and carries the
+  // chain on. Blast hops don't fizzle at minChainPower; they keep going (each hop weaker and
+  // smaller) down to blastMinPower.
+  blast(src, R, power, speed) {
+    const p = power * T.chainKeep;
+    if (p < T.blastMinPower) return 0;
+    let n = 0;
+    for (const o of this.crystals.list) {
+      if (o === src || o.pending > 0) continue;
+      const d = o.pos.distanceTo(src.pos);
+      if (d - o.radius < R) { this.schedule(o, 0.05 + Math.max(0, d - o.radius) / speed, p, true); n++; }
+    }
+    return n;
+  }
+
   // Queue a chained break (bolts, pulls, blasts) after a short delay.
-  schedule(c, delay, power) {
-    if (c.pending > 0 || power < T.minChainPower) return;
+  schedule(c, delay, power, force = false) {
+    if (c.pending > 0 || (!force && power < T.minChainPower)) return;
     c.pending = delay;
     c.pendingEnergy = power;
     c.pendingChain = this._ctx;
