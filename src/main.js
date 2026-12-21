@@ -4,7 +4,7 @@ import { Player } from './player/player.js';
 import { createWorld } from './world/world.js';
 import { Particles } from './fx/particles.js';
 import { Gun } from './game/gun.js';
-import { initAudio } from './core/audio.js';
+import { initAudio, musicPlaying } from './core/audio.js';
 import { Game } from './game/game.js';
 import { Hud } from './ui/hud.js';
 import { Callout } from './ui/callout.js';
@@ -33,7 +33,7 @@ const hud = new Hud(player.hands.right.anchor);
 const callout = new Callout(scene, camera);
 game.combo.onTier = (threshold) => callout.show(threshold);
 // Debug handle for the console and screenshot scripts.
-window.refractal = { player, world, scene, renderer, particles, guns, game, callout };
+window.refractal = { player, world, scene, renderer, particles, guns, game, callout, musicPlaying };
 
 // Audio needs a user gesture; any click (start overlay or Enter VR) unlocks it.
 window.addEventListener('pointerdown', initAudio);

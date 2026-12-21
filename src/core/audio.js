@@ -16,6 +16,7 @@ export function initAudio() {
   master.gain.value = 0.7;
   master.connect(comp).connect(ctx.destination);
   loadPending();
+  startMusic();
 }
 
 const ok = () => ctx && ctx.state === 'running';
@@ -35,7 +36,10 @@ function loadPending() {
     fetch(url)
       .then((r) => r.arrayBuffer())
       .then((b) => ctx.decodeAudioData(b))
-      .then((buf) => buffers.set(name, buf))
+      .then((buf) => {
+        buffers.set(name, buf);
+        if (name === 'music') startMusic();
+      })
       .catch((e) => console.warn('audio load failed', url, e));
   }
 }
@@ -85,3 +89,24 @@ export function playShatter(type, tier, chained = false) {
 export function playPlume() {
   playSample('plume', { gain: 1 });
 }
+
+// ---------- background music ----------
+// A seamless ambient loop, much quieter than the effects and outside the
+// effects compressor so explosions don't pump it. Starts on the first click or
+// Enter VR (browsers block audio before a user gesture), as soon as it's decoded.
+registerSamples({ music: `${base}audio/music/ambient.ogg` });
+const MUSIC_GAIN = 0.28;
+let music = null;
+function startMusic() {
+  if (music || !ctx || !buffers.has('music')) return;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, ctx.currentTime);
+  g.gain.linearRampToValueAtTime(MUSIC_GAIN, ctx.currentTime + 4); // gentle fade in
+  g.connect(ctx.destination);
+  music = ctx.createBufferSource();
+  music.buffer = buffers.get('music');
+  music.loop = true;
+  music.connect(g);
+  music.start();
+}
+export const musicPlaying = () => !!music;

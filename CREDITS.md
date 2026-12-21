@@ -22,6 +22,12 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs211624.mp3 | [Magic Wand Glitter](https://freesound.org/s/211624/) | qubodup | sky-clear plume |
 | fs361704.mp3 | [Shimmer glass](https://freesound.org/s/361704/) | Dasgoat | sky-clear plume |
 
+## Music
+`public/audio/music/ambient.ogg` is built by `scripts/make_music.sh` from
+[Remove Control Pad [F Major]](https://freesound.org/s/588181/) by deadrobotmusic (CC0), source in
+`assets/audiosource/fs588181.mp3`: the steady middle section, tail crossfaded into its head for a
+seamless loop.
+
 ## Voice
 Combo callouts in `public/audio/voice/` were generated offline with Piper TTS using the
 `en_US-ljspeech-high` voice (trained on the public-domain LJ Speech dataset), then pitched up and given
