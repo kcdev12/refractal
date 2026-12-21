@@ -60,7 +60,9 @@ export const T = {
 
   // Per-type explosion sizes at power 1. Each scales up with tierPower.
   bolt: { length: 7, width: 0.06, reach: 0.5 }, // lightning: metres
-  coral: { size: 2.2, limbs: 5, depth: 3, width: 0.07 }, // Mandelbrot: 3D branching burst (first-limb length m, limb count, levels)
+  // Mandelbrot: a real Mandelbulb point-cloud burst (baked offline). size = radius (m) at power 1;
+  // the next, more detailed version every stepEvery streak; life (s); point = point size (m).
+  bulb: { size: 4.2, stepEvery: 5, life: 2.2, point: 0.04 },
   splash: { count: 24, speed: 6, size: 0.32 }, // paint
 
   // Black hole crystal: rare; shooting it opens a gravity well that bunches crystals up (destroys nothing).

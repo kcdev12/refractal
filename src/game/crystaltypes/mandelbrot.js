@@ -3,8 +3,8 @@ import { rand, crystalMaterial, randDir } from './common.js';
 import { T } from '../tuning.js';
 
 // Rounder, spiral-faceted like a nautilus shell; deep purple and teal. Drifts
-// slowly while spinning. Explodes slowly into a 3D branching coral burst that
-// pulls nearby crystals inward.
+// slowly while spinning. Explodes into a real 3D Mandelbulb (baked point cloud,
+// more detailed every few streak) that pulls nearby crystals inward.
 function shellGeometry() {
   const N = 30, M = 6, turns = 2.2 * Math.PI * 2;
   const a = 0.08, b = 0.17;
@@ -92,11 +92,11 @@ export const mandelbrot = {
     col.setRGB(c.phase, c.pending > 0 ? 1.8 : 1, 0);
   },
 
-  // A 3D branching coral burst grows out in every direction; crystals in reach get pulled in, then break.
-  explode(fx, c, power) {
-    const size = Math.min(12, T.coral.size * Math.pow(power, 0.6));
-    const reach = fx.coral.add(c.pos, size, power);
-    const R = reach;
+  // A real Mandelbulb blooms out in every direction (a bigger, more detailed version every
+  // few streak); crystals in reach get pulled in, then break.
+  explode(fx, c, power, impactDir, streak = 0) {
+    const R = Math.min(20, T.bulb.size * Math.pow(power, 0.6));
+    fx.bulbs.add(c.pos, R, fx.bulbs.versionFor(streak), PURPLE, TEAL, fx.pixelScale());
     for (const o of fx.crystals.list) {
       if (o === c || o.pending > 0) continue;
       const d = o.pos.distanceTo(c.pos);

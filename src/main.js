@@ -144,6 +144,8 @@ renderer.setAnimationLoop((time) => {
   bullets.update(dt);
   game.update(dt, t);
   hud.update(dt, game);
+  game.pixelScale = renderer.xr.isPresenting ? 800 // Quest 2 eye buffer
+    : renderer.domElement.height / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
   status.update(dt, game, t);
   spatial.update(dt, game);
   callout.update(dt);

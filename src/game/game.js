@@ -6,7 +6,7 @@ import { Streak } from './streak.js';
 import { MAX_LEVEL } from './gun.js';
 import { Plume } from '../fx/plume.js';
 import { Bolts } from '../fx/bolts.js';
-import { Coral } from '../fx/coral.js';
+import { Bulbs } from '../fx/bulbs.js';
 import { Wells } from '../fx/wells.js';
 import { Pickups } from './pickups.js';
 import { Enemies } from './enemies.js';
@@ -35,12 +35,14 @@ export class Game {
       geometry: new THREE.IcosahedronGeometry(1, 1), additive: false, gravity: 5, drag: 1.4, trail: 0.6, thin: 0.55, stretch: 0.22, max: 500,
     });
     this.bolts = new Bolts(scene);
-    this.coral = new Coral(scene, particles);
+    this.bulbs = new Bulbs(scene);
+    this.pixelScale = 600; // screen px per metre at 1 m (for point sizes); set each frame by main.js
+    this.bulbs.load();
     this.wells = new Wells(scene, particles);
     // What crystal types get to touch when they explode.
     this.fx = {
       particles, player, crystals: this.crystals, shards: this.shards, paint: this.paint,
-      bolts: this.bolts, coral: this.coral, wells: this.wells, schedule: (c, d, p) => this.schedule(c, d, p),
+      bolts: this.bolts, bulbs: this.bulbs, pixelScale: () => this.pixelScale, wells: this.wells, schedule: (c, d, p) => this.schedule(c, d, p),
     };
     // Each gun has its own streak (consecutive direct hits with that gun).
     this.streaks = { right: new Streak(), left: new Streak() };
@@ -209,7 +211,7 @@ export class Game {
     this.enemies.clear();
     for (const w of this.wells.list) w.mesh.visible = false;
     this.wells.list.length = 0;
-    this.coral.segs.length = 0;
+    this.bulbs.clear();
     for (const k in this.streaks) { this.streaks[k].miss(); this.streaks[k].best = 0; }
     this.chains.clear();
     this.levelBestCombo = this.bestCombo = 0;
@@ -371,7 +373,7 @@ export class Game {
     this.shards.update(dt, this.crystals, this.onShardHit);
     this.paint.update(dt, this.crystals, this.onShardHit);
     this.bolts.update(dt);
-    this.coral.update(dt);
+    this.bulbs.update(dt);
     this.wells.update(dt, this.crystals);
     this._updatePickups(dt, t);
     if (!this.over) this.enemies.update(dt, t);
