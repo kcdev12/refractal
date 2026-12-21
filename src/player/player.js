@@ -239,8 +239,11 @@ export class Player {
       }
     } else if (this._jumpKey && !this.airborne) {
       this._launch(6);
+    } else if (this._jumpKey) {
+      this.vy = Math.min(Math.max(this.vy, 0) + F.flapDesktop, F.flapMaxVy); // desktop flap: Space in the air
     }
     this._jumpKey = false;
+    this._updateFlap(dt);
     if (!this.airborne) return;
 
     // Glide amount from the hand-to-chest distance.
@@ -271,6 +274,30 @@ export class Player {
       this.crouchMin = this.standH; // landing dip shouldn't relaunch
       for (const hand of Object.values(this.hands)) this.haptic(0.4, 40, hand);
     }
+  }
+
+  // Flapping: in the air, a downstroke of the arms (hand speed relative to the
+  // head, so the body's own rise/fall doesn't count) adds lift. Faster strokes
+  // add more, so hard flapping climbs; stop and you glide down.
+  _updateFlap(dt) {
+    const F = T.float;
+    this.camera.getWorldPosition(_v);
+    let lift = 0;
+    for (const hand of Object.values(this.hands)) {
+      const rel = hand.pos.y - _v.y;
+      const ok = this.inXR && hand.entry && hand.flapPrev !== undefined;
+      const v = ok ? (rel - hand.flapPrev) / dt : 0;
+      hand.flapPrev = rel;
+      hand.flapVel = (hand.flapVel || 0) + (v - (hand.flapVel || 0)) * Math.min(1, dt * 30);
+      if (!this.airborne || Math.abs(v) > 12) continue; // tracking glitch guard
+      const down = -hand.flapVel - F.flapMin;
+      if (down > 0) lift += F.flapGain * down;
+    }
+    if (lift > 0 && this.vy < F.flapMaxVy) {
+      this.vy = Math.min(F.flapMaxVy, Math.max(this.vy, -1) + lift * dt); // a stroke also arrests a fall
+      this.flapping = 0.25;
+    }
+    this.flapping = Math.max(0, (this.flapping || 0) - dt);
   }
 
   _launch(vy) {

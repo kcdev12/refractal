@@ -18,7 +18,10 @@ export const T = {
     fallTucked: 12, // max fall speed tucked
     chestIn: 0.25, // hand-to-chest distance (m) that counts as fully tucked
     chestOut: 0.55, // ... and as fully extended
-    maxHeight: 30,
+    maxHeight: 45,
+    // Flapping (airborne): arm downstroke speed (m/s, relative to the head) above flapMin adds
+    // lift = flapGain * (speed - flapMin) per hand per second, up to flapMaxVy climb speed.
+    flapMin: 1.2, flapGain: 3.5, flapMaxVy: 6, flapDesktop: 2.5,
     airMoveBoost: 1.5, // thumbstick speed multiplier while airborne
   },
 
