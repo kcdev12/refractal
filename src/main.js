@@ -13,6 +13,7 @@ import { Callout } from './ui/callout.js';
 import { SettingsMenu } from './ui/settings.js';
 import { Status } from './ui/status.js';
 import { GameOver } from './ui/gameover.js';
+import { Spatial } from './core/spatial.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -42,6 +43,7 @@ game.onCombo = (n) => callout.show(n); // a new best combo for the level
 game.guns = guns;
 // A collected gun pickup lands on the gun that shot it and upgrades it (or the other gun if that one is maxed).
 const status = new Status(camera, renderer);
+const spatial = new Spatial(scene, camera);
 const gameOver = new GameOver(scene, player, renderer, () => game.reset());
 game.onDamage = (light) => status.damage(light);
 game.onGameOver = () => {
@@ -64,7 +66,7 @@ game.pickups.onCollect = (p, hand) => {
   playSample('upgrade', { gain: 0.8 });
 };
 // Debug handle for the console and screenshot scripts.
-window.refractal = { T, bullets, gameOver, status, player, world, scene, renderer, particles, guns, game, callout, musicPlaying, settings };
+window.refractal = { spatial, T, bullets, gameOver, status, player, world, scene, renderer, particles, guns, game, callout, musicPlaying, settings };
 
 // Audio needs a user gesture; any click (start overlay or Enter VR) unlocks it.
 window.addEventListener('pointerdown', initAudio);
@@ -143,6 +145,7 @@ renderer.setAnimationLoop((time) => {
   game.update(dt, t);
   hud.update(dt, game);
   status.update(dt, game, t);
+  spatial.update(dt, game);
   callout.update(dt);
   particles.update(dt, pointScale());
   renderer.render(scene, camera);

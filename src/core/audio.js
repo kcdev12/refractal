@@ -144,3 +144,9 @@ export function applyVolumes() {
   master.gain.setTargetAtTime(T.sfxVolume, ctx.currentTime, 0.05);
   if (musicGain) musicGain.gain.setTargetAtTime(T.musicVolume, ctx.currentTime, 0.05);
 }
+
+// For the positional (3D) sounds: the shared context, the effects bus and decoded buffers.
+export const audioCtx = () => ctx;
+export const sfxBus = () => master;
+export const getBuffer = (name) => buffers.get(name);
+export const audioRunning = ok;

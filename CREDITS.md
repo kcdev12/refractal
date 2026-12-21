@@ -29,6 +29,20 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs475005.mp3 | [Synth Bass Drop Impact](https://freesound.org/s/475005/) | AlexLane | hurt (critter reached you) |
 | fs533034.mp3 | [8-bit Game Over Sound/Tune](https://freesound.org/s/533034/) | EVRetro | game over |
 
+## 3D loops
+All CC0 from Freesound (HQ previews in `assets/audiosource/`); `scripts/make_loops.sh` trims them,
+crossfades the loop seam and loudness-matches them into `public/audio/loops/*.ogg`.
+
+| File | Freesound sound | Author | Used in |
+|---|---|---|---|
+| fs871766.mp3 | [ELECArc_Sparking Electricity Bed](https://freesound.org/s/871766/) | harrisonlace | lightning crystal hum |
+| fs772279.mp3 | [MUSCChim_Atonal Crystal Chime Texture 1_EM](https://freesound.org/s/772279/) | newlocknew | Mandelbrot crystal hum |
+| fs521392.mp3 | [Water bubbles loop](https://freesound.org/s/521392/) | GoldenTricycle | paint crystal hum |
+| fs875512.mp3 | [Ambient Deep Bubbly Rumble Loop](https://freesound.org/s/875512/) | loganzsound | black hole hum |
+| fs877805.mp3 | [Slow Heartbeat - Deep Steady Pulse](https://freesound.org/s/877805/) | gionui | critter pulse (pitched down) |
+| fs232115.mp3 | [Electronic Pounding Sound mono](https://freesound.org/s/232115/) | tec_studio | critter pulse (low-passed layer) |
+| fs852826.mp3 | [Gentle Ocean Waves Loop](https://freesound.org/s/852826/) | kkenny101 | level 1 shoreline ambience |
+
 ## Music
 `public/audio/music/ambient.ogg` is built by `scripts/make_music.sh` from
 [Remove Control Pad [F Major]](https://freesound.org/s/588181/) by deadrobotmusic (CC0), source in

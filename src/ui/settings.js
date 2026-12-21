@@ -67,6 +67,9 @@ export const SETTINGS = [
   { section: 'Audio' },
   { key: 'sfxVolume', label: 'Effects volume', type: 'slider', min: 0, max: 1, step: 0.05, apply: applyVolumes },
   { key: 'musicVolume', label: 'Music volume', type: 'slider', min: 0, max: 1, step: 0.02, apply: applyVolumes },
+  { key: 'spatial.crystals', label: '3D crystal hums', type: 'slider', min: 0, max: 1.5, step: 0.05 },
+  { key: 'spatial.critters', label: '3D critter pulse', type: 'slider', min: 0, max: 2, step: 0.05 },
+  { key: 'spatial.ambience', label: '3D level ambience', type: 'slider', min: 0, max: 1.5, step: 0.05 },
   { action: 'reset', label: 'Reset all to defaults' },
 ];
 
