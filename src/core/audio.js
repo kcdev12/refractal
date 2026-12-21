@@ -68,6 +68,7 @@ registerSamples({
   mandelbrot: `${base}audio/sfx/mandelbrot.mp3`,
   paint: `${base}audio/sfx/paint.mp3`,
   plume: `${base}audio/sfx/plume.mp3`,
+  tier: `${base}audio/sfx/tier.mp3`,
 });
 
 // Glassy laser crack with a shimmer ring. Tiny pitch variation so rapid fire doesn't sound looped.

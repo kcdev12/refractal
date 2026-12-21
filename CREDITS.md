@@ -21,6 +21,7 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs495118.mp3 | [Wet Splat 1](https://freesound.org/s/495118/) | nebulasnails | paint break |
 | fs211624.mp3 | [Magic Wand Glitter](https://freesound.org/s/211624/) | qubodup | sky-clear plume |
 | fs361704.mp3 | [Shimmer glass](https://freesound.org/s/361704/) | Dasgoat | sky-clear plume |
+| fs876009.mp3 | [Starry_UI_Click_62](https://freesound.org/s/876009/) | SignatureSoundsOrg | combo-3 tier pulse |
 
 ## Music
 `public/audio/music/ambient.ogg` is built by `scripts/make_music.sh` from

@@ -9,6 +9,7 @@ import { applyVolumes } from '../core/audio.js';
 export const SETTINGS = [
   { section: 'Combo' },
   { key: 'chainCountsCombo', label: 'Chain kills count toward combo', type: 'toggle' },
+  { key: 'calloutAt3', label: 'Text + voice callout at combo 3', type: 'toggle' },
   { key: 'comboWindow', label: 'Combo timeout (s, 0 = never)', type: 'slider', min: 0, max: 5, step: 0.1 },
   { key: 'supernovaCombo', label: 'Sky detonates every N combo', type: 'slider', min: 10, max: 60, step: 5 },
   { section: 'Explosions' },

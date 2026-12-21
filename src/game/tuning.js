@@ -39,6 +39,7 @@ export const T = {
   punchSpeed: 0.6, // m/s the controller must be moving for a touch to count as a punch
 
   // Combo
+  calloutAt3: false, // combo 3: false = quiet pulse + chime only; true = flying text + voice like 5+
   chainCountsCombo: true, // chain-reaction kills add to the combo (OFF: they neither add nor reset)
   explosionScale: 1, // global multiplier on every explosion's power
   comboWindow: 0, // seconds to land the next hit before the combo drops; 0 = never times out
