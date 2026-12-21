@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PAL } from '../palette.js';
 
 export const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -26,7 +27,7 @@ void main() {
 
 export function crystalMaterial(fragmentShader, opts = {}) {
   return new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, ...PAL.u }, // palette uniforms are shared objects: setPalette updates every crystal
     vertexShader: crystalVert,
     fragmentShader,
     transparent: true,

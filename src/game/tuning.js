@@ -79,8 +79,8 @@ export const T = {
   // Health: an enemy reaching you takes damage, resets both streaks and strips both guns' power-ups;
   // hearts heal (capped at max).
   health: { max: 100, damage: 25, heal: 25 },
-  // Bullets: colour walks the rainbow and the trail stretches as the combo climbs.
-  bullet: { speed: 220, trailBase: 0.6, trailPerCombo: 0.3, trailMax: 14, width: 0.009, widthPerCombo: 0.0003, hueSpan: 40 },
+  // Bullets: colour walks the level palette's bullet gradient and the trail stretches as the gun's streak climbs.
+  bullet: { speed: 220, trailBase: 0.6, trailPerCombo: 0.3, trailMax: 14, width: 0.009, widthPerCombo: 0.0003, colorSpan: 30 },
   shardHitRadius: 0.25,
   maxShards: 400,
 };

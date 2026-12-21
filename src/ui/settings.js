@@ -49,7 +49,7 @@ export const SETTINGS = [
   { key: 'bullet.speed', label: 'Bullet speed (m/s)', type: 'slider', min: 40, max: 600, step: 10 },
   { key: 'bullet.trailPerCombo', label: 'Trail growth per streak (m)', type: 'slider', min: 0, max: 1, step: 0.05 },
   { key: 'bullet.trailMax', label: 'Max trail length (m)', type: 'slider', min: 1, max: 30, step: 1 },
-  { key: 'bullet.hueSpan', label: 'Streak per colour cycle', type: 'slider', min: 10, max: 100, step: 5 },
+  { key: 'bullet.colorSpan', label: 'Streak to reach the top bullet colour', type: 'slider', min: 5, max: 100, step: 5 },
   { section: 'Aim' },
   { key: 'aimAssist', label: 'Aim assist', type: 'slider', min: 0, max: 0.08, step: 0.005 },
   { section: 'Waves' },

@@ -18,8 +18,6 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs877981.mp3 | [Whoosh Magic Sparkle](https://freesound.org/s/877981/) | Qvantor | black hole well (reversed) |
 | fs719131.mp3 | [Splat 3](https://freesound.org/s/719131/) | sebastientate | paint break |
 | fs495118.mp3 | [Wet Splat 1](https://freesound.org/s/495118/) | nebulasnails | paint break |
-| fs211624.mp3 | [Magic Wand Glitter](https://freesound.org/s/211624/) | qubodup | sky-clear plume |
-| fs361704.mp3 | [Shimmer glass](https://freesound.org/s/361704/) | Dasgoat | sky-clear plume |
 | fs221536.mp3 | [Glass Shards 2](https://freesound.org/s/221536/) | unfa | mandelbrot break (shards rustling) |
 | fs879281.mp3 | [Sub Drop](https://freesound.org/s/879281/) | Qvantor | black hole well (plus fs877981 reversed) |
 | fs220173.mp3 | [Spacey 1up/Power up](https://freesound.org/s/220173/) | GameAudio | pickup collected |

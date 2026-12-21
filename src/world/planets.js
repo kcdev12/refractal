@@ -40,7 +40,6 @@ uniform vec3 uRingN;
 uniform float uRadius;
 uniform vec2 uRingR; // inner, outer (in planet radii); 0 = no ring
 uniform vec3 uAtmo;
-uniform float uTrip;
 uniform float uTime;
 varying vec3 vN;
 varying vec3 vW;
@@ -75,7 +74,6 @@ void main() {
   float lit = clamp(dot(n, uSunDir[1]) + 0.3, 0.0, 1.0);
   col += uAtmo * rim * lit * 0.35;
   col = pow(col, vec3(1.0 / 2.2));
-  if (uTrip > 0.001) col = mix(col, 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + vUv.y * 3.0 - uTime * 0.4)), uTrip * 0.6);
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -148,7 +146,6 @@ export function createPlanets(skyUniforms) {
       uRadius: { value: d.r },
       uRingR: { value: new THREE.Vector2(d.ring ? d.ring[0] : 0, d.ring ? d.ring[1] : 0) },
       uAtmo: { value: new THREE.Color(d.atmo) },
-      uTrip: skyUniforms.uTrip,
       uTime: skyUniforms.uTime,
     };
     const planet = new THREE.Mesh(

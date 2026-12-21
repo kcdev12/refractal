@@ -11,7 +11,6 @@ void main() {
 
 const frag = /* glsl */ `
 uniform float uTime;
-uniform float uTrip;
 uniform vec3 uSunDir[3];
 uniform vec3 uSunCol[3];
 uniform float uSunSize[3];
@@ -63,16 +62,6 @@ void main() {
   float tw = 0.6 + 0.4 * sin(uTime * 3.0 + hash(q + 1.0) * 40.0);
   col += vec3(s * tw) * smoothstep(0.15, 0.6, h);
 
-  // Reward plume: swirling kaleidoscope across the whole sky.
-  if (uTrip > 0.001) {
-    float a = atan(d.x, -d.z);
-    float r = acos(clamp(d.y, -1.0, 1.0));
-    float k = abs(mod(a * 3.0 / 3.14159, 2.0) - 1.0); // kaleidoscope fold
-    float w = sin(r * 18.0 - uTime * 5.0 + sin(k * 9.0 + uTime) * 3.0);
-    vec3 rainbow = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + r * 1.5 + k * 0.6 - uTime * 0.35));
-    vec3 trip = rainbow * (0.55 + 0.45 * w) * 1.4;
-    col = mix(col, col * 0.3 + trip, uTrip);
-  }
   col = col * (1.0 - dark) + vec3(1.0, 0.8, 0.6) * ring * 0.35;
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -80,7 +69,6 @@ void main() {
 export function createSky() {
   const uniforms = {
     uTime: { value: 0 },
-    uTrip: { value: 0 },
     uSunDir: { value: suns.map((s) => s.dir) },
     uSunCol: { value: suns.map((s) => s.color) },
     uSunSize: { value: suns.map((s) => s.size) },

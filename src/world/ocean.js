@@ -11,7 +11,6 @@ void main() {
 
 const frag = /* glsl */ `
 uniform float uTime;
-uniform float uTrip;
 uniform vec3 uSunDir[3];
 uniform vec3 uSunCol[3];
 varying vec3 vWorld;
@@ -34,10 +33,6 @@ void main() {
     float c = max(dot(r, uSunDir[i]), 0.0);
     col += uSunCol[i] * (pow(c, 400.0) * 4.0 + pow(c, 24.0) * 0.18);
   }
-  if (uTrip > 0.001) {
-    vec3 rainbow = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + dist * 0.02 - uTime * 0.5));
-    col += rainbow * uTrip * (0.25 + fres);
-  }
   col = mix(col, horizon * 0.9, smoothstep(150.0, 800.0, dist));
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -45,7 +40,6 @@ void main() {
 export function createOcean(skyUniforms) {
   const uniforms = {
     uTime: skyUniforms.uTime,
-    uTrip: skyUniforms.uTrip,
     uSunDir: { value: suns.map((s) => s.dir) },
     uSunCol: { value: suns.map((s) => s.color) },
   };

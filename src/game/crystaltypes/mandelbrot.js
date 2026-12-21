@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { rand, crystalMaterial, randDir } from './common.js';
 import { T } from '../tuning.js';
+import { PAL } from '../palette.js';
 
 // Rounder, spiral-faceted like a nautilus shell; deep purple and teal. Drifts
 // slowly while spinning. Explodes into a real 3D Mandelbulb (baked point cloud,
@@ -25,10 +26,10 @@ function shellGeometry() {
     rings.push({ ring, f: i / N });
   }
   const pos = [], col = [];
-  const purple = new THREE.Color(0.35, 0.05, 0.6), teal = new THREE.Color(0.05, 0.85, 0.75), c = new THREE.Color();
+  const c = new THREE.Color(); // r = mix between the palette's two shell colours
   for (let i = 0; i < N; i++) {
     const A = rings[i].ring, B = rings[i + 1].ring;
-    c.copy(purple).lerp(teal, 0.5 + 0.5 * Math.sin(i * 0.9)); // alternating facet bands along the spiral
+    c.setRGB(0.5 + 0.5 * Math.sin(i * 0.9), 0, 0); // alternating facet bands along the spiral
     for (let j = 0; j < M; j++) {
       const j2 = (j + 1) % M;
       for (const v of [A[j], B[j], B[j2], A[j], B[j2], A[j2]]) { pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); }
@@ -47,17 +48,16 @@ function shellGeometry() {
 
 const frag = /* glsl */ `
 uniform float uTime;
+uniform vec3 uShellA, uShellB;
 varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec3 vI; varying vec3 vVC;
 void main() {
   float f = 1.0 - abs(dot(normalize(vN), vV));
-  vec3 rim = vec3(0.3, 1.0, 0.9);
-  vec3 c = vVC * (0.6 + 0.8 * f) + rim * pow(f, 3.0) * 0.8;
-  c += 0.15 * sin(vec3(0.0, 2.0, 4.0) + length(vP) * 14.0 - uTime * 2.0); // slow iridescent sheen
+  vec3 base = mix(uShellA * 0.8, uShellB * 0.85, vVC.r);
+  vec3 c = base * (0.6 + 0.8 * f) + uShellB * pow(f, 3.0) * 0.9;
+  c += uShellB * 0.12 * sin(length(vP) * 14.0 - uTime * 2.0); // slow sheen in the shell's own colour
   gl_FragColor = vec4(c * vI.y, 0.92);
 }`;
 
-const PURPLE = new THREE.Color(0.55, 0.15, 1.0);
-const TEAL = new THREE.Color(0.1, 1.0, 0.85);
 const _d = new THREE.Vector3();
 
 export const mandelbrot = {
@@ -69,7 +69,7 @@ export const mandelbrot = {
   material: crystalMaterial(frag, { vertexColors: true }),
 
   init(c) {
-    c.color.copy(this.color);
+    c.color.copy(PAL.cur.shell[0]).lerp(PAL.cur.shell[1], 0.4);
     c.speed *= 0.45; // slow drifter
     c.spinRate = rand(1.2, 2.2) * (Math.random() < 0.5 ? -1 : 1);
     // Spiral axis is local Z; keep it roughly facing the player (who looks toward -Z) so the nautilus reads.
@@ -96,7 +96,7 @@ export const mandelbrot = {
   // few streak); crystals in reach get pulled in, then break.
   explode(fx, c, power, impactDir, streak = 0) {
     const R = Math.min(20, T.bulb.size * Math.pow(power, 0.6));
-    fx.bulbs.add(c.pos, R, fx.bulbs.versionFor(streak), PURPLE, TEAL, fx.pixelScale());
+    fx.bulbs.add(c.pos, R, fx.bulbs.versionFor(streak), PAL.cur.shell[0], PAL.cur.shell[1], fx.pixelScale());
     for (const o of fx.crystals.list) {
       if (o === c || o.pending > 0) continue;
       const d = o.pos.distanceTo(c.pos);
@@ -112,7 +112,7 @@ export const mandelbrot = {
       randDir(_d);
       const r = R * rand(0.6, 1);
       fx.particles.emit(c.pos.x + _d.x * r, c.pos.y + _d.y * r, c.pos.z + _d.z * r,
-        -_d.x * r * 0.9, -_d.y * r * 0.9, -_d.z * r * 0.9, k % 2 ? PURPLE : TEAL, 0.12 + power * 0.02, 1.0, 0);
+        -_d.x * r * 0.9, -_d.y * r * 0.9, -_d.z * r * 0.9, PAL.cur.shell[k % 2], 0.12 + power * 0.02, 1.0, 0);
     }
   },
 };

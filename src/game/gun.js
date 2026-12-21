@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { T } from './tuning.js';
 import { playShot } from '../core/audio.js';
 import { bulletColor } from '../fx/bullets.js';
+import { PAL, gradient } from './palette.js';
 import { basis } from './crystaltypes/common.js';
 
 const COOLDOWN = 0.05; // debounce: semi-auto, one shot per trigger pull
@@ -168,7 +169,7 @@ export class Gun {
     this.level = Math.max(0, Math.min(MAX_LEVEL, n));
     this.powerT = this.level > 0 ? T.guns.powerTime : 0;
     this.parts.forEach((p, i) => { if (p) p.visible = i === this.level; });
-    this.glow.color.set([0x66ffff, 0x66ff99, 0xffee55, 0xff8844, 0xff55ff][this.level]);
+    gradient(PAL.cur.bullet, this.level / MAX_LEVEL, this.glow.color);
   }
 
   // Returns true if a shot fires this frame. Only a fresh trigger pull fires (not while a beam is on).

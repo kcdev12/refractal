@@ -85,7 +85,6 @@ registerSamples({
   lightning: `${base}audio/sfx/lightning.mp3`,
   mandelbrot: `${base}audio/sfx/mandelbrot.mp3`,
   paint: `${base}audio/sfx/paint.mp3`,
-  plume: `${base}audio/sfx/plume.mp3`,
   blackhole: `${base}audio/sfx/blackhole.mp3`,
   pickup: `${base}audio/sfx/pickup.mp3`,
   upgrade: `${base}audio/sfx/upgrade.mp3`,
@@ -113,9 +112,6 @@ export function playShatter(type, tier, chained = false) {
   playSample(type, { gain: chained ? 0.55 : 1, rate });
 }
 
-export function playPlume() {
-  playSample('plume', { gain: 1 });
-}
 
 // ---------- background music ----------
 // A seamless ambient loop, much quieter than the effects and outside the

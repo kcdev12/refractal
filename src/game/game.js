@@ -4,7 +4,6 @@ import { Crystals } from './crystals.js';
 import { Shards } from './shards.js';
 import { Streak } from './streak.js';
 import { MAX_LEVEL } from './gun.js';
-import { Plume } from '../fx/plume.js';
 import { Bolts } from '../fx/bolts.js';
 import { Bulbs } from '../fx/bulbs.js';
 import { Wells } from '../fx/wells.js';
@@ -69,7 +68,6 @@ export class Game {
       for (const g of this.guns) g.setLevel(0);
     };
 
-    this.plume = new Plume(scene, particles, skyUniforms);
     this.skyUniforms = skyUniforms;
     this.wave = 0;
     this.waveTotal = 0; // crystals this wave will send in total
@@ -84,7 +82,7 @@ export class Game {
   }
 
   // A wave is a long, steady stream: the sky is kept topped up to waveAlive
-  // crystals until waveTotal have been sent. Clearing the sky still triggers the plume.
+  // crystals until waveTotal have been sent.
   nextWave() {
     this.wave++;
     this.waveTotal = T.waveTotal + T.waveGrow * (this.wave - 1);
@@ -219,7 +217,7 @@ export class Game {
     this.health = T.health.max;
     this.score = 0;
     this.over = false;
-    this.detonating = this.waitingWave = this.brokeSincePlume = false;
+    this.detonating = false;
     this.nextSupernova = { right: T.supernovaStreak, left: T.supernovaStreak };
     this.pickupTimer = { gun: T.pickups.gunFirst, heart: T.pickups.heartEvery };
     this.stats = { shots: 0, hits: 0, chains: 0 };
@@ -276,7 +274,6 @@ export class Game {
   // chain: the trigger pull this break belongs to (its size is the combo).
   shatter(c, power, impactDir, chained, chain = null) {
     this.crystals.remove(c);
-    this.brokeSincePlume = true;
     this.lastBreak.copy(c.pos);
     this.breaksThisFrame++;
     const hand = chain?.hand;
@@ -347,7 +344,7 @@ export class Game {
     for (const k in this.streaks) this.streaks[k].update(dt);
 
     // Spawning: keep the sky topped up while the wave still has crystals to send.
-    if (!this.over && !this.plume.active && !this.detonating && this.spawnQueue > 0) {
+    if (!this.over && !this.detonating && this.spawnQueue > 0) {
       this.spawnTimer -= dt;
       const want = this.crystals.count < T.waveAlive;
       if (this.spawnTimer <= 0 && want) {
@@ -402,20 +399,10 @@ export class Game {
     }
     this._settleChains();
 
-    // Sky cleared: reward plume, then the next wave.
-    // Sky cleared (by a supernova, a cascade or the end of the wave): reward plume.
-    // Spawning pauses during the plume; if the wave is used up, the next one starts after.
-    if (!this.plume.active && list.length === 0 && this.brokeSincePlume && !this.waitingWave) {
+    // Sky cleared (a supernova or a cascade): spawning resumes; wave used up: next wave.
+    if (list.length === 0) {
       this.detonating = false;
-      this.brokeSincePlume = false;
-      this.plume.start(this.lastBreak);
-      this.player.haptic(1.0, 500);
-      this.waitingWave = true;
-    }
-    this.plume.update(dt, t);
-    if (this.waitingWave && !this.plume.active) {
-      this.waitingWave = false;
-      if (this.spawnQueue <= 0) this.nextWave();
+      if (this.spawnQueue <= 0 && !this.over) this.nextWave();
     }
   }
 }
