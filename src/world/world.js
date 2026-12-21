@@ -6,7 +6,7 @@ import { updateSuns } from './suns.js';
 
 export function createWorld(scene) {
   const sky = createSky();
-  const planets = createPlanets();
+  const planets = createPlanets(sky.uniforms);
   scene.add(sky.mesh, planets.group, createOcean(sky.uniforms), createBeach());
   return {
     skyUniforms: sky.uniforms,
