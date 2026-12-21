@@ -127,7 +127,7 @@ export class Game {
     this.lastBreak.copy(c.pos);
     this.breaksThisFrame++;
     if (chained) this.stats.chains++;
-    playShatter(this.combo.value, chained);
+    playShatter(c.type.name, this.combo.tier, chained);
     if (chained && this.breaksThisFrame === 1) this.player.haptic(Math.min(1, 0.2 + power * 0.08), 25);
 
     // Shared fracture: a few glass shards (decorative, they don't chain) + flash.
