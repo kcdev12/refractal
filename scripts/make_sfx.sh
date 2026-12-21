@@ -45,6 +45,13 @@ ffmpeg -loglevel error -y -i $src/fs211624.mp3 -i $src/fs361704.mp3 -filter_comp
 [1]atrim=0.5:6.5,asetpts=PTS-STARTPTS,volume=0.7,afade=t=out:st=4:d=2[s];[g][s]amix=inputs=2:normalize=0" "$tmp/pl.wav"
 norm "$tmp/pl.wav" $out/plume.mp3
 
+# Black hole: deep sub drop with a reversed sparkle whoosh sucking inward on top.
+ffmpeg -loglevel error -y -i $src/fs879281.mp3 -i $src/fs877981.mp3 -filter_complex "\
+[0]atrim=0:3.2,afade=t=out:st=2:d=1.2[sub];\
+[1]atrim=0:1.6,areverse,highpass=f=400,volume=0.5,afade=t=in:d=0.3[suck];\
+[sub][suck]amix=inputs=2:normalize=0" "$tmp/bh.wav"
+norm "$tmp/bh.wav" $out/blackhole.mp3
+
 # Tier pulse (combo 3): a soft starry UI click, quiet and short.
 ffmpeg -loglevel error -y -i $src/fs876009.mp3 -af "afade=t=out:st=0.5:d=0.5" "$tmp/tier.wav"
 norm "$tmp/tier.wav" $out/tier.mp3

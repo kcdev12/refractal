@@ -6,6 +6,7 @@ import { Combo } from './combo.js';
 import { Plume } from '../fx/plume.js';
 import { Bolts } from '../fx/bolts.js';
 import { Leaves } from '../fx/leaves.js';
+import { Wells } from '../fx/wells.js';
 import { playShatter } from '../core/audio.js';
 
 const _v = new THREE.Vector3();
@@ -24,10 +25,11 @@ export class Game {
     });
     this.bolts = new Bolts(scene);
     this.leaves = new Leaves(scene);
+    this.wells = new Wells(scene, particles);
     // What crystal types get to touch when they explode.
     this.fx = {
       particles, player, crystals: this.crystals, shards: this.shards, paint: this.paint,
-      bolts: this.bolts, leaves: this.leaves, schedule: (c, d, p) => this.schedule(c, d, p),
+      bolts: this.bolts, leaves: this.leaves, wells: this.wells, schedule: (c, d, p) => this.schedule(c, d, p),
     };
     this.combo = new Combo();
     
@@ -135,7 +137,7 @@ export class Game {
 
     // Shared fracture: a few glass shards (decorative, they don't chain) + flash.
     const p = c.pos;
-    const n = Math.min(14, Math.round(5 + power * 1.5));
+    const n = c.type.noFracture ? 0 : Math.min(14, Math.round(5 + power * 1.5));
     for (let i = 0; i < n; i++) {
       _d.set(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1).normalize();
       _d.addScaledVector(impactDir, 0.5).normalize();
@@ -198,6 +200,7 @@ export class Game {
     this.paint.update(dt, this.crystals, this.onShardHit);
     this.bolts.update(dt);
     this.leaves.update(dt, t);
+    this.wells.update(dt, this.crystals);
 
     // Enough combo detonates everything left, rippling out from the last break.
     // Every supernovaCombo (20, 40, 60...) detonates the whole sky -> plume.
