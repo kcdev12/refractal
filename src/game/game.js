@@ -70,6 +70,7 @@ export class Game {
     };
 
     this.plume = new Plume(scene, particles, skyUniforms);
+    this.skyUniforms = skyUniforms;
     this.wave = 0;
     this.waveTotal = 0; // crystals this wave will send in total
     this.spawned = 0;
@@ -375,6 +376,8 @@ export class Game {
     this.bolts.update(dt);
     this.bulbs.update(dt);
     this.wells.update(dt, this.crystals);
+    this.player.camera.getWorldPosition(_v);
+    this.wells.lens(_v, this.skyUniforms, this.crystals);
     this._updatePickups(dt, t);
     if (!this.over) this.enemies.update(dt, t);
     this._checkTouches(t);

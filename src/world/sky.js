@@ -15,12 +15,31 @@ uniform float uTrip;
 uniform vec3 uSunDir[3];
 uniform vec3 uSunCol[3];
 uniform float uSunSize[3];
+uniform vec3 uLensDir[6];  // gravitational lenses (wells, black holes): direction from the viewer
+uniform float uLensE[6];   // ... and angular Einstein radius (0 = off)
 varying vec3 vDir;
 
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 
 void main() {
   vec3 d = normalize(vDir);
+  // Point-lens mapping: a pixel at angle th from a lens sees the sky at th - e^2/th
+  // (inside the Einstein ring that flips to the other side), plus a bright ring.
+  float ring = 0.0, dark = 0.0;
+  for (int i = 0; i < 6; i++) {
+    float e = uLensE[i];
+    if (e <= 0.0) continue;
+    float c = dot(d, uLensDir[i]);
+    if (c < cos(min(1.5, e * 7.0))) continue;
+    float th = acos(clamp(c, -1.0, 1.0));
+    vec3 ax = d - uLensDir[i] * c;
+    float al = length(ax);
+    ax = al > 1e-5 ? ax / al : vec3(0.0, 1.0, 0.0);
+    float b = max(-1.2, th - e * e / max(th, 1e-4));
+    d = normalize(cos(b) * uLensDir[i] + sin(b) * ax);
+    ring += exp(-pow((th - e) / (e * 0.06), 2.0));
+    dark = max(dark, 1.0 - smoothstep(e * 0.35, e * 0.7, th));
+  }
   float h = d.y;
   vec3 horizon = vec3(1.0, 0.42, 0.32);
   vec3 mid = vec3(0.5, 0.12, 0.45);
@@ -54,6 +73,7 @@ void main() {
     vec3 trip = rainbow * (0.55 + 0.45 * w) * 1.4;
     col = mix(col, col * 0.3 + trip, uTrip);
   }
+  col = col * (1.0 - dark) + vec3(1.0, 0.8, 0.6) * ring * 0.35;
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -64,6 +84,8 @@ export function createSky() {
     uSunDir: { value: suns.map((s) => s.dir) },
     uSunCol: { value: suns.map((s) => s.color) },
     uSunSize: { value: suns.map((s) => s.size) },
+    uLensDir: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 1, 0)) },
+    uLensE: { value: new Array(6).fill(0) },
   };
   const mesh = new THREE.Mesh(
     new THREE.SphereGeometry(900, 48, 24),
