@@ -68,6 +68,14 @@ norm "$tmp/beam.wav" $out/beam.mp3
 ffmpeg -loglevel error -y -i $src/fs878324.mp3 -af "afade=t=out:st=0.8:d=0.4" "$tmp/cr.wav"
 norm "$tmp/cr.wav" $out/critter.mp3
 
+# Hurt (a critter reached you): heavy synth bass impact.
+ffmpeg -loglevel error -y -i $src/fs475005.mp3 -af "atrim=0:1.6,afade=t=out:st=0.9:d=0.7" "$tmp/hurt.wav"
+norm "$tmp/hurt.wav" $out/hurt.mp3
+
+# Game over: retro game-over tune.
+ffmpeg -loglevel error -y -i $src/fs533034.mp3 -af "afade=t=out:st=4.2:d=0.6" "$tmp/go.wav"
+norm "$tmp/go.wav" $out/gameover.mp3
+
 # Tier pulse (combo 3): a soft starry UI click, quiet and short.
 ffmpeg -loglevel error -y -i $src/fs876009.mp3 -af "afade=t=out:st=0.5:d=0.5" "$tmp/tier.wav"
 norm "$tmp/tier.wav" $out/tier.mp3

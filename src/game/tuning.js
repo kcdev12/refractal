@@ -64,10 +64,13 @@ export const T = {
   blackhole: { weight: 0.15, life: 4, radius: 9, radiusPerPower: 3, pull: 14, pullPerPower: 3 },
   // Gun upgrades (pickups): single -> double -> triple -> scatter -> beam, per gun.
   guns: { spreadDeg: 2.5, scatterDeg: 7, scatterPellets: 9, beamTime: 1.0, beamRadius: 0.5, beamHitRadius: 0.7 },
-  // Floating pickups: first gun pickup after gunFirst s, then about every gunEvery s; they hover for stay s.
-  pickups: { gunFirst: 25, gunEvery: 45, stay: 14, flyTime: 0.55 },
+  // Floating pickups: first gun pickup after gunFirst s, then about every gunEvery s; hearts about every
+  // heartEvery s while you're hurt. They hover for stay s.
+  pickups: { gunFirst: 25, gunEvery: 45, heartEvery: 30, stay: 14, flyTime: 0.55 },
   // Voxel critter enemies: rare, hang in the air and lurch hopDist (m) toward you every hopEvery s.
   enemies: { first: 40, every: 35, max: 3, spawnDist: 28, hopEvery: 2, hopDist: 0.8, reachDist: 1.0 },
+  // Health: an enemy reaching you takes damage and resets the combo; hearts heal (capped at max).
+  health: { max: 100, damage: 25, heal: 25 },
   // Bullets: colour walks the rainbow and the trail stretches as the combo climbs.
   bullet: { speed: 220, trailBase: 0.6, trailPerCombo: 0.3, trailMax: 14, width: 0.009, widthPerCombo: 0.0003, hueSpan: 40 },
   shardHitRadius: 0.25,

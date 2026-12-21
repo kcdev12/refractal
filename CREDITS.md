@@ -27,6 +27,8 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs735168.mp3 | [Item Pickup Chime](https://freesound.org/s/735168/) | Irolan | gun upgrade lands |
 | fs883865.mp3 | [UFO Tractor Beam Loop](https://freesound.org/s/883865/) | Qvantor | beam hum |
 | fs878324.mp3 | [8-Bit Explosion](https://freesound.org/s/878324/) | Qvantor | voxel critter destroyed |
+| fs475005.mp3 | [Synth Bass Drop Impact](https://freesound.org/s/475005/) | AlexLane | hurt (critter reached you) |
+| fs533034.mp3 | [8-bit Game Over Sound/Tune](https://freesound.org/s/533034/) | EVRetro | game over |
 
 ## Music
 `public/audio/music/ambient.ogg` is built by `scripts/make_music.sh` from

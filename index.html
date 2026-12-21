@@ -13,7 +13,19 @@
       #start { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
                color: #fff; font: 18px system-ui, sans-serif; text-align: center; cursor: pointer;
                background: radial-gradient(#2a0a40cc, #000c); }
-      #start.hidden, #crosshair.hidden { display: none; }
+      #start.hidden, #crosshair.hidden, #gameover.hidden { display: none; }
+      #status { position: fixed; top: 12px; right: 16px; color: #fff; font: bold 26px/1.2 system-ui, sans-serif;
+                text-shadow: 0 0 8px #f0f; pointer-events: none; text-align: right; }
+      #status .heart { color: #ff4f8a; text-shadow: 0 0 10px #ff2060; }
+      #status .heart.low { color: #ff2040; animation: beat 0.45s infinite; display: inline-block; }
+      @keyframes beat { 50% { transform: scale(1.25); } }
+      #gameover { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center;
+                  justify-content: center; gap: 12px; color: #fff; font: 22px system-ui, sans-serif;
+                  background: radial-gradient(#3a0a30dd, #000e); }
+      #gameover h1 { font: italic 900 72px system-ui, sans-serif; color: #ff5f7a; text-shadow: 0 0 24px #ff2bd6; margin: 0; }
+      #gameover .score { font-size: 44px; font-weight: bold; }
+      #gameover button { margin-top: 16px; font: bold 24px system-ui, sans-serif; padding: 12px 36px; border-radius: 999px;
+                         border: 2px solid #ffe36b; background: #2a0a40; color: #ffe36b; cursor: pointer; }
     </style>
   </head>
   <body>

@@ -34,6 +34,37 @@ const KINDS = {
     },
   },
 };
+function heartGeometry() {
+  const s = new THREE.Shape();
+  s.moveTo(0, -0.5);
+  s.bezierCurveTo(-0.1, -0.35, -0.5, -0.15, -0.5, 0.15);
+  s.bezierCurveTo(-0.5, 0.45, -0.12, 0.55, 0, 0.3);
+  s.bezierCurveTo(0.12, 0.55, 0.5, 0.45, 0.5, 0.15);
+  s.bezierCurveTo(0.5, -0.15, 0.1, -0.35, 0, -0.5);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.18, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.06, bevelSegments: 2, curveSegments: 10 });
+  g.center();
+  return g;
+}
+const PINK = new THREE.Color(1, 0.25, 0.45);
+KINDS.heart = {
+  radius: 0.65,
+  color: PINK,
+  build() {
+    const g = new THREE.Group();
+    const heart = new THREE.Mesh(heartGeometry(), new THREE.MeshBasicMaterial({ color: 0xff3a6e }));
+    heart.scale.setScalar(1.1);
+    const glow = new THREE.Mesh(heartGeometry(), haloMaterial(new THREE.Color(1, 0.3, 0.5)));
+    glow.scale.setScalar(1.45);
+    glow.material.opacity = 0.35;
+    g.add(heart, glow);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.03, 6, 40), haloMaterial(PINK));
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.02, 6, 40), haloMaterial(new THREE.Color(1, 0.8, 0.9)));
+    g.add(ring, ring2);
+    g.userData = { rings: [ring, ring2], pulse: [heart, glow] };
+    return g;
+  },
+};
+
 export function registerPickupKind(name, def) { KINDS[name] = def; }
 
 export class Pickups {
@@ -148,6 +179,11 @@ export class Pickups {
       }
       g.position.copy(p.pos);
       g.rotation.y += dt * 1.5;
+      if (g.userData.pulse) { // heartbeat
+        const b = 1 + 0.12 * Math.pow(Math.max(0, Math.sin(t * 6)), 8);
+        g.userData.pulse[0].scale.setScalar(1.1 * b);
+        g.userData.pulse[1].scale.setScalar(1.45 * b);
+      }
       if (g.userData.rings) {
         g.userData.rings[0].rotation.x = t * 1.3 + p.phase;
         g.userData.rings[1].rotation.y = t * 1.7;

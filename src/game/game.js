@@ -10,7 +10,7 @@ import { Coral } from '../fx/coral.js';
 import { Wells } from '../fx/wells.js';
 import { Pickups } from './pickups.js';
 import { Enemies } from './enemies.js';
-import { playShatter } from '../core/audio.js';
+import { playShatter, playSample } from '../core/audio.js';
 
 const _v = new THREE.Vector3();
 const _d = new THREE.Vector3();
@@ -46,7 +46,12 @@ export class Game {
     this.pickups = new Pickups(scene, particles, player);
     this.enemies = new Enemies(scene, particles, this.shards, player);
     this.guns = []; // set by main: upgrade levels decide whether gun pickups still spawn
-    this.pickupTimer = { gun: T.pickups.gunFirst };
+    this.pickupTimer = { gun: T.pickups.gunFirst, heart: T.pickups.heartEvery };
+    this.health = T.health.max;
+    this.over = false;
+    this.onDamage = null; // () => void
+    this.onGameOver = null; // () => void
+    this.enemies.onReach = () => this.damage(T.health.damage);
 
     this.plume = new Plume(scene, particles, skyUniforms);
     this.wave = 0;
@@ -151,7 +156,52 @@ export class Game {
     this.player.haptic(1.0, ms, hand);
   }
 
+  // An enemy got to you: lose health and the combo.
+  damage(n) {
+    if (this.over) return;
+    this.health = Math.max(0, this.health - n);
+    this.combo.miss();
+    for (const hand of Object.values(this.player.hands)) this.player.haptic(1.0, 300, hand);
+    playSample('hurt', { gain: 1 });
+    this.onDamage?.();
+    if (this.health <= 0) {
+      this.over = true;
+      this.onGameOver?.();
+    }
+  }
+
+  heal(n) { this.health = Math.min(T.health.max, this.health + n); }
+
+  // Start over: empty sky, full health, wave 1, guns back to single shot.
+  reset() {
+    this.crystals.list.length = 0;
+    this.pickups.clear();
+    this.enemies.clear();
+    for (const w of this.wells.list) w.mesh.visible = false;
+    this.wells.list.length = 0;
+    this.coral.segs.length = 0;
+    this.combo.miss();
+    this.combo.best = 0;
+    this.health = T.health.max;
+    this.over = false;
+    this.detonating = this.waitingWave = this.brokeSincePlume = false;
+    this.nextSupernova = T.supernovaCombo;
+    this.pickupTimer = { gun: T.pickups.gunFirst, heart: T.pickups.heartEvery };
+    this.stats = { shots: 0, hits: 0, chains: 0 };
+    for (const g of this.guns) g.setLevel(0);
+    this.wave = 0;
+    this.nextWave();
+  }
+
   _updatePickups(dt, t) {
+    if (this.over) { this.pickups.update(dt, t); return; }
+    if (this.health < T.health.max) {
+      this.pickupTimer.heart -= dt;
+      if (this.pickupTimer.heart <= 0 && !this.pickups.list.some((p) => p.kind === 'heart')) {
+        this.pickups.spawn('heart');
+        this.pickupTimer.heart = T.pickups.heartEvery * (0.75 + Math.random() * 0.5);
+      }
+    }
     if (this.guns.some((g) => g.level < MAX_LEVEL)) {
       this.pickupTimer.gun -= dt;
       if (this.pickupTimer.gun <= 0 && !this.pickups.list.some((p) => p.kind === 'gun')) {
@@ -252,7 +302,7 @@ export class Game {
     this.combo.update(dt);
 
     // Spawning: keep the sky topped up while the wave still has crystals to send.
-    if (!this.plume.active && !this.detonating && this.spawnQueue > 0) {
+    if (!this.over && !this.plume.active && !this.detonating && this.spawnQueue > 0) {
       this.spawnTimer -= dt;
       const want = this.crystals.count < T.waveAlive;
       if (this.spawnTimer <= 0 && want) {
@@ -282,7 +332,7 @@ export class Game {
     this.coral.update(dt);
     this.wells.update(dt, this.crystals);
     this._updatePickups(dt, t);
-    this.enemies.update(dt, t);
+    if (!this.over) this.enemies.update(dt, t);
 
     // Enough combo detonates everything left, rippling out from the last break.
     // Every supernovaCombo (20, 40, 60...) detonates the whole sky -> plume.
