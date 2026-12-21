@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { T } from '../game/tuning.js';
 
 // Each gun carries a small "STREAK n" panel (its own consecutive direct hits).
-// The DOM line (desktop) shows only wave / remaining / fps; score + health live in status.js.
+// The DOM line (desktop) shows the level, time left and fps; score + health live in status.js.
 class GunPanel {
   constructor(anchor) {
     this.canvas = document.createElement('canvas');
@@ -62,9 +63,12 @@ export class Hud {
       this.fpsT = 0;
     }
     this.hands.forEach((h, i) => this.panels[i].update(game.streakOf(h)));
-    const key = `${game.wave}|${game.remaining}|${this.fps}`;
+    const d = game.director;
+    const left = d ? Math.max(0, Math.ceil(T.level.duration - d.t)) : 0;
+    const where = d ? (d.state === 'warp' ? 'warp' : `level ${d.index + 1} ${d.def.name.toLowerCase()}  ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`) : '';
+    const key = `${where}|${this.fps}`;
     if (key === this.last) return;
     this.last = key;
-    this.dom.textContent = `wave ${game.wave}   crystals ${game.remaining}   ${this.fps} fps`;
+    this.dom.textContent = `${where}   ${this.fps} fps`;
   }
 }

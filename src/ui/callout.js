@@ -89,9 +89,14 @@ export class Callout {
 
   // A new best combo for the level: "COMBO n" flies in, with the voice from the sprite.
   show(n) {
-    let tex = this.textures.get(n);
-    if (!tex) this.textures.set(n, (tex = makeTexture(`COMBO ${n}`)));
     if (n >= VOICE_MIN && n <= VOICE_MAX) playSample('combos', { gain: 0.9, offset: (n - VOICE_MIN) * VOICE_SLOT, duration: VOICE_SLOT });
+    this.showText(`COMBO ${n}`);
+  }
+
+  // Any flying text (no voice), e.g. "LEVEL CLEAR".
+  showText(text) {
+    let tex = this.textures.get(text);
+    if (!tex) this.textures.set(text, (tex = makeTexture(text)));
     this.camera.getWorldPosition(_head);
     this.camera.getWorldDirection(_fwd);
     _fwd.y = Math.max(-0.2, Math.min(0.4, _fwd.y));

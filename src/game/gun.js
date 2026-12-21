@@ -164,6 +164,14 @@ export class Gun {
     this._end = new THREE.Vector3();
   }
 
+  // Level 4 (black and white): a black gun with white edges instead of the coloured one.
+  setMono(on) {
+    this.body.color.set(on ? 0x050505 : 0x2a2040);
+    const t = this.powerT;
+    this.setLevel(this.level); // re-picks the glow colour from the (new) palette
+    this.powerT = t;
+  }
+
   // Upgrades are temporary: each one (re)starts the power timer; at 0 the gun drops back to single.
   setLevel(n) {
     this.level = Math.max(0, Math.min(MAX_LEVEL, n));

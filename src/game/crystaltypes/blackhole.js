@@ -28,6 +28,7 @@ void main() {
 
 export const lensedHoleFrag = /* glsl */ `
 uniform float uTime;
+uniform float uMono;
 varying vec2 vQ;
 varying vec3 vI;
 // Disk colour at normalised radius k (0 inner, hot .. 1 outer, cool) and angle a.
@@ -77,6 +78,7 @@ void main() {
   e += vec3(1.0, 0.45, 0.15) * 0.06 * exp(-(r - RS) * 5.0) * (1.0 - shadow);
   e *= vI.y * (1.0 - smoothstep(0.85, 1.0, r));
   // Premultiplied: the shadow blots out what's behind, the glow adds light.
+  e = mix(e, vec3(dot(e, vec3(0.33))), uMono); // level 4: white light on black
   gl_FragColor = vec4(e, shadow);
 }`;
 

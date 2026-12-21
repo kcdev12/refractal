@@ -92,6 +92,8 @@ registerSamples({
   critter: `${base}audio/sfx/critter.mp3`,
   hurt: `${base}audio/sfx/hurt.mp3`,
   gameover: `${base}audio/sfx/gameover.mp3`,
+  warpin: `${base}audio/sfx/warpin.mp3`,
+  boom: `${base}audio/sfx/boom.mp3`,
 });
 
 // Glassy laser crack with a shimmer ring. Tiny pitch variation so rapid fire doesn't sound looped.
@@ -145,4 +147,6 @@ export function applyVolumes() {
 export const audioCtx = () => ctx;
 export const sfxBus = () => master;
 export const getBuffer = (name) => buffers.get(name);
+// Drop a decoded buffer (a level's ambience when the level ends); it can be registered again later.
+export function unloadSample(name) { buffers.delete(name); pending.delete(name); }
 export const audioRunning = ok;

@@ -31,10 +31,13 @@ export const T = {
   box: { minX: -16, maxX: 16, minY: 3.5, maxY: 13, minZ: -26, maxZ: 3 }, // kept in front of the hills
   crystalRadius: [0.6, 1.1],
   crystalSpeed: [0.6, 1.5],
-  waveTotal: 400, // crystals sent in wave 1 (a long, steady stream)
-  waveGrow: 100, // extra crystals per later wave
-  waveAlive: 34, // the sky is kept topped up to this many
-  spawnInterval: 0.25, // seconds between top-up spawns
+  // Levels: each lasts `duration` s, ramping from calm (calm*) to chaos (peak*); the last `finale` s
+  // clump crystals together and spark chain reactions on their own. Between levels: a `warp` s tunnel.
+  // After level 4 it loops with everything `loopScale` times harder.
+  level: {
+    duration: 180, finale: 30, warp: 9, calmAlive: 10, peakAlive: 40, calmInterval: 1.4, peakInterval: 0.18,
+    ramp: 1.4, sparkEvery: 1.2, sparkPower: 1.6, enemyCalm: 0.5, enemyPeak: 1.6, loopScale: 1.25,
+  },
   maxCrystals: 48, // hard cap (Quest perf)
   entrySpeed: 6, // extra m/s while flying in from the horizon / down to the player
   visitorChance: 0.12, // share of crystals that come down close to the player (touching one hurts)

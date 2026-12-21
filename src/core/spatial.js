@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { T } from '../game/tuning.js';
-import { audioCtx, sfxBus, getBuffer, registerSamples, audioRunning } from './audio.js';
+import { audioCtx, sfxBus, getBuffer, registerSamples, audioRunning, unloadSample } from './audio.js';
 
 // Quiet looping 3D sounds (THREE.PositionalAudio, on the same AudioContext as the
 // effects). Crystals share a small pool of voices that follow the nearest ones;
@@ -9,7 +9,7 @@ import { audioCtx, sfxBus, getBuffer, registerSamples, audioRunning } from './au
 const base = import.meta.env.BASE_URL;
 const TYPES = ['lightning', 'mandelbrot', 'paint', 'blackhole'];
 const TYPE_GAIN = { lightning: 0.55, mandelbrot: 0.7, paint: 0.45, blackhole: 0.8 };
-registerSamples(Object.fromEntries([...TYPES, 'critter', 'ocean'].map((n) => [`loop_${n}`, `${base}audio/loops/${n}.ogg`])));
+registerSamples(Object.fromEntries([...TYPES, 'critter'].map((n) => [`loop_${n}`, `${base}audio/loops/${n}.ogg`])));
 
 const CRYSTAL_VOICES = 8; // Quest budget: cheap equal-power panners
 const ENEMY_VOICES = 4; // HRTF, so they're easy to locate
@@ -91,7 +91,9 @@ export class Spatial {
   }
 
   // A fixed looping emitter (level ambience). Returns a handle for removeFixed().
+  // Its loop (public/audio/loops/<name>.ogg) is fetched now and dropped again by removeFixed.
   addFixed(name, pos, { gain = 1, ref = 6, rolloff = 1 } = {}) {
+    if (!getBuffer(`loop_${name}`)) registerSamples({ [`loop_${name}`]: `${base}audio/loops/${name}.ogg` });
     const f = { name, pos: pos.clone(), gain, ref, rolloff, v: null };
     this.fixed.push(f);
     return f;
@@ -101,7 +103,8 @@ export class Spatial {
     const i = this.fixed.indexOf(f);
     if (i < 0) return;
     this.fixed.splice(i, 1);
-    if (f.v) { if (f.v.a.isPlaying) f.v.a.stop(); this.scene.remove(f.v.a); }
+    if (f.v) { if (f.v.a.isPlaying) f.v.a.stop(); this.scene.remove(f.v.a); f.v.a.disconnect(); }
+    if (!this.fixed.some((x) => x.name === f.name)) unloadSample(`loop_${f.name}`);
   }
 
   update(dt, game) {

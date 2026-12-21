@@ -59,6 +59,7 @@ export class Game {
     this.pickupTimer = { gun: T.pickups.gunFirst, heart: T.pickups.heartEvery };
     this.health = T.health.max;
     this.score = 0;
+    this.stats = { shots: 0, hits: 0, chains: 0 };
     this.over = false;
     this.onDamage = null; // () => void
     this.onGameOver = null; // () => void
@@ -69,34 +70,26 @@ export class Game {
     };
 
     this.skyUniforms = skyUniforms;
-    this.wave = 0;
-    this.waveTotal = 0; // crystals this wave will send in total
-    this.spawned = 0;
-    this.spawnQueue = 0; // kept for the sim/test scripts: > 0 while the wave is still sending
+    // Spawning is driven by the level director (director.js): it ramps these from calm to chaos.
+    this.spawning = false;
+    this.aliveTarget = 10; // the sky is kept topped up to this many crystals
+    this.spawnInterval = 1; // s between top-up spawns
+    this.finale = false; // last stretch of a level: clustered spawns and sparks setting off chains
+    this.sparkTimer = 0;
     this.spawnTimer = 0;
+    this.onReset = null; // the director restarts at level 1
     this.sinceHit = 0;
     this.lastBreak = new THREE.Vector3(0, 8, -12);
     this.breaksThisFrame = 0;
-    this.stats = { shots: 0, hits: 0, chains: 0 };
-    this.nextWave();
   }
-
-  // A wave is a long, steady stream: the sky is kept topped up to waveAlive
-  // crystals until waveTotal have been sent.
-  nextWave() {
-    this.wave++;
-    this.waveTotal = T.waveTotal + T.waveGrow * (this.wave - 1);
-    this.spawned = 0;
-    this.spawnQueue = this.waveTotal;
-  }
-
-  get remaining() { return this.crystals.count + this.spawnQueue; }
 
   _spawnOne() {
-    const c = this.crystals.spawn(true);
+    // Finale: half the crystals pop in right next to an existing one, so the sky clumps up and chains run wild.
+    const list = this.crystals.list;
+    const near = this.finale && list.length && Math.random() < 0.5 ? list[Math.floor(Math.random() * list.length)] : null;
+    const c = this.crystals.spawn(!near);
     if (!c) return;
-    this.spawned++;
-    this.spawnQueue = this.waveTotal - this.spawned;
+    if (near) { c.pos.copy(near.pos).add(_v.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(1.8 + Math.random() * 1.5)); return; }
     // Some crystals come down to visit the player; touching one stings.
     if (Math.random() < T.visitorChance) {
       const r = this.player.rig.position;
@@ -203,7 +196,18 @@ export class Game {
 
   heal(n) { this.health = Math.min(T.health.max, this.health + n); }
 
-  // Start over: empty sky, full health, wave 1, guns back to single shot.
+  // Empty the sky between levels: crystals, wells, fractal bursts, pickups, critters.
+  clearSky() {
+    this.crystals.list.length = 0;
+    this.pickups.clear();
+    this.enemies.clear();
+    for (const w of this.wells.list) w.mesh.visible = false;
+    this.wells.list.length = 0;
+    this.bulbs.clear();
+    this.chains.clear();
+  }
+
+  // Start over (game over): empty sky, full health, score 0, guns back to single shot, level 1.
   reset() {
     this.crystals.list.length = 0;
     this.pickups.clear();
@@ -218,12 +222,12 @@ export class Game {
     this.score = 0;
     this.over = false;
     this.detonating = false;
+    this.finale = false;
     this.nextSupernova = { right: T.supernovaStreak, left: T.supernovaStreak };
     this.pickupTimer = { gun: T.pickups.gunFirst, heart: T.pickups.heartEvery };
     this.stats = { shots: 0, hits: 0, chains: 0 };
     for (const g of this.guns) g.setLevel(0);
-    this.wave = 0;
-    this.nextWave();
+    this.onReset?.();
   }
 
   _updatePickups(dt, t) {
@@ -343,12 +347,12 @@ export class Game {
     this.now = t;
     for (const k in this.streaks) this.streaks[k].update(dt);
 
-    // Spawning: keep the sky topped up while the wave still has crystals to send.
-    if (!this.over && !this.detonating && this.spawnQueue > 0) {
+    // Spawning: keep the sky topped up to the director's target.
+    if (!this.over && !this.detonating && this.spawning) {
       this.spawnTimer -= dt;
-      const want = this.crystals.count < T.waveAlive;
+      const want = this.crystals.count < Math.min(T.maxCrystals, this.aliveTarget);
       if (this.spawnTimer <= 0 && want) {
-        this.spawnTimer = this.spawned < T.waveAlive ? 0.12 : T.spawnInterval; // fast fill at wave start
+        this.spawnTimer = this.spawnInterval;
         this._spawnOne();
       }
     }
@@ -399,10 +403,17 @@ export class Game {
     }
     this._settleChains();
 
-    // Sky cleared (a supernova or a cascade): spawning resumes; wave used up: next wave.
-    if (list.length === 0) {
-      this.detonating = false;
-      if (this.spawnQueue <= 0 && !this.over) this.nextWave();
+    // Sky cleared (a supernova or a cascade): spawning resumes.
+    if (list.length === 0) this.detonating = false;
+
+    // Finale: the sky itself sets off chain reactions here and there.
+    if (this.finale && !this.over && list.length) {
+      this.sparkTimer -= dt;
+      if (this.sparkTimer <= 0) {
+        this.sparkTimer = T.level.sparkEvery * (0.5 + Math.random());
+        const c = list[Math.floor(Math.random() * list.length)];
+        if (c.pending <= 0) this.shatter(c, T.level.sparkPower * T.explosionScale, _v.set(0, -1, 0), true, null);
+      }
     }
   }
 }

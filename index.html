@@ -27,6 +27,12 @@
       #gameover .score { font-size: 44px; font-weight: bold; }
       #gameover button { margin-top: 16px; font: bold 24px system-ui, sans-serif; padding: 12px 36px; border-radius: 999px;
                          border: 2px solid #ffe36b; background: #2a0a40; color: #ffe36b; cursor: pointer; }
+      #tally { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 9; min-width: 420px;
+               padding: 22px 34px; color: #fff; font: 22px/1.6 system-ui, sans-serif; text-align: center;
+               background: #000a; border: 1px solid #fff4; border-radius: 18px; pointer-events: none; }
+      #tally.hidden { display: none; }
+      #tally h2 { margin: 0 0 6px; font: italic 900 36px system-ui, sans-serif; letter-spacing: 2px; }
+      #tally .total { font-size: 40px; font-weight: bold; margin-top: 8px; }
     </style>
   </head>
   <body>

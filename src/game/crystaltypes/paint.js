@@ -18,6 +18,7 @@ function teardrop() {
 
 const frag = /* glsl */ `
 uniform float uTime;
+uniform float uMono;
 uniform vec3 uPalA, uPalB, uPalC;
 varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec3 vI;
 ${paintLoopGLSL}
@@ -28,6 +29,7 @@ void main() {
   float hue = vI.z + 0.18 * sw; // swirl around this crystal's own hue range
   vec3 c = paintLoop(hue);
   c = c * (0.75 + 0.3 * f) + vec3(pow(f, 3.0) * 0.5);
+  c = mix(c, vec3(smoothstep(0.5, 0.8, f) * 1.3), uMono); // level 4: black with white outline
   gl_FragColor = vec4(c * vI.y, 0.95);
 }`;
 

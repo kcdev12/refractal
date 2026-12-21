@@ -48,6 +48,7 @@ function shellGeometry() {
 
 const frag = /* glsl */ `
 uniform float uTime;
+uniform float uMono;
 uniform vec3 uShellA, uShellB;
 varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec3 vI; varying vec3 vVC;
 void main() {
@@ -55,6 +56,7 @@ void main() {
   vec3 base = mix(uShellA * 0.8, uShellB * 0.85, vVC.r);
   vec3 c = base * (0.6 + 0.8 * f) + uShellB * pow(f, 3.0) * 0.9;
   c += uShellB * 0.12 * sin(length(vP) * 14.0 - uTime * 2.0); // slow sheen in the shell's own colour
+  c = mix(c, vec3(smoothstep(0.5, 0.8, f) * 1.3), uMono); // level 4: black with white outline
   gl_FragColor = vec4(c * vI.y, 0.92);
 }`;
 

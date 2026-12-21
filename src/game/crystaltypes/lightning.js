@@ -25,13 +25,16 @@ function starGeometry() {
 
 const frag = /* glsl */ `
 uniform float uTime;
+uniform float uMono;
 varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec3 vI;
 void main() {
   float f = 1.0 - abs(dot(normalize(vN), vV));
   float flick = 0.75 + 0.25 * sin(uTime * 47.0 + vI.x * 13.0) * sin(uTime * 23.0 + vP.y * 9.0);
   float tip = smoothstep(0.9, 1.6, length(vP));
   vec3 c = mix(vec3(0.25, 0.5, 1.0), vec3(0.85, 0.95, 1.0), f * f + tip) * flick * vI.y;
-  gl_FragColor = vec4(c + vec3(pow(f, 4.0)), 0.9);
+  c += vec3(pow(f, 4.0));
+  c = mix(c, vec3(smoothstep(0.5, 0.8, f) * 1.3), uMono); // level 4: black with white outline
+  gl_FragColor = vec4(c, 0.9);
 }`;
 
 const SPARK = new THREE.Color(0.75, 0.9, 1.0);

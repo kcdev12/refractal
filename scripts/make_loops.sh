@@ -35,6 +35,13 @@ loop $src/fs875512.mp3 5 12 1.5 "lowpass=f=1500" blackhole
 # Ocean: waves on the shore (level 1's shoreline).
 loop $src/fs852826.mp3 0 19.5 1.5 "anull" ocean
 
+# Warp tunnel: hyperspace travel bed.
+loop $src/fs883852.mp3 0.5 13 1.5 "anull" warp
+# Level 2 deck: the alien ship's idle engine hum.
+loop $src/fs883868.mp3 1 16 2 "lowpass=f=3000" shipdeck
+# Level 3: a far-off battle (rolling distant explosions).
+loop $src/fs320788.mp3 4 30 3 "anull" battle
+
 # Critter: a slow heartbeat pitched down, over a low-passed electronic pounding = a low menacing pulse.
 ffmpeg -loglevel error -y -i $src/fs877805.mp3 -i $src/fs232115.mp3 -filter_complex "\
 [0]aformat=channel_layouts=mono,atrim=0:1.8,asetrate=44100*0.8,aresample=44100,aloop=loop=1:size=99225,atrim=0:4.5[hb];\

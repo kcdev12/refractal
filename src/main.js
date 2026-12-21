@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
 import { Player } from './player/player.js';
-import { createWorld } from './world/world.js';
 import { Particles } from './fx/particles.js';
 import { Gun, LEVELS, MAX_LEVEL } from './game/gun.js';
 import { Bullets } from './fx/bullets.js';
@@ -14,6 +13,8 @@ import { SettingsMenu } from './ui/settings.js';
 import { Status } from './ui/status.js';
 import { GameOver } from './ui/gameover.js';
 import { Spatial } from './core/spatial.js';
+import { Director } from './game/director.js';
+import { Tally } from './ui/tally.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -29,13 +30,11 @@ const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerH
 
 const player = new Player(renderer, camera, scene);
 
-const world = createWorld(scene);
-
 const particles = new Particles(scene);
 const hands = [player.hands.right, player.hands.left];
 const bullets = new Bullets(scene);
 const guns = hands.map((h) => new Gun(h.anchor, bullets, particles, scene, camera));
-const game = new Game(scene, particles, player, world.skyUniforms);
+const game = new Game(scene, particles, player, {});
 const hud = new Hud(hands);
 const callout = new Callout(scene, camera);
 const settings = new SettingsMenu(scene, player);
@@ -45,10 +44,15 @@ game.guns = guns;
 const status = new Status(camera, renderer);
 const spatial = new Spatial(scene, camera);
 const gameOver = new GameOver(scene, player, renderer, () => game.reset());
+const tally = new Tally(camera, renderer);
+// Levels: environments, ramp to a chaotic finale, warp tunnel + score tally between levels.
+const director = new Director({ scene, game, player, spatial, tally, guns, callout });
+game.onReset = () => director.restart();
+game.director = director;
 game.onDamage = (light) => status.damage(light);
 game.onGameOver = () => {
   playSample('gameover', { gain: 0.9 });
-  gameOver.show(game.score, Math.max(game.streaks.right.best, game.streaks.left.best), game.bestCombo, game.wave);
+  gameOver.show(game.score, Math.max(game.streaks.right.best, game.streaks.left.best), game.bestCombo, director.index + 1);
 };
 game.pickups.onCollect = (p, hand) => {
   if (p.kind === 'heart') {
@@ -66,7 +70,7 @@ game.pickups.onCollect = (p, hand) => {
   playSample('upgrade', { gain: 0.8 });
 };
 // Debug handle for the console and screenshot scripts.
-window.refractal = { spatial, T, bullets, gameOver, status, player, world, scene, renderer, particles, guns, game, callout, musicPlaying, settings };
+window.refractal = { director, tally, spatial, T, bullets, gameOver, status, player, world: { update: (t) => director.env?.update(t, 0) }, scene, renderer, particles, guns, game, callout, musicPlaying, settings };
 
 // Audio needs a user gesture; any click (start overlay or Enter VR) unlocks it.
 window.addEventListener('pointerdown', initAudio);
@@ -130,14 +134,13 @@ renderer.setAnimationLoop((time) => {
   const dt = Math.min(timer.getDelta(), 1 / 30);
   const t = timer.getElapsed();
   player.update(dt);
-  world.update(t);
-  world.follow(player.rig.position);
+  director.update(dt, t);
 
   settings.update();
   const over = gameOver.update(dt);
   for (let i = 0; i < 2; i++) {
     const hand = hands[i], gun = guns[i];
-    if (!settings.open && !over && gun.wantsFire(dt, hand.triggerPressed)) pull(hand, gun, t);
+    if (!settings.open && !over && director.playing && gun.wantsFire(dt, hand.triggerPressed)) pull(hand, gun, t);
     if (gun.beamT > 0) beam(dt, t, hand, gun);
     gun.update(dt, t);
   }

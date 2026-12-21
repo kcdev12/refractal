@@ -9,22 +9,14 @@ void main() {
   gl_Position = p.xyww; // pin to far plane
 }`;
 
-const frag = /* glsl */ `
-uniform float uTime;
-uniform vec3 uSunDir[3];
-uniform vec3 uSunCol[3];
-uniform float uSunSize[3];
-uniform vec3 uLensDir[6];  // gravitational lenses (wells, black holes): direction from the viewer
-uniform float uLensE[6];   // ... and angular Einstein radius (0 = off)
-varying vec3 vDir;
-
-float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
-
-void main() {
-  vec3 d = normalize(vDir);
-  // Point-lens mapping: a pixel at angle th from a lens sees the sky at th - e^2/th
-  // (inside the Einstein ring that flips to the other side), plus a bright ring.
-  float ring = 0.0, dark = 0.0;
+// Gravitational lensing of the sky behind wells and black holes (fx/wells.js
+// fills the uniforms). Point-lens mapping: a pixel at angle th from a lens sees
+// the sky at th - e^2/th (inside the Einstein ring that flips to the other side).
+export const lensGLSL = /* glsl */ `
+uniform vec3 uLensDir[6];  // direction from the viewer
+uniform float uLensE[6];   // angular Einstein radius (0 = off)
+vec3 lens(vec3 d, out float ring, out float dark) {
+  ring = 0.0; dark = 0.0;
   for (int i = 0; i < 6; i++) {
     float e = uLensE[i];
     if (e <= 0.0) continue;
@@ -39,6 +31,27 @@ void main() {
     ring += exp(-pow((th - e) / (e * 0.06), 2.0));
     dark = max(dark, 1.0 - smoothstep(e * 0.35, e * 0.7, th));
   }
+  return d;
+}`;
+export const lensUniforms = () => ({
+  uLensDir: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 1, 0)) },
+  uLensE: { value: new Array(6).fill(0) },
+});
+
+const frag = /* glsl */ `
+uniform float uTime;
+uniform vec3 uSunDir[3];
+uniform vec3 uSunCol[3];
+uniform float uSunSize[3];
+${lensGLSL}
+varying vec3 vDir;
+
+float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+
+void main() {
+  vec3 d = normalize(vDir);
+  float ring, dark;
+  d = lens(d, ring, dark);
   float h = d.y;
   vec3 horizon = vec3(1.0, 0.42, 0.32);
   vec3 mid = vec3(0.5, 0.12, 0.45);
@@ -72,8 +85,7 @@ export function createSky() {
     uSunDir: { value: suns.map((s) => s.dir) },
     uSunCol: { value: suns.map((s) => s.color) },
     uSunSize: { value: suns.map((s) => s.size) },
-    uLensDir: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 1, 0)) },
-    uLensE: { value: new Array(6).fill(0) },
+    ...lensUniforms(),
   };
   const mesh = new THREE.Mesh(
     new THREE.SphereGeometry(900, 48, 24),
