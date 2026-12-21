@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { T } from '../game/tuning.js';
 
-// Head-locked status, upper right of the view: a heart icon with health.
+// Head-locked status, upper right of the view: score, plus a heart icon with health.
 // VR: a small canvas panel parented to the camera. Desktop: a DOM box (#status).
 // Also owns the red damage vignette.
 function heartPath(g, x, y, s) {
@@ -74,8 +74,10 @@ export class Status {
     const beat = low ? 1 + 0.12 * Math.max(0, Math.sin(t * 7)) : 1;
     this.panel.scale.setScalar(beat);
 
-    const key = `${game.health}`;
-    if (key === this.last) return;
+    const key = `${game.health}|${game.score}`;
+    this.since = (this.since || 0) + dt;
+    if (key === this.last || this.since < 0.1) return; // redraw at most 10x/s (texture upload)
+    this.since = 0;
     this.last = key;
     const g = this.ctx;
     g.clearRect(0, 0, 512, 160);
@@ -93,7 +95,15 @@ export class Status {
     g.font = 'bold 84px system-ui, sans-serif';
     g.textBaseline = 'middle';
     g.fillText(`${game.health}`, 150, 84);
+    g.textAlign = 'right';
+    g.fillStyle = '#9ff';
+    g.font = 'bold 30px system-ui, sans-serif';
+    g.fillText('SCORE', 488, 46);
+    g.fillStyle = '#ffe36b';
+    g.font = 'bold 64px system-ui, sans-serif';
+    g.fillText(`${game.score}`, 488, 104, 250);
+    g.textAlign = 'left';
     this.tex.needsUpdate = true;
-    this.dom.innerHTML = `<span class="heart${low ? ' low' : ''}">&#10084;</span> ${game.health}`;
+    this.dom.innerHTML = `<div class="score">SCORE <b>${game.score}</b></div><span class="heart${low ? ' low' : ''}">&#10084;</span> ${game.health}`;
   }
 }

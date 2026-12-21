@@ -48,6 +48,7 @@ export class Game {
     this.guns = []; // set by main: upgrade levels decide whether gun pickups still spawn
     this.pickupTimer = { gun: T.pickups.gunFirst, heart: T.pickups.heartEvery };
     this.health = T.health.max;
+    this.score = 0;
     this.over = false;
     this.onDamage = null; // () => void
     this.onGameOver = null; // () => void
@@ -110,11 +111,13 @@ export class Game {
     if (te < tc && te <= tp) {
       this._directHit(hand, 80);
       this.enemies.kill(he.e, dir);
+      this.addKill();
       return te;
     }
     if (tp < tc) {
       this._directHit(hand, 60);
       this.pickups.collect(hp.p, hand);
+      this.addKill();
       return tp;
     }
     if (!hc) return null;
@@ -138,16 +141,21 @@ export class Game {
       if (!rayTouches(origin, dir, e.pos, this.enemies.radius + radius)) continue;
       this._directHit(hand, 30);
       this.enemies.kill(e, dir);
+      this.addKill();
       n++;
     }
     for (const p of [...this.pickups.list]) {
       if (p.state === 'fly' || !rayTouches(origin, dir, p.pos, p.def.radius + radius)) continue;
       this._directHit(hand, 30);
       this.pickups.collect(p, hand);
+      this.addKill();
       n++;
     }
     return n;
   }
+
+  // Every kill (crystal, chain, black hole, critter, pickup) scores the current combo value, at least 1.
+  addKill() { this.score += Math.max(1, this.combo.value); }
 
   _directHit(hand, ms) {
     this.stats.hits++;
@@ -183,6 +191,7 @@ export class Game {
     this.combo.miss();
     this.combo.best = 0;
     this.health = T.health.max;
+    this.score = 0;
     this.over = false;
     this.detonating = this.waitingWave = this.brokeSincePlume = false;
     this.nextSupernova = T.supernovaCombo;
@@ -224,6 +233,7 @@ export class Game {
         if (e.pos.distanceToSquared(hand.pos) < r * r) {
           this._directHit(hand, 90);
           this.enemies.kill(e, _d.copy(hand.vel).normalize());
+          this.addKill();
           break;
         }
       }
@@ -262,6 +272,7 @@ export class Game {
       this.stats.chains++;
       if (T.chainCountsCombo) this.combo.hit();
     }
+    this.addKill();
     playShatter(c.type.name, this.combo.tier, chained);
     if (chained && this.breaksThisFrame === 1) this.player.haptic(Math.min(1, 0.2 + power * 0.08), 25);
 
