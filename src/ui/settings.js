@@ -57,6 +57,8 @@ export const SETTINGS = [
   { key: 'level.finale', label: 'Chaotic finale (s)', type: 'slider', min: 0, max: 90, step: 5 },
   { key: 'level.calmAlive', label: 'Crystals in the sky at the start', type: 'slider', min: 2, max: 30, step: 1 },
   { key: 'level.peakAlive', label: 'Crystals in the sky at the peak', type: 'slider', min: 8, max: 48, step: 1 },
+  { key: 'level.rampTime', label: 'Ramp to peak (s)', type: 'slider', min: 5, max: 180, step: 5 },
+  { key: 'field.rMax', label: 'Crystal field radius (m)', type: 'slider', min: 8, max: 30, step: 1 },
   { key: 'level.warp', label: 'Warp tunnel (s)', type: 'slider', min: 4, max: 20, step: 1 },
   { key: 'visitorChance', label: 'Visitors (come close)', type: 'slider', min: 0, max: 0.5, step: 0.02 },
   { section: 'Floating' },

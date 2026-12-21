@@ -93,7 +93,8 @@ export class Game {
     // Some crystals come down to visit the player; touching one stings.
     if (Math.random() < T.visitorChance) {
       const r = this.player.rig.position;
-      c.visit = new THREE.Vector3(r.x + (Math.random() - 0.5) * 3, 1.3 + Math.random() * 0.6, r.z - 0.8 - Math.random() * 1.2);
+      const a = Math.random() * Math.PI * 2, d = 0.9 + Math.random() * 1.2; // any side, behind too
+      c.visit = new THREE.Vector3(r.x + Math.cos(a) * d, 1.3 + Math.random() * 0.6, r.z + Math.sin(a) * d);
       c.hold = T.visitorHold;
     }
   }

@@ -103,7 +103,8 @@ export class Director {
       this.t += dt;
       const L = T.level, def = this.def, s = this.scale;
       const p = Math.min(1, this.t / L.duration);
-      const r = Math.pow(p, L.ramp);
+      const q = Math.min(1, this.t / L.rampTime);
+      const r = q * q * (3 - 2 * q); // ramp fast, then hold at the peak for the rest of the level
       g.aliveTarget = Math.min(T.maxCrystals, lerp(L.calmAlive, L.peakAlive, r) * s);
       g.spawnInterval = lerp(L.calmInterval, L.peakInterval, r) / s;
       g.finale = L.duration - this.t < L.finale;

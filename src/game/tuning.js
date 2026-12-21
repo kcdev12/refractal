@@ -28,16 +28,18 @@ export const T = {
     airMoveBoost: 1.5, // thumbstick speed multiplier while airborne
   },
 
-  // Where crystals live (metres). The sea is toward -Z; the player stands near z = 1..8.
-  box: { minX: -16, maxX: 16, minY: 3.5, maxY: 13, minZ: -26, maxZ: 3 }, // kept in front of the hills
+  // Where crystals live (metres): a ring all around the player's start (x, z = cx, cz), between rMin and
+  // rMax away horizontally and minY..maxY up, so they come from the sides, behind and overhead too.
+  field: { cx: 0, cz: 3, rMin: 4, rMax: 20, minY: 3.5, maxY: 15 },
   crystalRadius: [0.6, 1.1],
   crystalSpeed: [0.6, 1.5],
-  // Levels: each lasts `duration` s, ramping from calm (calm*) to chaos (peak*); the last `finale` s
-  // clump crystals together and spark chain reactions on their own. Between levels: a `warp` s tunnel.
-  // After level 4 it loops with everything `loopScale` times harder.
+  // Levels: each lasts `duration` s. It starts with calmAlive crystals and ramps (smoothly) to peakAlive
+  // over the first rampTime s, then stays busy for the rest of the level; the last `finale` s also clump
+  // crystals together and spark chain reactions on their own. Between levels: a `warp` s tunnel.
+  // After the last level it loops with everything `loopScale` times harder.
   level: {
-    duration: 180, finale: 30, warp: 9, calmAlive: 10, peakAlive: 40, calmInterval: 1.4, peakInterval: 0.18,
-    ramp: 1.4, sparkEvery: 1.2, sparkPower: 1.6, enemyCalm: 0.5, enemyPeak: 1.6, loopScale: 1.25,
+    duration: 180, finale: 30, warp: 9, calmAlive: 6, peakAlive: 42, calmInterval: 0.9, peakInterval: 0.15,
+    rampTime: 40, sparkEvery: 1.2, sparkPower: 1.6, enemyCalm: 0.6, enemyPeak: 1.6, loopScale: 1.25,
   },
   maxCrystals: 48, // hard cap (Quest perf)
   entrySpeed: 6, // extra m/s while flying in from the horizon / down to the player
@@ -77,7 +79,7 @@ export const T = {
   guns: { powerTime: 20, spreadDeg: 2.5, scatterDeg: 7, scatterPellets: 9, beamTime: 1.0, beamRadius: 0.5, beamHitRadius: 0.7 },
   // Floating pickups: first gun pickup after gunFirst s, then about every gunEvery s; hearts about every
   // heartEvery s while you're hurt. They hover for stay s.
-  pickups: { gunFirst: 31, gunEvery: 56, heartEvery: 30, stay: 14, flyTime: 0.55 },
+  pickups: { gunFirst: 14, gunEvery: 26, heartEvery: 30, stay: 14, flyTime: 0.55 },
   // Voxel critter enemies: hang in the air and lurch hopDist (m) toward you every hopEvery s.
   enemies: { first: 25, every: 20, max: 4, spawnDist: 28, hopEvery: 1.5, hopDist: 1.0, reachDist: 1.0 },
   // Health: an enemy reaching you takes damage, resets both streaks and strips both guns' power-ups;
