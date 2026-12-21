@@ -5,25 +5,31 @@ import * as THREE from 'three';
 // place by setPalette), JS reads PAL.cur.
 const C = (r, g, b) => new THREE.Color(r, g, b);
 export const PALETTES = {
-  // Level 1, alien beach at sunset: magenta, coral and gold, with violet/teal shells.
+  // Alien beach at sunset: magenta, coral and gold, with violet/teal shells.
   beach: {
     paint: [C(1.0, 0.2, 0.55), C(1.0, 0.5, 0.2), C(1.0, 0.82, 0.35)],
     shell: [C(0.42, 0.08, 0.75), C(0.08, 0.85, 0.78)],
-    bullet: [C(0.35, 0.95, 1.0), C(1.0, 0.35, 0.75), C(1.0, 0.8, 0.3)], // low -> high streak
+    bullet: [C(0.35, 0.95, 1.0), C(1.0, 0.35, 0.75), C(1.0, 0.8, 0.3)], // low -> high combo
   },
-  // Level 2, ship at warp: icy blue, cyan and violet.
+  // Alien desert at sunset: burnt orange, gold and turquoise, with rose/teal shells.
+  desert: {
+    paint: [C(1.0, 0.42, 0.12), C(1.0, 0.8, 0.35), C(0.15, 0.8, 0.85)],
+    shell: [C(0.62, 0.12, 0.35), C(0.12, 0.72, 0.66)],
+    bullet: [C(0.5, 0.95, 1.0), C(1.0, 0.6, 0.25), C(1.0, 0.95, 0.7)],
+  },
+  // Ship at warp: icy blue, cyan and violet.
   warp: {
     paint: [C(0.25, 0.55, 1.0), C(0.5, 0.95, 1.0), C(0.7, 0.4, 1.0)],
     shell: [C(0.25, 0.12, 0.85), C(0.4, 0.95, 1.0)],
     bullet: [C(0.55, 0.85, 1.0), C(0.5, 0.45, 1.0), C(0.95, 0.95, 1.0)],
   },
-  // Level 3, space battle: hot red, orange and steel white.
+  // Space battle: hot red, orange and steel white.
   battle: {
     paint: [C(1.0, 0.15, 0.1), C(1.0, 0.55, 0.15), C(0.95, 0.9, 0.85)],
     shell: [C(0.7, 0.05, 0.1), C(1.0, 0.75, 0.4)],
     bullet: [C(1.0, 0.85, 0.6), C(1.0, 0.45, 0.15), C(1.0, 0.15, 0.1)],
   },
-  // Level 4, black and white: crystals are drawn white; only explosions bring colour.
+  // Black and white: crystals are drawn white; only explosions bring colour.
   mono: {
     paint: [C(1.0, 0.25, 0.1), C(1.0, 0.75, 0.2), C(0.2, 0.85, 1.0)],
     shell: [C(0.85, 0.15, 0.25), C(0.2, 0.8, 1.0)],

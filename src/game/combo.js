@@ -1,9 +1,9 @@
 import { T } from './tuning.js';
 
-// A gun's streak: consecutive direct hits with that gun. A miss with that gun
-// resets it (the other gun keeps its own). The streak tier drives that gun's
+// A gun's combo: consecutive direct hits with that gun. A miss with that gun
+// resets it (the other gun keeps its own). The combo tier drives that gun's
 // explosion power, bullet look and black hole size.
-export class Streak {
+export class Combo {
   constructor() {
     this.value = 0;
     this.best = 0;
@@ -14,7 +14,7 @@ export class Streak {
   hit() {
     this.value++;
     this.best = Math.max(this.best, this.value);
-    this.timer = T.streakWindow;
+    this.timer = T.comboWindow;
     this.pulse = 1;
     this.tier = tierFor(this.value);
   }
@@ -25,7 +25,7 @@ export class Streak {
   }
   update(dt) {
     this.pulse = Math.max(0, this.pulse - dt * 4);
-    if (T.streakWindow > 0 && this.value > 0) {
+    if (T.comboWindow > 0 && this.value > 0) {
       this.timer -= dt;
       if (this.timer <= 0) this.miss();
     }

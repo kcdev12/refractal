@@ -32,10 +32,14 @@ export class Crystals {
 
   spawn(fromFar = true, type = pickType(this.allow)) {
     if (this.list.length >= T.maxCrystals) return null;
-    const b = T.box;
-    const target = new THREE.Vector3(rand(b.minX, b.maxX), rand(b.minY, b.maxY), rand(b.minZ, b.maxZ));
+    // Anywhere around the player: any direction, near or far, low or overhead.
+    const f = T.field, ang = rand(0, Math.PI * 2), rad = Math.sqrt(rand(f.rMin * f.rMin, f.rMax * f.rMax));
+    const target = new THREE.Vector3(f.cx + Math.cos(ang) * rad, rand(f.minY, f.maxY), f.cz + Math.sin(ang) * rad);
     const pos = target.clone();
-    if (fromFar) pos.set(target.x * 1.5, target.y + rand(4, 12), rand(-70, -50)); // drift in from the horizon
+    if (fromFar) { // drift in from the horizon in that direction
+      const far = rand(45, 65);
+      pos.set(f.cx + Math.cos(ang) * far, target.y + rand(4, 12), f.cz + Math.sin(ang) * far);
+    }
     const c = {
       type,
       pos,
@@ -83,7 +87,7 @@ export class Crystals {
   }
 
   update(dt, t) {
-    const b = T.box;
+    const f = T.field;
     for (const type of TYPES) type.material.uniforms.uTime.value = t;
     for (const c of this.list) {
       if (c.target) {
@@ -99,17 +103,17 @@ export class Crystals {
         _a.subVectors(c.visit, c.pos);
         c.heading.copy(_a).normalize();
         c.vel.multiplyScalar(Math.max(0, 1 - dt * 3)).addScaledVector(_a, dt * 2);
-        if (c.hold <= 0) { c.visit = null; c.heading.set(0, 1, -1); }
+        if (c.hold <= 0) { c.visit = null; c.heading.set(0, 1, 0); }
       } else {
         c.heading.x += (Math.random() - 0.5) * dt * 1.5;
         c.heading.y += (Math.random() - 0.5) * dt * 0.8;
         c.heading.z += (Math.random() - 0.5) * dt * 1.5;
-        if (c.pos.x < b.minX) c.heading.x += dt * 3;
-        if (c.pos.x > b.maxX) c.heading.x -= dt * 3;
-        if (c.pos.y < b.minY) c.heading.y += dt * 3;
-        if (c.pos.y > b.maxY) c.heading.y -= dt * 3;
-        if (c.pos.z < b.minZ) c.heading.z += dt * 3;
-        if (c.pos.z > b.maxZ) c.heading.z -= dt * 3;
+        // Stay in the ring around the player: not too close, not too far, not too low or high.
+        const dx = c.pos.x - f.cx, dz = c.pos.z - f.cz, d = Math.hypot(dx, dz) || 1;
+        if (d < f.rMin) { c.heading.x += (dx / d) * dt * 3; c.heading.z += (dz / d) * dt * 3; }
+        if (d > f.rMax) { c.heading.x -= (dx / d) * dt * 3; c.heading.z -= (dz / d) * dt * 3; }
+        if (c.pos.y < f.minY) c.heading.y += dt * 3;
+        if (c.pos.y > f.maxY) c.heading.y -= dt * 3;
       }
       c.heading.normalize();
       if (!c.visit || c.target) c.type.move(c, dt, t, this.particles);

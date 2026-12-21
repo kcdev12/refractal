@@ -39,7 +39,8 @@ const game = new Game(scene, particles, player, {});
 const hud = new Hud(hands);
 const callout = new Callout(scene, camera);
 const settings = new SettingsMenu(scene, player);
-game.onCombo = (n) => callout.show(n); // a new best combo for the level
+game.onChain = (n) => { if (T.callouts.chain) callout.showChain(n); }; // a chain reaction of 5+ settled
+game.onComboTier = (n) => { if (T.callouts.combo) callout.showCombo(n); }; // a gun's combo hit 5, 10, 15, 20, 30...
 game.guns = guns;
 // A collected gun pickup lands on the gun that shot it and upgrades it (or the other gun if that one is maxed).
 const status = new Status(camera, renderer);
@@ -57,7 +58,7 @@ game.director = director;
 game.onDamage = (light) => status.damage(light);
 game.onGameOver = () => {
   playSample('gameover', { gain: 0.9 });
-  gameOver.show(game.score, Math.max(game.streaks.right.best, game.streaks.left.best), game.bestCombo, director.index + 1);
+  gameOver.show(game.score, Math.max(game.combos.right.best, game.combos.left.best), game.bestChain, director.index + 1);
 };
 game.pickups.onCollect = (p, hand) => {
   if (p.kind === 'heart') {
@@ -90,7 +91,7 @@ function pull(hand, gun, t) {
   player.getAim(aimO, aimD, hand);
   game.stats.shots++;
   const chain = game.beginShot(hand);
-  const streak = game.streakOf(hand);
+  const combo = game.comboOf(hand);
   if (LEVELS[gun.level] === 'beam') {
     gun.startBeam();
     gun.beamChain = chain;
@@ -101,10 +102,10 @@ function pull(hand, gun, t) {
   for (const d of gun.pattern(aimD, pellets)) {
     const dist = game.shootRay(aimO, d, hand, chain);
     if (dist !== null) hit = true;
-    gun.bullet(aimO, d, dist, streak.value);
+    gun.bullet(aimO, d, dist, combo.value);
   }
-  if (!hit) { streak.miss(); player.haptic(0.5, 30, hand); }
-  gun.fireFx(aimD, streak.value);
+  if (!hit) { combo.miss(); player.haptic(0.5, 30, hand); }
+  gun.fireFx(aimD, combo.value);
 }
 
 window.refractal.pull = pull;
@@ -113,8 +114,8 @@ window.refractal.pull = pull;
 function beam(dt, t, hand, gun) {
   player.getAim(aimO, aimD, hand);
   gun.beamHits += game.beamSweep(aimO, aimD, T.guns.beamHitRadius, hand, gun.beamChain);
-  if (!gun.updateBeam(dt, t, aimD, game.streakOf(hand).value)) {
-    if (!gun.beamHits) game.streakOf(hand).miss();
+  if (!gun.updateBeam(dt, t, aimD, game.comboOf(hand).value)) {
+    if (!gun.beamHits) game.comboOf(hand).miss();
   } else if (Math.random() < 0.5) player.haptic(0.6, 20, hand);
 }
 

@@ -61,3 +61,60 @@ export function merge(geos) {
   out.computeBoundingSphere();
   return out;
 }
+
+// Low-poly model kit: collects flat-shaded, vertex-coloured triangles (lit by a fixed key +
+// fill light, baked) into one geometry, so a detailed model is still a single draw call
+// with MeshBasicMaterial. Parts are placed with a position and optional rotation.
+const _ka = new THREE.Vector3(), _kb = new THREE.Vector3(), _kc = new THREE.Vector3(), _kn = new THREE.Vector3();
+const _kcol = new THREE.Color(), _kbase = new THREE.Color();
+const _km = new THREE.Matrix4(), _kq = new THREE.Quaternion(), _ke = new THREE.Euler(), _ks = new THREE.Vector3(1, 1, 1);
+export class Kit {
+  constructor({ key = new THREE.Vector3(0.5, 0.7, 0.4), fill = new THREE.Vector3(-0.5, -0.2, -0.6), fillCol = new THREE.Color(0.25, 0.3, 0.45), ambient = 0.22 } = {}) {
+    this.key = key.clone().normalize();
+    this.fill = fill.clone().normalize();
+    this.fillCol = fillCol;
+    this.ambient = ambient;
+    this.pos = [];
+    this.col = [];
+  }
+  // One triangle. glow: unlit (lights, engine nozzles).
+  tri(a, b, c, color, glow = false) {
+    _kbase.set(color);
+    if (glow) _kcol.copy(_kbase);
+    else {
+      _kn.subVectors(c, b).cross(_ka.subVectors(a, b)).normalize();
+      const k = Math.max(0, _kn.dot(this.key)), f = Math.max(0, _kn.dot(this.fill));
+      _kcol.setRGB(this.ambient + k + this.fillCol.r * f, this.ambient + k + this.fillCol.g * f, this.ambient + k + this.fillCol.b * f).multiply(_kbase);
+    }
+    for (const p of [a, b, c]) { this.pos.push(p.x, p.y, p.z); this.col.push(_kcol.r, _kcol.g, _kcol.b); }
+  }
+  quad(a, b, c, d, color, glow) { this.tri(a, b, c, color, glow); this.tri(a, c, d, color, glow); }
+  // Any three.js geometry, transformed: pos [x,y,z], rot [x,y,z] (radians), scale [x,y,z].
+  geo(g, color, pos = [0, 0, 0], rot = [0, 0, 0], scl = [1, 1, 1], glow = false) {
+    const ng = g.index ? g.toNonIndexed() : g;
+    _km.compose(_ka.set(...pos), _kq.setFromEuler(_ke.set(...rot)), _ks.set(...scl));
+    const p = ng.attributes.position;
+    for (let i = 0; i < p.count; i += 3) {
+      _ka.fromBufferAttribute(p, i).applyMatrix4(_km);
+      _kb.fromBufferAttribute(p, i + 1).applyMatrix4(_km);
+      _kc.fromBufferAttribute(p, i + 2).applyMatrix4(_km);
+      this.tri(_ka.clone(), _kb.clone(), _kc.clone(), color, glow);
+    }
+    g.dispose();
+    if (ng !== g) ng.dispose();
+    return this;
+  }
+  box(w, h, d, pos, color, rot, glow) { return this.geo(new THREE.BoxGeometry(w, h, d), color, pos, rot, undefined, glow); }
+  // Cylinder along an axis ('x', 'y' or 'z').
+  cyl(rTop, rBot, len, seg, pos, color, axis = 'y', glow) {
+    const rot = axis === 'x' ? [0, 0, Math.PI / 2] : axis === 'z' ? [Math.PI / 2, 0, 0] : [0, 0, 0];
+    return this.geo(new THREE.CylinderGeometry(rTop, rBot, len, seg), color, pos, rot, undefined, glow);
+  }
+  build() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.computeBoundingSphere();
+    return g;
+  }
+}

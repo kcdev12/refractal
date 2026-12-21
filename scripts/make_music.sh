@@ -17,6 +17,7 @@ track() { # src start end name
 track $src/fs588181.mp3 6 165 beach1   # dreamy pad
 track $src/fs436130.mp3 6.5 171 beach2 # pentatonic pads
 track $src/fs829151.mp3 2 176 beach3   # angelic atmosphere
+track $src/fs686838.mp3 1 232 desert # warm, sparse desert ambient
 track $src/fs473996.mp3 1.5 150.8 warp # driving space arp
 track $src/fs518933.mp3 0 164 battle   # orchestral sci-fi
 track $src/fs332802.mp3 0 124.8 mono   # stark drone

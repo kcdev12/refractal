@@ -4,7 +4,7 @@ import { T } from '../tuning.js';
 import { paintColor, paintLoopGLSL } from '../palette.js';
 
 // Soft teardrop with swirls of the level palette's paint colours. Wobbles and bobs, leaving a faint
-// smear. Explodes into smeared paint splashes thrown out to the sides, in its colours.
+// smear. Explodes into globs and droplets of liquid paint flying out in every direction, in its colours.
 function teardrop() {
   const pts = [];
   for (let i = 0; i <= 14; i++) {
@@ -79,21 +79,27 @@ export const paint = {
 
   // Short-range splashes thrown out in every direction in 3D (a little bias away
   // from the player so they don't all fly into your face), smeared along their flight.
+  // Liquid paint bursts out in every direction: a few big wobbling globs, lots of fast
+  // droplets that stretch into smears, and a mist. Every crystal within reach breaks when the
+  // splash gets to it (and any glob that hits one breaks it too), carrying the chain on.
   explode(fx, c, power) {
-    const n = Math.min(64, Math.round(T.splash.count * Math.pow(power, 0.8)));
-    const speed = Math.min(18, T.splash.speed + 2.2 * (power - 1));
-    const size = Math.min(0.9, T.splash.size * Math.sqrt(power));
-    fx.player.camera.getWorldPosition(_view);
-    _view.sub(c.pos).normalize();
+    const P = Math.max(0.6, power);
+    const reach = Math.min(9, T.splash.reach * Math.sqrt(P));
+    const speed = Math.min(18, T.splash.speed + 2.2 * (P - 1));
+    const size = Math.min(0.9, T.splash.size * Math.sqrt(P));
+    const n = Math.min(70, Math.round(T.splash.count * Math.pow(P, 0.8)));
     for (let i = 0; i < n; i++) {
-      randDir(_d).addScaledVector(_view, -0.35).normalize();
-      const sp = speed * rand(0.55, 1.1);
-      fx.paint.emit(c.pos.x, c.pos.y, c.pos.z, _d.x * sp, _d.y * sp, _d.z * sp, paletteColor(c, _c), power, rand(0.5, 0.85), size * rand(0.6, 1.3));
+      randDir(_d); // full sphere: truly 3D
+      const glob = i % 4 === 0;
+      const sp = speed * (glob ? rand(0.4, 0.7) : rand(0.8, 1.3));
+      const sz = size * (glob ? rand(0.9, 1.4) : rand(0.3, 0.6));
+      fx.paint.emit(c.pos.x, c.pos.y, c.pos.z, _d.x * sp, _d.y * sp, _d.z * sp, paletteColor(c, _c), power, glob ? rand(0.8, 1.1) : rand(0.5, 0.8), sz);
     }
-    for (let k = 0; k < 24; k++) {
+    for (let k = 0; k < 20; k++) {
       randDir(_d);
-      const sp = rand(1, 4) * Math.sqrt(power);
-      fx.particles.emit(c.pos.x, c.pos.y, c.pos.z, _d.x * sp, _d.y * sp, _d.z * sp, paletteColor(c, _c).multiplyScalar(0.6), c.radius * rand(1, 2.5) * Math.sqrt(power), rand(0.4, 0.8), 2);
+      const sp = rand(1, 4) * Math.sqrt(P);
+      fx.particles.emit(c.pos.x, c.pos.y, c.pos.z, _d.x * sp, _d.y * sp, _d.z * sp, paletteColor(c, _c).multiplyScalar(0.6), c.radius * rand(1, 2.5) * Math.sqrt(P), rand(0.4, 0.8), 2);
     }
+    fx.blast(c, reach, power, speed * 0.8);
   },
 };

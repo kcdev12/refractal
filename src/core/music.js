@@ -10,6 +10,7 @@ import { audioCtx, musicBus } from './audio.js';
 const base = import.meta.env.BASE_URL;
 export const PLAYLISTS = {
   beach: ['beach1', 'beach2', 'beach3'], // several dreamy ambient tracks in rotation
+  desert: ['desert'], // warm, sparse
   warp: ['warp'], // driving, spacey
   battle: ['battle'], // orchestral-leaning sci-fi
   mono: ['mono'], // stark, minimal

@@ -34,9 +34,13 @@ ffmpeg -loglevel error -y -i $src/fs267889.mp3 -i $src/fs221536.mp3 -filter_comp
 [crack][rustle]amix=inputs=2:normalize=0" "$tmp/m.wav"
 norm "$tmp/m.wav" $out/mandelbrot.mp3
 
-# Paint: two wet splats layered.
-ffmpeg -loglevel error -y -i $src/fs719131.mp3 -i $src/fs495118.mp3 -filter_complex "\
-[0]volume=1[a];[1]atrim=0.06:0.5,asetpts=PTS-STARTPTS,adelay=25,volume=0.8[b];[a][b]amix=inputs=2:normalize=0" "$tmp/p.wav"
+# Paint: a wet, sloshing splash: a paint splat for the hit, a splash of liquid, and a
+# slosh of liquid settling behind it.
+ffmpeg -loglevel error -y -i $src/fs577966.mp3 -i $src/fs807962.mp3 -i $src/fs667273.mp3 -filter_complex "\
+[0]volume=1.0[a];\
+[1]atrim=0:1.3,asetpts=PTS-STARTPTS,afade=t=out:st=0.8:d=0.5,adelay=15,volume=0.8[b];\
+[2]atrim=0.55:1.15,asetpts=PTS-STARTPTS,afade=t=in:d=0.05,afade=t=out:st=0.4:d=0.2,adelay=160,volume=0.7[c];\
+[a][b][c]amix=inputs=3:normalize=0" "$tmp/p.wav"
 norm "$tmp/p.wav" $out/paint.mp3
 
 # Black hole: deep sub drop with a reversed sparkle whoosh sucking inward on top.

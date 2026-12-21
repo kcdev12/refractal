@@ -28,46 +28,52 @@ export const T = {
     airMoveBoost: 1.5, // thumbstick speed multiplier while airborne
   },
 
-  // Where crystals live (metres). The sea is toward -Z; the player stands near z = 1..8.
-  box: { minX: -16, maxX: 16, minY: 3.5, maxY: 13, minZ: -26, maxZ: 3 }, // kept in front of the hills
+  // Where crystals live (metres): a ring all around the player's start (x, z = cx, cz), between rMin and
+  // rMax away horizontally and minY..maxY up, so they come from the sides, behind and overhead too.
+  field: { cx: 0, cz: 3, rMin: 4, rMax: 20, minY: 3.5, maxY: 15 },
   crystalRadius: [0.6, 1.1],
   crystalSpeed: [0.6, 1.5],
-  // Levels: each lasts `duration` s, ramping from calm (calm*) to chaos (peak*); the last `finale` s
-  // clump crystals together and spark chain reactions on their own. Between levels: a `warp` s tunnel.
-  // After level 4 it loops with everything `loopScale` times harder.
+  // Levels: each lasts `duration` s. It starts with calmAlive crystals and ramps (smoothly) to peakAlive
+  // over the first rampTime s, then stays busy for the rest of the level; the last `finale` s also clump
+  // crystals together and spark chain reactions on their own. Between levels: a `warp` s tunnel.
+  // After the last level it loops with everything `loopScale` times harder.
   level: {
-    duration: 180, finale: 30, warp: 9, calmAlive: 10, peakAlive: 40, calmInterval: 1.4, peakInterval: 0.18,
-    ramp: 1.4, sparkEvery: 1.2, sparkPower: 1.6, enemyCalm: 0.5, enemyPeak: 1.6, loopScale: 1.25,
+    duration: 180, finale: 30, warp: 9, calmAlive: 6, peakAlive: 42, calmInterval: 0.9, peakInterval: 0.15,
+    rampTime: 40, sparkEvery: 1.2, sparkPower: 1.6, enemyCalm: 0.6, enemyPeak: 1.6, loopScale: 1.25,
   },
   maxCrystals: 48, // hard cap (Quest perf)
   entrySpeed: 6, // extra m/s while flying in from the horizon / down to the player
   visitorChance: 0.12, // share of crystals that come down close to the player (touching one hurts)
   visitorHold: 5, // seconds a visitor hovers near the player
   aimAssist: 0.025, // extra hit radius per metre of distance
-  // A crystal touching your head or hands: small damage (not a hit, no streak), then it's knocked away.
+  // A crystal touching your head or hands: small damage (not a hit, no combo), then it's knocked away.
   touch: { damage: 1, cooldown: 1.0, headRadius: 0.25, handRadius: 0.1, push: 5 },
 
-  // Streak = consecutive direct hits, per gun. Combo = how many crystals one shot sets off.
-  chainCountsStreak: false, // chain-reaction kills add to the shooting gun's streak (OFF: they neither add nor reset)
-  comboMin: 5, // smallest combo that gets announced (only a new best for the level is)
-  comboSettle: 1.0, // a chain counts as finished after this long with no new breaks (s)
+  // Combo = consecutive direct hits, per gun (callouts at 5, 10, 15, 20, then every 10).
+  // Chain reaction = how many crystals one shot sets off (callouts every 5, from chainMin up to 100).
+  chainCountsCombo: false, // chain-reaction kills add to the shooting gun's combo (OFF: they neither add nor reset)
+  chainMin: 5, // smallest chain reaction that gets announced (at least 5)
+  callouts: { combo: true, chain: true }, // flying text + voice for combo tiers / chain reactions
+  chainSettle: 1.0, // a chain counts as finished after this long with no new breaks (s)
   explosionScale: 0.8, // global multiplier on every explosion's power (size, reach, chain strength)
   lightningScale: 1, // lightning bolt size/reach uses this instead of explosionScale (kept at the old strength)
-  streakWindow: 0, // seconds to land the next hit before the streak drops; 0 = never times out
+  comboWindow: 0, // seconds to land the next hit before the combo drops; 0 = never times out
   tiers: [3, 5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100],
-  // Explosion power per streak tier: index 0 is below 3, index 1 is 3, ... index 13 is 100.
+  // Explosion power per combo tier: index 0 is below 3, index 1 is 3, ... index 13 is 100.
   // Every explosion size/strength below scales with this. Each tier should be a big, obvious jump.
   tierPower: [1, 1.7, 2.4, 3.3, 4.2, 5.2, 6.0, 6.8, 7.5, 8.2, 8.8, 9.4, 10, 11],
-  supernovaStreak: 20, // every this many streak on one gun detonates everything in the sky
+  supernovaCombo: 20, // every this many combo on one gun detonates everything in the sky
   chainKeep: 0.8, // a chained explosion has this fraction of the power of the one that set it off
-  minChainPower: 0.6, // chains weaker than this fizzle (no further chaining)
+  minChainPower: 0.6, // bolt and shard chains weaker than this fizzle (no further chaining)
+  blastMinPower: 0.2, // Mandelbulb / paint blasts keep chaining down to this power (every crystal inside breaks)
 
   // Per-type explosion sizes at power 1. Each scales up with tierPower.
   bolt: { length: 7, width: 0.06, reach: 0.5 }, // lightning: metres
   // Mandelbrot: a real Mandelbulb point-cloud burst (baked offline). size = radius (m) at power 1;
-  // the next, more detailed version every stepEvery streak; life (s); point = point size (m).
+  // the next, more detailed version every stepEvery combo; life (s); point = point size (m).
   bulb: { size: 4.2, stepEvery: 5, life: 2.2, point: 0.04 },
-  splash: { count: 24, speed: 6, size: 0.32 }, // paint
+  // Paint: globs + droplets fly out in every direction; every crystal within reach (m, at power 1) breaks.
+  splash: { count: 30, speed: 7, size: 0.2, reach: 3.6 },
 
   // Black hole crystal: rare; shooting it opens a gravity well that bunches crystals up (destroys nothing).
   // Radius / pull grow with explosion power (combo tier).
@@ -77,13 +83,13 @@ export const T = {
   guns: { powerTime: 20, spreadDeg: 2.5, scatterDeg: 7, scatterPellets: 9, beamTime: 1.0, beamRadius: 0.5, beamHitRadius: 0.7 },
   // Floating pickups: first gun pickup after gunFirst s, then about every gunEvery s; hearts about every
   // heartEvery s while you're hurt. They hover for stay s.
-  pickups: { gunFirst: 31, gunEvery: 56, heartEvery: 30, stay: 14, flyTime: 0.55 },
+  pickups: { gunFirst: 14, gunEvery: 26, heartEvery: 30, stay: 14, flyTime: 0.55 },
   // Voxel critter enemies: hang in the air and lurch hopDist (m) toward you every hopEvery s.
   enemies: { first: 25, every: 20, max: 4, spawnDist: 28, hopEvery: 1.5, hopDist: 1.0, reachDist: 1.0 },
-  // Health: an enemy reaching you takes damage, resets both streaks and strips both guns' power-ups;
+  // Health: an enemy reaching you takes damage, resets both combos and strips both guns' power-ups;
   // hearts heal (capped at max).
   health: { max: 100, damage: 25, heal: 25 },
-  // Bullets: colour walks the level palette's bullet gradient and the trail stretches as the gun's streak climbs.
+  // Bullets: colour walks the level palette's bullet gradient and the trail stretches as the gun's combo climbs.
   bullet: { speed: 220, trailBase: 0.6, trailPerCombo: 0.3, trailMax: 14, width: 0.009, widthPerCombo: 0.0003, colorSpan: 30 },
   shardHitRadius: 0.25,
   maxShards: 400,

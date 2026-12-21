@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { registerSamples, playSample } from '../core/audio.js';
 
-// Voice sprite layout (scripts/make_voice.sh): "combo N" at (N - VOICE_MIN) * VOICE_SLOT seconds.
-const VOICE_MIN = 5, VOICE_MAX = 120, VOICE_SLOT = 2.5;
+// Voice sprite (scripts/make_voice.sh): fixed 3 s slots, "N combo" for each COMBO_CALLS entry,
+// then "N chain reaction" for each CHAIN_CALLS entry.
+export const COMBO_CALLS = [5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200];
+export const CHAIN_CALLS = Array.from({ length: 20 }, (_, i) => (i + 1) * 5);
+const SLOT = 3;
 
 // Tempest-2000-style combo callout: big "COMBO 7" text flies at the player,
 // drags a trail of ghosts behind it, and burns away with a noise dissolve
@@ -67,7 +70,10 @@ export class Callout {
     this.camera = camera;
     this.textures = new Map(); // made on demand, cached
     this.tint = new THREE.Color(0.75, 0.95, 1);
-    registerSamples({ combos: `${import.meta.env.BASE_URL}audio/voice/combos.ogg` });
+    registerSamples({ callouts: `${import.meta.env.BASE_URL}audio/voice/callouts.ogg` });
+    this.queue = [];
+    this.voiceT = 0;
+    this.chain = new ChainText(scene);
     const geo = new THREE.PlaneGeometry(4, 1);
     this.meshes = [];
     for (let i = 0; i <= GHOSTS; i++) {
@@ -87,10 +93,31 @@ export class Callout {
     this.to = new THREE.Vector3();
   }
 
-  // A new best combo for the level: "COMBO n" flies in, with the voice from the sprite.
-  show(n) {
-    if (n >= VOICE_MIN && n <= VOICE_MAX) playSample('combos', { gain: 0.9, offset: (n - VOICE_MIN) * VOICE_SLOT, duration: VOICE_SLOT });
-    this.showText(`COMBO ${n}`);
+  // A gun's combo hit a callout tier: "5 COMBO" flies in, with the voice.
+  showCombo(n) {
+    const i = COMBO_CALLS.indexOf(n);
+    if (i >= 0) this._say(i, n);
+    this.showText(`${n} COMBO`);
+  }
+
+  // One shot's chain reaction reached tier n (5, 10, ... 100).
+  showChain(n) {
+    const i = CHAIN_CALLS.indexOf(n);
+    if (i >= 0) this._say(COMBO_CALLS.length + i, 1000 + n);
+    this.chain.show(n, this.camera);
+  }
+
+  // Voices never talk over each other: one plays, the next waits (the queue keeps the two biggest).
+  _say(slot, rank) {
+    this.queue.push({ slot, rank });
+    this.queue.sort((x, y) => y.rank - x.rank);
+    this.queue.length = Math.min(this.queue.length, 2);
+  }
+  _voice(dt) {
+    this.voiceT -= dt;
+    if (this.voiceT > 0 || !this.queue.length) return;
+    const v = this.queue.shift();
+    if (playSample('callouts', { gain: 0.9, offset: v.slot * SLOT, duration: SLOT })) this.voiceT = 1.9;
   }
 
   // Any flying text (no voice), e.g. "LEVEL CLEAR".
@@ -111,6 +138,8 @@ export class Callout {
   }
 
   update(dt) {
+    this._voice(dt);
+    this.chain.update(dt, this.camera);
     if (this.t < 0) return;
     this.t += dt;
     this.camera.getWorldPosition(_head);
@@ -136,3 +165,102 @@ export class Callout {
 
 const _tmp = new THREE.Vector3();
 function _v(x, y, z) { return _tmp.set(x, y, z); }
+
+// ---------- chain reaction text ----------
+// "CHAIN REACTION" + the tier number flies onto the screen high above the eye line,
+// hangs for a moment, then sinks and dissolves. Bigger chains: bigger text, and the
+// colour heats up from cool blue (5) through magenta and orange to white-gold (100).
+const HEAT = [[0, '#4aa8ff'], [0.3, '#a060ff'], [0.55, '#ff4f8a'], [0.78, '#ff9a3a'], [1, '#fff4c8']];
+function heat(f) {
+  const c = new THREE.Color(), a = new THREE.Color(), b = new THREE.Color();
+  for (let i = 1; i < HEAT.length; i++) {
+    if (f <= HEAT[i][0]) {
+      const k = (f - HEAT[i - 1][0]) / (HEAT[i][0] - HEAT[i - 1][0]);
+      return c.copy(a.set(HEAT[i - 1][1])).lerp(b.set(HEAT[i][1]), k);
+    }
+  }
+  return c.set(HEAT[HEAT.length - 1][1]);
+}
+function chainTexture(n) {
+  const f = (n - 5) / 95, col = heat(f), glow = heat(Math.min(1, f + 0.2));
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 320;
+  const g = c.getContext('2d');
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.shadowColor = '#' + glow.getHexString();
+  g.shadowBlur = 24 + f * 30;
+  g.fillStyle = '#' + col.getHexString();
+  g.font = 'italic 900 190px system-ui, sans-serif';
+  g.fillText(`${n}`, 512, 115);
+  g.font = 'italic 800 92px system-ui, sans-serif';
+  g.fillText('CHAIN REACTION', 512, 245);
+  if (f > 0.6) { // white-hot core on the big ones
+    g.shadowBlur = 0;
+    g.globalAlpha = (f - 0.6) * 1.5;
+    g.fillStyle = '#ffffff';
+    g.font = 'italic 900 190px system-ui, sans-serif';
+    g.fillText(`${n}`, 512, 115);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const CH_IN = 0.45, CH_HOLD = 0.7, CH_OUT = 0.9;
+class ChainText {
+  constructor(scene) {
+    this.textures = new Map();
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1), new THREE.ShaderMaterial({
+      uniforms: { uMap: { value: null }, uDissolve: { value: 0 }, uAlpha: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) } },
+      vertexShader: vert, fragmentShader: frag,
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true,
+    }));
+    this.mesh.visible = false;
+    this.mesh.renderOrder = 22;
+    this.mesh.frustumCulled = false;
+    scene.add(this.mesh);
+    this.t = -1;
+    this.from = new THREE.Vector3();
+    this.to = new THREE.Vector3();
+    this.size = 1;
+  }
+  show(n, camera) {
+    let tex = this.textures.get(n);
+    if (!tex) this.textures.set(n, (tex = chainTexture(n)));
+    this.mesh.material.uniforms.uMap.value = tex;
+    camera.getWorldPosition(_head);
+    camera.getWorldDirection(_fwd);
+    _fwd.y = 0;
+    if (_fwd.lengthSq() < 1e-4) _fwd.set(0, 0, -1);
+    _fwd.normalize();
+    const f = (n - 5) / 95;
+    this.size = 1 + f * 1.4; // bigger chains, bigger text
+    // Rests 8 m out and well above the eye line (~17 degrees up), so the play field stays clear.
+    this.to.copy(_head).addScaledVector(_fwd, 8).add(_v(0, 2.4 + this.size * 0.3, 0));
+    this.from.copy(this.to).addScaledVector(_fwd, 14).add(_v(0, 3, 0));
+    this.t = 0;
+  }
+  update(dt, camera) {
+    if (this.t < 0) return;
+    this.t += dt;
+    const m = this.mesh, u = m.material.uniforms, t = this.t;
+    if (t > CH_IN + CH_HOLD + CH_OUT) { this.t = -1; m.visible = false; return; }
+    m.visible = true;
+    camera.getWorldPosition(_head);
+    if (t < CH_IN) { // fly on
+      const k = 1 - Math.pow(1 - t / CH_IN, 3);
+      m.position.lerpVectors(this.from, this.to, k);
+      m.scale.setScalar(this.size * (0.6 + 0.4 * k));
+      u.uDissolve.value = 0;
+      u.uAlpha.value = k;
+    } else { // hold, then sink and dissolve
+      const k = Math.max(0, (t - CH_IN - CH_HOLD) / CH_OUT);
+      m.position.copy(this.to).add(_v(0, -k * k * 1.6, 0));
+      m.scale.setScalar(this.size * (1 + 0.06 * Math.sin(t * 9) * (1 - k)));
+      u.uDissolve.value = k * 1.05;
+      u.uAlpha.value = 1 - k * 0.5;
+    }
+    m.lookAt(_head);
+  }
+}

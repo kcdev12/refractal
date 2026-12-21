@@ -5,7 +5,7 @@ Planet and ring maps in `public/textures/` (2k_saturn.jpg, 2k_saturn_ring_alpha.
 2k_moon.jpg, 2k_mars.jpg) are by **Solar System Scope** (https://www.solarsystemscope.com/textures/),
 licensed **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/).
 
-Beach sand (`public/textures/sand.jpg`, `sand_n.jpg`) is from
+Beach and desert sand (`public/textures/sand.jpg`, `sand_n.jpg`) is from
 [Sand Texture - Sand - Seamless Texture with normalmap](https://opengameart.org/content/sand-texture-sand-seamless-texture-with-normalmap)
 by **Keith333** on OpenGameArt, licensed **CC BY 3.0** (https://creativecommons.org/licenses/by/3.0/).
 Sources in `assets/texturesource/`; resized by `scripts/make_textures.sh`.
@@ -21,8 +21,6 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs879786.mp3 | [Glass Ping Notification](https://freesound.org/s/879786/) | Qvantor | gun (shimmer ring) |
 | fs750682.mp3 | [Firework Crackle](https://freesound.org/s/750682/) | LukaCafuka | lightning break |
 | fs877981.mp3 | [Whoosh Magic Sparkle](https://freesound.org/s/877981/) | Qvantor | black hole well (reversed) |
-| fs719131.mp3 | [Splat 3](https://freesound.org/s/719131/) | sebastientate | paint break |
-| fs495118.mp3 | [Wet Splat 1](https://freesound.org/s/495118/) | nebulasnails | paint break |
 | fs221536.mp3 | [Glass Shards 2](https://freesound.org/s/221536/) | unfa | mandelbrot break (shards rustling) |
 | fs879281.mp3 | [Sub Drop](https://freesound.org/s/879281/) | Qvantor | black hole well (plus fs877981 reversed) |
 | fs220173.mp3 | [Spacey 1up/Power up](https://freesound.org/s/220173/) | GameAudio | pickup collected |
@@ -30,9 +28,12 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs883865.mp3 | [UFO Tractor Beam Loop](https://freesound.org/s/883865/) | Qvantor | beam hum |
 | fs878324.mp3 | [8-Bit Explosion](https://freesound.org/s/878324/) | Qvantor | voxel critter destroyed |
 | fs475005.mp3 | [Synth Bass Drop Impact](https://freesound.org/s/475005/) | AlexLane | hurt (critter reached you) |
+| fs577966.mp3 | [Paint splash](https://freesound.org/s/577966/) | colorsCrimsonTea | paint break (splat) |
+| fs807962.mp3 | [splash 1b](https://freesound.org/s/807962/) | Logicogonist | paint break (splash) |
+| fs667273.mp3 | [Bottle Slosh 2](https://freesound.org/s/667273/) | alegemaate | paint break (slosh) |
 | fs533034.mp3 | [8-bit Game Over Sound/Tune](https://freesound.org/s/533034/) | EVRetro | game over |
 | fs630037.mp3 | [Warp Drive Initiate](https://freesound.org/s/630037/) | el_boss | warp jump (`warpin.mp3`) |
-| fs372086.mp3 | [Distant Explosion](https://freesound.org/s/372086/) | Mr_KeybOred | level 3 background explosions (`boom.mp3`) |
+| fs372086.mp3 | [Distant Explosion](https://freesound.org/s/372086/) | Mr_KeybOred | space battle explosions (`boom.mp3`) |
 
 ## 3D loops
 All CC0 from Freesound (HQ previews in `assets/audiosource/`); `scripts/make_loops.sh` trims them,
@@ -48,8 +49,10 @@ crossfades the loop seam and loudness-matches them into `public/audio/loops/*.og
 | fs232115.mp3 | [Electronic Pounding Sound mono](https://freesound.org/s/232115/) | tec_studio | critter pulse (low-passed layer) |
 | fs852826.mp3 | [Gentle Ocean Waves Loop](https://freesound.org/s/852826/) | kkenny101 | level 1 shoreline ambience |
 | fs883852.mp3 | [Hyperspace Travel Loop](https://freesound.org/s/883852/) | Qvantor | warp tunnel |
-| fs883868.mp3 | [Alien Ship Idle Loop](https://freesound.org/s/883868/) | Qvantor | level 2 ship deck ambience |
-| fs320788.mp3 | [distant explosions](https://freesound.org/s/320788/) | Kostrava | level 3 battle ambience |
+| fs883868.mp3 | [Alien Ship Idle Loop](https://freesound.org/s/883868/) | Qvantor | warp deck ambience |
+| fs320788.mp3 | [distant explosions](https://freesound.org/s/320788/) | Kostrava | space battle ambience |
+| fs697217.mp3 | [Looping Gentle Wind Ambience on an Open Desert Plain.wav](https://freesound.org/s/697217/) | dhallcomposer | desert wind bed (`wind`) |
+| fs645305.mp3 | [desert_wind.wav](https://freesound.org/s/645305/) | DarkShroom | desert wind gusts (`gust`) |
 
 ## Music
 All CC0 from Freesound (HQ previews in `assets/audiosource/`); `scripts/make_music.sh` trims, fades and
@@ -60,11 +63,12 @@ loudness-matches them into `public/audio/music/*.ogg`.
 | fs588181.mp3 | [Remove Control Pad [F Major]](https://freesound.org/s/588181/) | deadrobotmusic | level 1 (`beach1`) |
 | fs436130.mp3 | [Em Pentatonic Pads 80bpm.WAV](https://freesound.org/s/436130/) | BuytheField | level 1 (`beach2`) |
 | fs829151.mp3 | [Angelic heaven atmosphere](https://freesound.org/s/829151/) | numerocuatro | level 1 (`beach3`) |
-| fs473996.mp3 | [Space Arp F Chords.wav](https://freesound.org/s/473996/) | BuytheField | level 2 (`warp`) |
-| fs518933.mp3 | [Interstellar sound space orchestral](https://freesound.org/s/518933/) | hicixama | level 3 (`battle`) |
-| fs332802.mp3 | [Drone 070116 03](https://freesound.org/s/332802/) | cabled_mess | level 4 (`mono`) |
+| fs686838.mp3 | [Desert ambient music](https://freesound.org/s/686838/) | ZHRØ | alien desert (`desert`) |
+| fs473996.mp3 | [Space Arp F Chords.wav](https://freesound.org/s/473996/) | BuytheField | warp deck (`warp`) |
+| fs518933.mp3 | [Interstellar sound space orchestral](https://freesound.org/s/518933/) | hicixama | space battle (`battle`) |
+| fs332802.mp3 | [Drone 070116 03](https://freesound.org/s/332802/) | cabled_mess | monochrome (`mono`) |
 
 ## Voice
-Combo callouts in `public/audio/voice/` were generated offline with Piper TTS using the
+Combo and chain reaction callouts (`public/audio/voice/callouts.ogg`) were generated offline with Piper TTS using the
 `en_US-ljspeech-high` voice (trained on the public-domain LJ Speech dataset), then pitched up and given
 chorus and echo with ffmpeg (`scripts/make_voice.sh`).

@@ -17,7 +17,7 @@ Bend your knees and push up fast to launch; flap your arms to climb, arms out gl
 Y or B opens the settings menu in front of you: point with the right controller and pull the trigger to flip
 toggles and drag sliders. After game over, pull a trigger to restart.
 
-Four ~3-minute levels (alien beach, warp deck, fleet battle, monochrome) linked by a warp tunnel that tallies the score.
+Five ~3-minute levels (alien beach, alien desert, warp deck, fleet battle, monochrome) linked by a warp tunnel that tallies the score.
 
 Asset build scripts: `scripts/make_sfx.sh`, `scripts/make_loops.sh`, `scripts/make_music.sh`, `scripts/make_voice.sh`,
 `scripts/make_textures.sh`, plus `tools/make_fractals.mjs` for the Mandelbulb point clouds (sources in `assets/`, credits in `CREDITS.md`).

@@ -5,7 +5,7 @@ import { PAL } from '../palette.js';
 
 // Rounder, spiral-faceted like a nautilus shell; deep purple and teal. Drifts
 // slowly while spinning. Explodes into a real 3D Mandelbulb (baked point cloud,
-// more detailed every few streak) that pulls nearby crystals inward.
+// more detailed every few combo) that pulls nearby crystals inward.
 function shellGeometry() {
   const N = 30, M = 6, turns = 2.2 * Math.PI * 2;
   const a = 0.08, b = 0.17;
@@ -95,20 +95,21 @@ export const mandelbrot = {
   },
 
   // A real Mandelbulb blooms out in every direction (a bigger, more detailed version every
-  // few streak); crystals in reach get pulled in, then break.
-  explode(fx, c, power, impactDir, streak = 0) {
-    const R = Math.min(20, T.bulb.size * Math.pow(power, 0.6));
-    fx.bulbs.add(c.pos, R, fx.bulbs.versionFor(streak), PAL.cur.shell[0], PAL.cur.shell[1], fx.pixelScale());
+  // few combo); crystals in reach get pulled in, then break.
+  explode(fx, c, power, impactDir, combo = 0) {
+    // Chained hops shrink, but never below 60% of the base size, so a chain keeps reaching.
+    const R = Math.min(20, T.bulb.size * Math.pow(Math.max(0.6, power), 0.6));
+    fx.bulbs.add(c.pos, R, fx.bulbs.versionFor(combo), PAL.cur.shell[0], PAL.cur.shell[1], fx.pixelScale());
+    // Everything the bloom touches is pulled in and shatters as the bloom front reaches it.
     for (const o of fx.crystals.list) {
       if (o === c || o.pending > 0) continue;
-      const d = o.pos.distanceTo(c.pos);
-      if (d < R) {
+      if (o.pos.distanceTo(c.pos) - o.radius < R) {
         o.pullTo = o.pullTo || new THREE.Vector3();
         o.pullTo.copy(c.pos);
         o.pullStrength = 6 + power * 2;
-        fx.schedule(o, 0.45 + (d / R) * 0.7, power * T.chainKeep);
       }
     }
+    fx.blast(c, R, power, R / 0.7);
     // Inward-spiralling motes sell the pull.
     for (let k = 0; k < 40; k++) {
       randDir(_d);

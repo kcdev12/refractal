@@ -3,6 +3,7 @@ import { T } from './tuning.js';
 import { PAL, PALETTES, setPalette } from './palette.js';
 import { playSample, playFor, registerSamples } from '../core/audio.js';
 import { buildBeach } from '../levels/beach.js';
+import { buildDesert } from '../levels/desert.js';
 import { buildWarpDeck } from '../levels/warpdeck.js';
 import { buildBattle } from '../levels/battle.js';
 import { buildMono } from '../levels/mono.js';
@@ -12,12 +13,14 @@ import { Tunnel } from '../levels/tunnel.js';
 // to a chaotic finale where the sky clumps up and chain reactions go off on
 // their own. Then the sky detonates, and a warp tunnel carries you to the next
 // level while the score tallies. Only one level's environment (and its
-// textures and ambience) exists at a time. After level 4 it loops, harder.
+// textures and ambience) exists at a time. After the last level it loops, harder.
 export const LEVELS = [
   { name: 'Alien beach', build: buildBeach, palette: 'beach', music: 'beach', accent: '#ff8a5c',
     allow: { lightning: 1, paint: 1 }, enemiesFrom: -1 },
-  { name: 'Warp speed', build: buildWarpDeck, palette: 'warp', music: 'warp', accent: '#7fd4ff',
+  { name: 'Alien desert', build: buildDesert, palette: 'desert', music: 'desert', accent: '#ffb060',
     allow: { lightning: 1, paint: 1, mandelbrot: 1 }, enemiesFrom: 0.5 },
+  { name: 'Warp speed', build: buildWarpDeck, palette: 'warp', music: 'warp', accent: '#7fd4ff',
+    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 0.6 }, enemiesFrom: 0.3 },
   { name: 'Fleet battle', build: buildBattle, palette: 'battle', music: 'battle', accent: '#ff4a3a',
     allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1 }, enemiesFrom: 0.15 },
   { name: 'Monochrome', build: buildMono, palette: 'mono', music: 'mono', accent: '#ffffff',
@@ -57,13 +60,13 @@ export class Director {
     if (!this.env) this._build();
     this.env.group.visible = true;
     const g = this.game;
-    g.levelBestCombo = 0;
+    g.levelBestChain = 0;
     g.spawning = true;
     g.finale = false;
     g.levelIndex = index;
     this.state = 'play';
     this.t = 0;
-    this.stats = { score: g.score, shots: g.stats.shots, hits: g.stats.hits, streak: 0 };
+    this.stats = { score: g.score, shots: g.stats.shots, hits: g.stats.hits, combo: 0 };
     this.player.rig.position.set(0, 0, 3);
     this.player.vy = 0;
     this.onLevel?.(this.def, index);
@@ -78,6 +81,7 @@ export class Director {
     this.game.crystals.allow = def.allow;
     this.game.bulbs.load(); // fractal clouds (small) - Mandelbrot shows up from level 2
     for (const a of this.env.ambience) this.ambience.push(this.spatial.addFixed(a.name, a.pos, a));
+    this.env.handles = [...this.ambience]; // levels can animate their emitters (desert wind gusts)
     for (const gun of this.guns) gun.setMono?.(def.palette === 'mono');
   }
 
@@ -94,16 +98,17 @@ export class Director {
     this.player.camera.getWorldPosition(_cam);
     if (this.env) {
       this.env.update(t, dt);
-      this.env.follow(this.player.rig.position);
+      this.env.follow(this.player.rig.position, this.game.pixelScale);
     }
     if (g.over) return;
-    for (const k in g.streaks) this.stats.streak = Math.max(this.stats.streak, g.streaks[k].value);
+    for (const k in g.combos) this.stats.combo = Math.max(this.stats.combo, g.combos[k].value);
 
     if (this.state === 'play') {
       this.t += dt;
       const L = T.level, def = this.def, s = this.scale;
       const p = Math.min(1, this.t / L.duration);
-      const r = Math.pow(p, L.ramp);
+      const q = Math.min(1, this.t / L.rampTime);
+      const r = q * q * (3 - 2 * q); // ramp fast, then hold at the peak for the rest of the level
       g.aliveTarget = Math.min(T.maxCrystals, lerp(L.calmAlive, L.peakAlive, r) * s);
       g.spawnInterval = lerp(L.calmInterval, L.peakInterval, r) / s;
       g.finale = L.duration - this.t < L.finale;
@@ -148,7 +153,7 @@ export class Director {
     const st = this.stats;
     const shots = g.stats.shots - st.shots, hits = g.stats.hits - st.hits;
     const acc = shots ? Math.round((100 * hits) / shots) : 0;
-    const bonus = 50 * g.levelBestCombo + 10 * acc + 20 * st.streak;
+    const bonus = 50 * g.levelBestChain + 10 * acc + 20 * st.combo;
     const from = g.score;
     g.score += bonus;
     const next = LEVELS[(this.index + 1) % LEVELS.length];
@@ -157,8 +162,8 @@ export class Director {
       accent: this.def.accent,
       lines: [
         ['Level score', g.score - bonus - st.score],
-        ['Best combo', g.levelBestCombo],
-        ['Best streak', st.streak],
+        ['Biggest chain reaction', g.levelBestChain],
+        ['Best combo', st.combo],
         ['Accuracy', `${acc}%`],
         ['Clear bonus', `+${bonus}`],
         ['Next', next.name],
