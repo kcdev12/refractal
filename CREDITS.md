@@ -52,10 +52,17 @@ crossfades the loop seam and loudness-matches them into `public/audio/loops/*.og
 | fs320788.mp3 | [distant explosions](https://freesound.org/s/320788/) | Kostrava | level 3 battle ambience |
 
 ## Music
-`public/audio/music/ambient.ogg` is built by `scripts/make_music.sh` from
-[Remove Control Pad [F Major]](https://freesound.org/s/588181/) by deadrobotmusic (CC0), source in
-`assets/audiosource/fs588181.mp3`: the steady middle section, tail crossfaded into its head for a
-seamless loop.
+All CC0 from Freesound (HQ previews in `assets/audiosource/`); `scripts/make_music.sh` trims, fades and
+loudness-matches them into `public/audio/music/*.ogg`.
+
+| File | Freesound sound | Author | Used in |
+|---|---|---|---|
+| fs588181.mp3 | [Remove Control Pad [F Major]](https://freesound.org/s/588181/) | deadrobotmusic | level 1 (`beach1`) |
+| fs436130.mp3 | [Em Pentatonic Pads 80bpm.WAV](https://freesound.org/s/436130/) | BuytheField | level 1 (`beach2`) |
+| fs829151.mp3 | [Angelic heaven atmosphere](https://freesound.org/s/829151/) | numerocuatro | level 1 (`beach3`) |
+| fs473996.mp3 | [Space Arp F Chords.wav](https://freesound.org/s/473996/) | BuytheField | level 2 (`warp`) |
+| fs518933.mp3 | [Interstellar sound space orchestral](https://freesound.org/s/518933/) | hicixama | level 3 (`battle`) |
+| fs332802.mp3 | [Drone 070116 03](https://freesound.org/s/332802/) | cabled_mess | level 4 (`mono`) |
 
 ## Voice
 Combo callouts in `public/audio/voice/` were generated offline with Piper TTS using the

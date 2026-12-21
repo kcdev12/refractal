@@ -5,7 +5,8 @@ import { Particles } from './fx/particles.js';
 import { Gun, LEVELS, MAX_LEVEL } from './game/gun.js';
 import { Bullets } from './fx/bullets.js';
 import { T } from './game/tuning.js';
-import { initAudio, musicPlaying, playSample, playFor } from './core/audio.js';
+import { initAudio, playSample, playFor } from './core/audio.js';
+import { music, musicPlaying } from './core/music.js';
 import { Game } from './game/game.js';
 import { Hud } from './ui/hud.js';
 import { Callout } from './ui/callout.js';
@@ -48,6 +49,10 @@ const tally = new Tally(camera, renderer);
 // Levels: environments, ramp to a chaotic finale, warp tunnel + score tally between levels.
 const director = new Director({ scene, game, player, spatial, tally, guns, callout });
 game.onReset = () => director.restart();
+// Music follows the level; a level change crossfades across the warp.
+director.onLevel = (def) => music.set(def.music);
+director.onWarp = (next) => music.set(next.music, T.level.warp * 0.6);
+music.set(director.def.music);
 game.director = director;
 game.onDamage = (light) => status.damage(light);
 game.onGameOver = () => {
@@ -70,7 +75,7 @@ game.pickups.onCollect = (p, hand) => {
   playSample('upgrade', { gain: 0.8 });
 };
 // Debug handle for the console and screenshot scripts.
-window.refractal = { director, tally, spatial, T, bullets, gameOver, status, player, world: { update: (t) => director.env?.update(t, 0) }, scene, renderer, particles, guns, game, callout, musicPlaying, settings };
+window.refractal = { director, tally, spatial, T, bullets, gameOver, status, player, world: { update: (t) => director.env?.update(t, 0) }, scene, renderer, particles, guns, game, callout, musicPlaying, music, settings };
 
 // Audio needs a user gesture; any click (start overlay or Enter VR) unlocks it.
 window.addEventListener('pointerdown', initAudio);
@@ -135,6 +140,7 @@ renderer.setAnimationLoop((time) => {
   const t = timer.getElapsed();
   player.update(dt);
   director.update(dt, t);
+  music.update();
 
   settings.update();
   const over = gameOver.update(dt);

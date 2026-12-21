@@ -2,6 +2,7 @@
 export const T = {
   // Audio
   musicVolume: 0.28,
+  music: { xfade: 6 }, // seconds a track crossfades into the next (level changes fade across the warp)
   sfxVolume: 0.7,
   // Quiet looping 3D sounds: crystal hums (nearest few), critter pulse, level ambience (e.g. shoreline).
   spatial: { crystals: 0.5, critters: 1.0, ambience: 0.8, range: 30 },

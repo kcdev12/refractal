@@ -17,8 +17,11 @@ export function initAudio() {
   master = ctx.createGain();
   master.gain.value = T.sfxVolume;
   master.connect(comp).connect(ctx.destination);
+  // Music bypasses the effects compressor so explosions don't pump it.
+  music = ctx.createGain();
+  music.gain.value = T.musicVolume;
+  music.connect(ctx.destination);
   loadPending();
-  startMusic();
 }
 
 const ok = () => ctx && ctx.state === 'running';
@@ -40,7 +43,6 @@ function loadPending() {
       .then((b) => ctx.decodeAudioData(b))
       .then((buf) => {
         buffers.set(name, buf);
-        if (name === 'music') startMusic();
       })
       .catch((e) => console.warn('audio load failed', url, e));
   }
@@ -115,32 +117,16 @@ export function playShatter(type, tier, chained = false) {
 }
 
 
-// ---------- background music ----------
-// A seamless ambient loop, much quieter than the effects and outside the
-// effects compressor so explosions don't pump it. Starts on the first click or
-// Enter VR (browsers block audio before a user gesture), as soon as it's decoded.
-registerSamples({ music: `${base}audio/music/ambient.ogg` });
+// ---------- music bus ----------
+// Per-level music lives in music.js; it streams into this gain node.
 let music = null;
-let musicGain = null;
-function startMusic() {
-  if (music || !ctx || !buffers.has('music')) return;
-  const g = (musicGain = ctx.createGain());
-  g.gain.setValueAtTime(0, ctx.currentTime);
-  g.gain.linearRampToValueAtTime(T.musicVolume, ctx.currentTime + 4); // gentle fade in
-  g.connect(ctx.destination);
-  music = ctx.createBufferSource();
-  music.buffer = buffers.get('music');
-  music.loop = true;
-  music.connect(g);
-  music.start();
-}
-export const musicPlaying = () => !!music;
+export const musicBus = () => music;
 
 // Called by the settings menu when a volume slider moves.
 export function applyVolumes() {
   if (!ctx) return;
   master.gain.setTargetAtTime(T.sfxVolume, ctx.currentTime, 0.05);
-  if (musicGain) musicGain.gain.setTargetAtTime(T.musicVolume, ctx.currentTime, 0.05);
+  if (music) music.gain.setTargetAtTime(T.musicVolume, ctx.currentTime, 0.05);
 }
 
 // For the positional (3D) sounds: the shared context, the effects bus and decoded buffers.
