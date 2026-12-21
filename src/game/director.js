@@ -3,6 +3,7 @@ import { T } from './tuning.js';
 import { PAL, PALETTES, setPalette } from './palette.js';
 import { playSample, playFor, registerSamples } from '../core/audio.js';
 import { buildBeach } from '../levels/beach.js';
+import { buildDesert } from '../levels/desert.js';
 import { buildWarpDeck } from '../levels/warpdeck.js';
 import { buildBattle } from '../levels/battle.js';
 import { buildMono } from '../levels/mono.js';
@@ -12,12 +13,14 @@ import { Tunnel } from '../levels/tunnel.js';
 // to a chaotic finale where the sky clumps up and chain reactions go off on
 // their own. Then the sky detonates, and a warp tunnel carries you to the next
 // level while the score tallies. Only one level's environment (and its
-// textures and ambience) exists at a time. After level 4 it loops, harder.
+// textures and ambience) exists at a time. After the last level it loops, harder.
 export const LEVELS = [
   { name: 'Alien beach', build: buildBeach, palette: 'beach', music: 'beach', accent: '#ff8a5c',
     allow: { lightning: 1, paint: 1 }, enemiesFrom: -1 },
-  { name: 'Warp speed', build: buildWarpDeck, palette: 'warp', music: 'warp', accent: '#7fd4ff',
+  { name: 'Alien desert', build: buildDesert, palette: 'desert', music: 'desert', accent: '#ffb060',
     allow: { lightning: 1, paint: 1, mandelbrot: 1 }, enemiesFrom: 0.5 },
+  { name: 'Warp speed', build: buildWarpDeck, palette: 'warp', music: 'warp', accent: '#7fd4ff',
+    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 0.6 }, enemiesFrom: 0.3 },
   { name: 'Fleet battle', build: buildBattle, palette: 'battle', music: 'battle', accent: '#ff4a3a',
     allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1 }, enemiesFrom: 0.15 },
   { name: 'Monochrome', build: buildMono, palette: 'mono', music: 'mono', accent: '#ffffff',
@@ -78,6 +81,7 @@ export class Director {
     this.game.crystals.allow = def.allow;
     this.game.bulbs.load(); // fractal clouds (small) - Mandelbrot shows up from level 2
     for (const a of this.env.ambience) this.ambience.push(this.spatial.addFixed(a.name, a.pos, a));
+    this.env.handles = [...this.ambience]; // levels can animate their emitters (desert wind gusts)
     for (const gun of this.guns) gun.setMono?.(def.palette === 'mono');
   }
 
@@ -94,7 +98,7 @@ export class Director {
     this.player.camera.getWorldPosition(_cam);
     if (this.env) {
       this.env.update(t, dt);
-      this.env.follow(this.player.rig.position);
+      this.env.follow(this.player.rig.position, this.game.pixelScale);
     }
     if (g.over) return;
     for (const k in g.combos) this.stats.combo = Math.max(this.stats.combo, g.combos[k].value);

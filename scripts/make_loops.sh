@@ -41,6 +41,9 @@ loop $src/fs883852.mp3 0.5 13 1.5 "anull" warp
 loop $src/fs883868.mp3 1 16 2 "lowpass=f=3000" shipdeck
 # Level 3: a far-off battle (rolling distant explosions).
 loop $src/fs320788.mp3 4 30 3 "anull" battle
+# Desert: a steady wind bed, and a gustier wind (several emitters placed around the player).
+loop $src/fs697217.mp3 1 36 3 "highpass=f=60" wind
+loop $src/fs645305.mp3 2 50 4 "highpass=f=80" gust
 
 # Critter: a slow heartbeat pitched down, over a low-passed electronic pounding = a low menacing pulse.
 ffmpeg -loglevel error -y -i $src/fs877805.mp3 -i $src/fs232115.mp3 -filter_complex "\
