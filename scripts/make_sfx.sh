@@ -64,6 +64,10 @@ norm "$tmp/up.wav" $out/upgrade.mp3
 ffmpeg -loglevel error -y -i $src/fs883865.mp3 -af "atrim=1:3,asetpts=PTS-STARTPTS" "$tmp/beam.wav"
 norm "$tmp/beam.wav" $out/beam.mp3
 
+# Voxel critter destroyed: crunchy 8-bit explosion.
+ffmpeg -loglevel error -y -i $src/fs878324.mp3 -af "afade=t=out:st=0.8:d=0.4" "$tmp/cr.wav"
+norm "$tmp/cr.wav" $out/critter.mp3
+
 # Tier pulse (combo 3): a soft starry UI click, quiet and short.
 ffmpeg -loglevel error -y -i $src/fs876009.mp3 -af "afade=t=out:st=0.5:d=0.5" "$tmp/tier.wav"
 norm "$tmp/tier.wav" $out/tier.mp3

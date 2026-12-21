@@ -9,6 +9,7 @@ import { Bolts } from '../fx/bolts.js';
 import { Coral } from '../fx/coral.js';
 import { Wells } from '../fx/wells.js';
 import { Pickups } from './pickups.js';
+import { Enemies } from './enemies.js';
 import { playShatter } from '../core/audio.js';
 
 const _v = new THREE.Vector3();
@@ -43,6 +44,7 @@ export class Game {
     };
     this.combo = new Combo();
     this.pickups = new Pickups(scene, particles, player);
+    this.enemies = new Enemies(scene, particles, this.shards, player);
     this.guns = []; // set by main: upgrade levels decide whether gun pickups still spawn
     this.pickupTimer = { gun: T.pickups.gunFirst };
 
@@ -98,10 +100,17 @@ export class Game {
   shootRay(origin, dir, hand) {
     const hc = this.crystals.raycast(origin, dir);
     const hp = this.pickups.raycast(origin, dir);
-    if (hp && (!hc || hp.t < hc.t)) {
+    const he = this.enemies.raycast(origin, dir);
+    const tc = hc ? hc.t : Infinity, tp = hp ? hp.t : Infinity, te = he ? he.t : Infinity;
+    if (te < tc && te <= tp) {
+      this._directHit(hand, 80);
+      this.enemies.kill(he.e, dir);
+      return te;
+    }
+    if (tp < tc) {
       this._directHit(hand, 60);
       this.pickups.collect(hp.p, hand);
-      return hp.t;
+      return tp;
     }
     if (!hc) return null;
     this._directHit(hand, 60);
@@ -118,6 +127,12 @@ export class Game {
       if (!rayTouches(origin, dir, c.pos, c.radius + radius)) continue;
       this._directHit(hand, 30);
       this.shatter(c, this.combo.power, dir, false);
+      n++;
+    }
+    for (const e of [...this.enemies.list]) {
+      if (!rayTouches(origin, dir, e.pos, this.enemies.radius + radius)) continue;
+      this._directHit(hand, 30);
+      this.enemies.kill(e, dir);
       n++;
     }
     for (const p of [...this.pickups.list]) {
@@ -154,6 +169,14 @@ export class Game {
     for (const hand of Object.values(this.player.hands)) {
       if (!this.player.inXR) break;
       if (hand.vel.lengthSq() < T.punchSpeed * T.punchSpeed) continue;
+      for (const e of this.enemies.list) {
+        const r = this.enemies.radius + T.punchRadius;
+        if (e.pos.distanceToSquared(hand.pos) < r * r) {
+          this._directHit(hand, 90);
+          this.enemies.kill(e, _d.copy(hand.vel).normalize());
+          break;
+        }
+      }
       for (let i = list.length - 1; i >= 0; i--) {
         const c = list[i];
         const r = c.radius + T.punchRadius;
@@ -259,6 +282,7 @@ export class Game {
     this.coral.update(dt);
     this.wells.update(dt, this.crystals);
     this._updatePickups(dt, t);
+    this.enemies.update(dt, t);
 
     // Enough combo detonates everything left, rippling out from the last break.
     // Every supernovaCombo (20, 40, 60...) detonates the whole sky -> plume.

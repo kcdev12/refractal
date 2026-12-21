@@ -91,6 +91,7 @@ registerSamples({
   pickup: `${base}audio/sfx/pickup.mp3`,
   upgrade: `${base}audio/sfx/upgrade.mp3`,
   beam: `${base}audio/sfx/beam.mp3`,
+  critter: `${base}audio/sfx/critter.mp3`,
 });
 
 // Glassy laser crack with a shimmer ring. Tiny pitch variation so rapid fire doesn't sound looped.

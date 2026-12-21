@@ -26,6 +26,7 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs220173.mp3 | [Spacey 1up/Power up](https://freesound.org/s/220173/) | GameAudio | pickup collected |
 | fs735168.mp3 | [Item Pickup Chime](https://freesound.org/s/735168/) | Irolan | gun upgrade lands |
 | fs883865.mp3 | [UFO Tractor Beam Loop](https://freesound.org/s/883865/) | Qvantor | beam hum |
+| fs878324.mp3 | [8-Bit Explosion](https://freesound.org/s/878324/) | Qvantor | voxel critter destroyed |
 
 ## Music
 `public/audio/music/ambient.ogg` is built by `scripts/make_music.sh` from
