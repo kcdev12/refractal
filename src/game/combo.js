@@ -1,29 +1,43 @@
 import { T } from './tuning.js';
 
-// Hits in a row build the combo. Missing, or waiting too long, drops it.
+// Direct hits (either gun, or a punch) build one shared combo. Chain-reaction
+// breaks neither add to it nor reset it. A miss resets it.
 export class Combo {
   constructor() {
     this.value = 0;
     this.best = 0;
+    this.tier = 0; // index into T.tierPower; 0 = below the first tier
     this.timer = 0;
     this.pulse = 0; // UI kick, decays
+    this.onTier = null; // (threshold, tierIndex) => void
   }
-  hit(amount = 1) {
-    this.value += amount;
+  hit() {
+    this.value++;
     this.best = Math.max(this.best, this.value);
     this.timer = T.comboWindow;
     this.pulse = 1;
+    const tier = tierFor(this.value);
+    if (tier > this.tier && this.onTier) this.onTier(T.tiers[tier - 1], tier);
+    this.tier = tier;
   }
   miss() {
     this.value = 0;
+    this.tier = 0;
     this.timer = 0;
   }
   update(dt) {
     this.pulse = Math.max(0, this.pulse - dt * 4);
-    if (this.value > 0) {
+    if (T.comboWindow > 0 && this.value > 0) {
       this.timer -= dt;
-      if (this.timer <= 0) this.value = 0;
+      if (this.timer <= 0) this.miss();
     }
   }
-  get level() { return Math.floor(this.value); }
+  // Explosion power multiplier for the current tier.
+  get power() { return T.tierPower[this.tier]; }
+}
+
+export function tierFor(value) {
+  let t = 0;
+  while (t < T.tiers.length && value >= T.tiers[t]) t++;
+  return t;
 }

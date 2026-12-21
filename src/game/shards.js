@@ -15,8 +15,10 @@ const UP = new THREE.Vector3(0, 1, 0);
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
 export class Shards {
-  constructor(scene, particles) {
-    const max = T.maxShards;
+  // opts: geometry, additive, gravity, drag, trail (chance per frame), thin (x/z scale), chains
+  constructor(scene, particles, opts = {}) {
+    this.opts = { geometry: null, additive: true, gravity: 2, drag: 0.6, trail: 0.35, thin: 0.35, stretch: 0.08, chains: true, max: T.maxShards, ...opts };
+    const max = this.opts.max;
     this.max = max;
     this.particles = particles;
     this.alive = new Uint8Array(max);
@@ -31,9 +33,10 @@ export class Shards {
     this.next = 0;
     this.activeCount = 0;
 
-    const geo = new THREE.OctahedronGeometry(1, 0);
+    const geo = this.opts.geometry || new THREE.OctahedronGeometry(1, 0);
     this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({
-      blending: THREE.AdditiveBlending, depthWrite: false, transparent: true,
+      blending: this.opts.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+      depthWrite: false, transparent: true, opacity: this.opts.additive ? 1 : 0.92,
     }), max);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
     this.mesh.frustumCulled = false;
@@ -60,22 +63,24 @@ export class Shards {
   update(dt, crystals, onHit) {
     const list = crystals.list;
     const hr = T.shardHitRadius;
-    const trails = this.particles.n < 2200;
+    const o = this.opts;
+    const trails = o.trail > 0 && this.particles.n < 2200;
+    const minE = o.chains ? T.minChainPower / T.chainKeep : Infinity; // weaker shards can no longer chain
     for (let i = 0; i < this.max; i++) {
       if (!this.alive[i]) continue;
       this.life[i] -= dt;
       if (this.life[i] <= 0) { this._kill(i); continue; }
       const i3 = i * 3;
-      const k = Math.max(0, 1 - dt * 0.6);
+      const k = Math.max(0, 1 - dt * o.drag);
       this.vel[i3] *= k;
-      this.vel[i3 + 1] = this.vel[i3 + 1] * k - 2.0 * dt; // low gravity
+      this.vel[i3 + 1] = this.vel[i3 + 1] * k - o.gravity * dt;
       this.vel[i3 + 2] *= k;
       const x = (this.pos[i3] += this.vel[i3] * dt);
       const y = (this.pos[i3 + 1] += this.vel[i3 + 1] * dt);
       const z = (this.pos[i3 + 2] += this.vel[i3 + 2] * dt);
 
       let hit = null;
-      for (let j = 0; j < list.length; j++) {
+      if (this.energy[i] >= minE) for (let j = 0; j < list.length; j++) {
         const c = list[j];
         if (c.pending > 0) continue;
         const dx = c.pos.x - x, dy = c.pos.y - y, dz = c.pos.z - z;
@@ -89,7 +94,7 @@ export class Shards {
       }
 
       const f = this.life[i] / this.maxLife[i];
-      if (trails && Math.random() < 0.35) {
+      if (trails && Math.random() < o.trail) {
         this.particles.emit(x, y, z, 0, 0, 0, _c.copy(this.colors[i]).multiplyScalar(0.7), this.size[i] * 1.4, 0.18);
       }
       _d.set(this.vel[i3], this.vel[i3 + 1], this.vel[i3 + 2]);
@@ -100,10 +105,10 @@ export class Shards {
       _q2.setFromAxisAngle(UP, this.spin[i]);
       _q.multiply(_q2);
       const s = this.size[i] * (0.3 + 0.7 * Math.sqrt(f));
-      _s.set(s * 0.35, s * (1 + Math.min(sp, 15) * 0.08), s * 0.35); // stretch with speed
+      _s.set(s * o.thin, s * (1 + Math.min(sp, 15) * o.stretch), s * o.thin); // stretch with speed = smear
       _m.compose(_p.set(x, y, z), _q, _s);
       this.mesh.setMatrixAt(i, _m);
-      this.mesh.setColorAt(i, _c.copy(this.colors[i]).multiplyScalar(0.4 + 1.2 * f));
+      this.mesh.setColorAt(i, _c.copy(this.colors[i]).multiplyScalar(o.additive ? 0.4 + 1.2 * f : 0.6 + 0.6 * f));
     }
     this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.instanceColor.needsUpdate = true;

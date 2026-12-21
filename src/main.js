@@ -4,9 +4,10 @@ import { Player } from './player/player.js';
 import { createWorld } from './world/world.js';
 import { Particles } from './fx/particles.js';
 import { Gun } from './game/gun.js';
-import { initAudio } from './core/audio.js';
+import { initAudio, musicPlaying } from './core/audio.js';
 import { Game } from './game/game.js';
 import { Hud } from './ui/hud.js';
+import { Callout } from './ui/callout.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -25,9 +26,14 @@ const player = new Player(renderer, camera, scene);
 const world = createWorld(scene);
 
 const particles = new Particles(scene);
-const gun = new Gun(player.gunAnchor, scene, particles);
+const hands = [player.hands.right, player.hands.left];
+const guns = hands.map((h) => new Gun(h.anchor, scene, particles));
 const game = new Game(scene, particles, player, world.skyUniforms);
-const hud = new Hud(player.gunAnchor);
+const hud = new Hud(player.hands.right.anchor);
+const callout = new Callout(scene, camera);
+game.combo.onTier = (threshold) => callout.show(threshold);
+// Debug handle for the console and screenshot scripts.
+window.refractal = { player, world, scene, renderer, particles, guns, game, callout, musicPlaying };
 
 // Audio needs a user gesture; any click (start overlay or Enter VR) unlocks it.
 window.addEventListener('pointerdown', initAudio);
@@ -43,8 +49,6 @@ function pointScale() {
   return (h * 0.5) / Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
 }
 
-// Debug handle for the console and screenshot scripts.
-window.refractal = { player, world, scene, renderer, particles, gun, game };
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -62,15 +66,20 @@ renderer.setAnimationLoop((time) => {
   world.update(t);
   world.follow(player.rig.position);
 
-  if (gun.wantsFire(dt, player.triggerPressed, player.triggerDown)) {
-    player.getAim(aimO, aimD);
-    const hitDist = game.shoot(aimO, aimD); // a hit does its own, stronger haptic
-    if (hitDist === null) player.haptic(0.5, 30);
-    gun.fire(aimO, aimD, hitDist);
+  for (let i = 0; i < 2; i++) {
+    const hand = hands[i], gun = guns[i];
+    if (gun.wantsFire(dt, hand.triggerPressed)) {
+      player.getAim(aimO, aimD, hand);
+      const hitDist = game.shoot(aimO, aimD, hand); // a hit does its own, stronger haptic
+      if (hitDist === null) player.haptic(0.5, 30, hand);
+      gun.fire(aimO, aimD, hitDist);
+    }
+    gun.update(dt);
   }
-  gun.update(dt);
+  game.checkPunches();
   game.update(dt, t);
   hud.update(dt, game);
+  callout.update(dt);
   particles.update(dt, pointScale());
   renderer.render(scene, camera);
 });

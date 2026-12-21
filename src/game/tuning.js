@@ -1,25 +1,54 @@
 // All gameplay knobs in one place. Tune these while playtesting.
 export const T = {
+  // Floating / flight. Launch: bend your knees, then push up quickly.
+  float: {
+    launchVel: 0.9, // head must rise faster than this (m/s) ...
+    crouchDepth: 0.15, // ... after dipping at least this far below standing height (m)
+    launchBase: 3.5, // launch speed at the threshold (m/s)
+    launchGain: 3, // extra launch speed per m/s of push-off above the threshold
+    launchMax: 8,
+    gravityRise: 3.5, // m/s^2 on the way up (low gravity)
+    gravityGlide: 2.0, // m/s^2 with arms fully out (any direction)
+    gravityTucked: 9, // m/s^2 with the guns pulled in to the chest
+    fallGlide: 0.7, // max fall speed with arms out (m/s)
+    fallTucked: 12, // max fall speed tucked
+    chestIn: 0.25, // hand-to-chest distance (m) that counts as fully tucked
+    chestOut: 0.55, // ... and as fully extended
+    maxHeight: 30,
+    airMoveBoost: 1.5, // thumbstick speed multiplier while airborne
+  },
+
   // Where crystals live (metres). The sea is toward -Z; the player stands near z = 1..8.
-  box: { minX: -22, maxX: 22, minY: 3.5, maxY: 15, minZ: -28, maxZ: 6 },
+  box: { minX: -16, maxX: 16, minY: 3.5, maxY: 13, minZ: -26, maxZ: 3 }, // kept in front of the hills
   crystalRadius: [0.6, 1.1],
   crystalSpeed: [0.6, 1.5],
-  waveBase: 26, // crystals in wave 1
-  waveGrow: 4, // extra crystals per wave
-  maxCrystals: 48,
+  waveTotal: 400, // crystals sent in wave 1 (a long, steady stream)
+  waveGrow: 100, // extra crystals per later wave
+  waveAlive: 34, // the sky is kept topped up to this many
+  spawnInterval: 0.25, // seconds between top-up spawns
+  maxCrystals: 48, // hard cap (Quest perf)
+  entrySpeed: 6, // extra m/s while flying in from the horizon / down to the player
+  visitorChance: 0.12, // share of crystals that come down to punching reach
+  visitorHold: 5, // seconds a visitor hovers near the player
   aimAssist: 0.025, // extra hit radius per metre of distance
+  punchRadius: 0.12, // controller reach added to the crystal radius
+  punchSpeed: 0.6, // m/s the controller must be moving for a touch to count as a punch
 
   // Combo
-  comboWindow: 1.0, // seconds to land the next hit before the combo drops
-  chainComboGain: 0.5, // combo added by each chain-reaction shatter
-  supernovaCombo: 20, // combo that detonates the whole sky
+  comboWindow: 0, // seconds to land the next hit before the combo drops; 0 = never times out
+  tiers: [3, 5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+  // Explosion power per tier: index 0 is below 3 combo, index 1 is 3 combo, ... index 13 is 100 combo.
+  // Every explosion size/strength below scales with this. Each tier should be a big, obvious jump.
+  tierPower: [1, 1.7, 2.4, 3.3, 4.2, 5.2, 6.0, 6.8, 7.5, 8.2, 8.8, 9.4, 10, 11],
+  supernovaCombo: 20, // reaching this combo detonates everything in the sky
+  chainKeep: 0.8, // a chained explosion has this fraction of the power of the one that set it off
+  minChainPower: 0.6, // chains weaker than this fizzle (no further chaining)
 
-  // Shatter as a function of energy e (= combo at the moment of the break)
-  shardCount: (e) => Math.min(36, Math.round(5 + e * 2.2)),
-  shardSpeed: (e) => Math.min(18, 3 + e * 0.9),
-  shardLife: (e) => Math.min(1.4, 0.5 + e * 0.06),
-  blastRadius: (e) => (e < 4 ? 0 : Math.min(8, (e - 3) * 0.6)),
-  chainEnergyKeep: 0.9, // chained shatter energy = max(shard energy * this, current combo)
+  // Per-type explosion sizes at power 1. Each scales up with tierPower.
+  bolt: { length: 7, width: 0.06, reach: 0.5 }, // lightning: metres
+  leaf: { size: 3 }, // mandelbrot: leaf length in metres
+  splash: { count: 24, speed: 6, size: 0.32 }, // paint
+
   shardHitRadius: 0.25,
   maxShards: 400,
 };

@@ -31,8 +31,8 @@ export class Hud {
       this.frames = 0;
       this.fpsT = 0;
     }
-    const combo = game.combo.level;
-    const key = `${combo}|${game.crystals.count}|${game.wave}|${this.fps}`;
+    const combo = game.combo.value;
+    const key = `${combo}|${game.remaining}|${game.wave}|${this.fps}`;
     if (key === this.last) {
       this.panel.scale.setScalar(1 + game.combo.pulse * 0.25);
       return;
@@ -51,8 +51,8 @@ export class Hud {
     g.shadowBlur = 0;
     g.fillStyle = '#ccc';
     g.font = '22px system-ui, sans-serif';
-    g.fillText(`wave ${game.wave} · ${game.crystals.count} left · ${this.fps} fps`, 128, 112);
+    g.fillText(`wave ${game.wave} · ${game.remaining} left · ${this.fps} fps`, 128, 112);
     this.tex.needsUpdate = true;
-    this.dom.textContent = `combo x${combo}   best x${Math.floor(game.combo.best)}   wave ${game.wave}   crystals ${game.crystals.count}   ${this.fps} fps`;
+    this.dom.textContent = `combo x${combo}   best x${Math.floor(game.combo.best)}   wave ${game.wave}   crystals ${game.remaining}   ${this.fps} fps`;
   }
 }

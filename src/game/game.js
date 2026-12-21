@@ -4,6 +4,8 @@ import { Crystals } from './crystals.js';
 import { Shards } from './shards.js';
 import { Combo } from './combo.js';
 import { Plume } from '../fx/plume.js';
+import { Bolts } from '../fx/bolts.js';
+import { Leaves } from '../fx/leaves.js';
 import { playShatter } from '../core/audio.js';
 
 const _v = new THREE.Vector3();
@@ -16,32 +18,59 @@ export class Game {
     this.particles = particles;
     this.player = player;
     this.crystals = new Crystals(scene, particles);
-    this.shards = new Shards(scene, particles);
+    this.shards = new Shards(scene, particles, { chains: false, max: 300 });
+    this.paint = new Shards(scene, particles, {
+      geometry: new THREE.IcosahedronGeometry(1, 1), additive: false, gravity: 5, drag: 1.4, trail: 0.6, thin: 0.55, stretch: 0.22, max: 500,
+    });
+    this.bolts = new Bolts(scene);
+    this.leaves = new Leaves(scene);
+    // What crystal types get to touch when they explode.
+    this.fx = {
+      particles, player, crystals: this.crystals, shards: this.shards, paint: this.paint,
+      bolts: this.bolts, leaves: this.leaves, schedule: (c, d, p) => this.schedule(c, d, p),
+    };
     this.combo = new Combo();
+    
     this.plume = new Plume(scene, particles, skyUniforms);
     this.wave = 0;
-    this.waveSize = 0;
-    this.spawnQueue = 0;
+    this.waveTotal = 0; // crystals this wave will send in total
+    this.spawned = 0;
+    this.spawnQueue = 0; // kept for the sim/test scripts: > 0 while the wave is still sending
     this.spawnTimer = 0;
-    this.spawnInterval = 0.08;
     this.sinceHit = 0;
-    this.supernova = false;
+    this.nextSupernova = T.supernovaCombo;
     this.lastBreak = new THREE.Vector3(0, 8, -12);
     this.breaksThisFrame = 0;
     this.stats = { shots: 0, hits: 0, chains: 0 };
     this.nextWave();
   }
 
+  // A wave is a long, steady stream: the sky is kept topped up to waveAlive
+  // crystals until waveTotal have been sent. Clearing the sky still triggers the plume.
   nextWave() {
     this.wave++;
-    this.waveSize = Math.min(T.maxCrystals, T.waveBase + T.waveGrow * (this.wave - 1));
-    this.spawnQueue = this.waveSize;
-    this.spawnInterval = 0.08;
-    this.supernova = false;
+    this.waveTotal = T.waveTotal + T.waveGrow * (this.wave - 1);
+    this.spawned = 0;
+    this.spawnQueue = this.waveTotal;
+  }
+
+  get remaining() { return this.crystals.count + this.spawnQueue; }
+
+  _spawnOne() {
+    const c = this.crystals.spawn(true);
+    if (!c) return;
+    this.spawned++;
+    this.spawnQueue = this.waveTotal - this.spawned;
+    // Some crystals come down to visit the player, within punching reach.
+    if (Math.random() < T.visitorChance) {
+      const r = this.player.rig.position;
+      c.visit = new THREE.Vector3(r.x + (Math.random() - 0.5) * 3, 1.3 + Math.random() * 0.6, r.z - 0.8 - Math.random() * 1.2);
+      c.hold = T.visitorHold;
+    }
   }
 
   // Returns the hit distance (for the tracer) or null on a miss.
-  shoot(origin, dir) {
+  shoot(origin, dir, hand) {
     this.stats.shots++;
     const hit = this.crystals.raycast(origin, dir);
     if (!hit) {
@@ -49,70 +78,87 @@ export class Game {
       return null;
     }
     this.stats.hits++;
-    this.combo.hit(1);
+    this.combo.hit();
     this.sinceHit = 0;
-    this.player.haptic(1.0, 60);
-    this.shatter(hit.c, this.combo.value, dir, false);
+    this.player.haptic(1.0, 60, hand);
+    this.shatter(hit.c, this.combo.power, dir, false);
     return hit.t;
   }
 
-  shatter(c, energy, impactDir, chained) {
-    this.crystals.remove(c);
-    this.lastBreak.copy(c.pos);
-    if (chained) this.stats.chains++;
-    this.breaksThisFrame++;
-    playShatter(this.combo.value, chained);
-    if (chained && this.breaksThisFrame === 1) this.player.haptic(Math.min(1, 0.25 + this.combo.value * 0.03), 25);
-
-    const n = T.shardCount(energy);
-    const speed = T.shardSpeed(energy);
-    const life = T.shardLife(energy);
-    const size = 0.12 + Math.min(energy, 20) * 0.006;
-    const p = c.pos;
-    for (let i = 0; i < n; i++) {
-      // Random direction on a sphere, nudged along the impact so it feels like it was punched.
-      _d.set(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1).normalize();
-      _d.addScaledVector(impactDir, 0.5).normalize();
-      const sp = speed * (0.6 + Math.random() * 0.6);
-      _c.copy(c.color).offsetHSL((Math.random() - 0.5) * 0.12, 0, 0);
-      this.shards.emit(p.x, p.y, p.z, _d.x * sp, _d.y * sp, _d.z * sp, _c, energy, life * (0.7 + Math.random() * 0.5), size);
-    }
-
-    // Flash + sparks: the "pop".
-    this.particles.emit(p.x, p.y, p.z, 0, 0, 0, WHITE, c.radius * 5, 0.14);
-    this.particles.emit(p.x, p.y, p.z, 0, 0, 0, c.color, c.radius * 9, 0.3);
-    const sparks = chained ? 14 : 26;
-    for (let i = 0; i < sparks; i++) {
-      _d.set(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1).normalize();
-      const sp = 3 + Math.random() * 6 + energy * 0.3;
-      _c.copy(c.color).lerp(WHITE, Math.random() * 0.6);
-      this.particles.emit(p.x, p.y, p.z, _d.x * sp, _d.y * sp, _d.z * sp, _c, 0.06 + Math.random() * 0.08, 0.3 + Math.random() * 0.4, 3);
-    }
-
-    // High combo: a blast that takes nearby crystals with it after a beat.
-    const R = T.blastRadius(energy);
-    if (R > 0) {
-      for (let i = 0; i < 40; i++) {
-        const a = (i / 40) * Math.PI * 2;
-        this.particles.emit(p.x, p.y, p.z, Math.cos(a) * R * 3, (Math.random() - 0.5) * 2, Math.sin(a) * R * 3, c.color, 0.2, 0.33, 0);
-      }
-      for (const o of this.crystals.list) {
-        if (o.pending > 0) continue;
-        const d = o.pos.distanceTo(p);
-        if (d < R + o.radius) {
-          o.pending = 0.06 + (d / R) * 0.14;
-          o.pendingEnergy = energy * T.chainEnergyKeep;
+  // Punching: a controller touching a crystal at speed is a direct hit.
+  // Desktop: F punches anything within reach in front of the camera.
+  checkPunches() {
+    const list = this.crystals.list;
+    for (const hand of Object.values(this.player.hands)) {
+      if (!this.player.inXR) break;
+      if (hand.vel.lengthSq() < T.punchSpeed * T.punchSpeed) continue;
+      for (let i = list.length - 1; i >= 0; i--) {
+        const c = list[i];
+        const r = c.radius + T.punchRadius;
+        if (c.pos.distanceToSquared(hand.pos) < r * r) {
+          this._punch(c, hand, _d.copy(hand.vel).normalize());
+          break;
         }
+      }
+    }
+    if (this.player.desktopPunch) {
+      this.player.camera.getWorldPosition(_v);
+      this.player.camera.getWorldDirection(_d);
+      _v.addScaledVector(_d, 1.0);
+      for (const c of list) {
+        if (c.pos.distanceTo(_v) < c.radius + 1.2) { this._punch(c, this.player.hands.right, _d); break; }
       }
     }
   }
 
-  onShardHit = (c, shardIndex) => {
-    this.combo.hit(T.chainComboGain);
+  _punch(c, hand, dir) {
+    this.stats.hits++;
+    this.combo.hit();
     this.sinceHit = 0;
-    const e = Math.max(this.shards.energy[shardIndex] * T.chainEnergyKeep, this.combo.value);
-    this.shards.getVel(shardIndex, _v).normalize();
-    this.shatter(c, e, _v, true);
+    this.player.haptic(1.0, 90, hand);
+    this.shatter(c, this.combo.power, dir, false);
+  }
+
+  // Break a crystal. power = explosion strength (tier multiplier for direct
+  // hits, decayed for chains). Each type has its own explosion.
+  shatter(c, power, impactDir, chained) {
+    this.crystals.remove(c);
+    this.brokeSincePlume = true;
+    this.lastBreak.copy(c.pos);
+    this.breaksThisFrame++;
+    if (chained) this.stats.chains++;
+    playShatter(c.type.name, this.combo.tier, chained);
+    if (chained && this.breaksThisFrame === 1) this.player.haptic(Math.min(1, 0.2 + power * 0.08), 25);
+
+    // Shared fracture: a few glass shards (decorative, they don't chain) + flash.
+    const p = c.pos;
+    const n = Math.min(14, Math.round(5 + power * 1.5));
+    for (let i = 0; i < n; i++) {
+      _d.set(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1).normalize();
+      _d.addScaledVector(impactDir, 0.5).normalize();
+      const sp = 3 + Math.random() * 3 * Math.sqrt(power);
+      _c.copy(c.color).lerp(WHITE, Math.random() * 0.4);
+      this.shards.emit(p.x, p.y, p.z, _d.x * sp, _d.y * sp, _d.z * sp, _c, 0, 0.5 + Math.random() * 0.3, 0.1 + 0.02 * power);
+    }
+    this.particles.emit(p.x, p.y, p.z, 0, 0, 0, WHITE, c.radius * 4 * Math.sqrt(power), 0.12);
+    this.particles.emit(p.x, p.y, p.z, 0, 0, 0, c.color, c.radius * 8 * Math.sqrt(power), 0.3);
+
+    c.type.explode(this.fx, c, power, impactDir);
+  }
+
+  // Queue a chained break (bolts, pulls, blasts) after a short delay.
+  schedule(c, delay, power) {
+    if (c.pending > 0 || power < T.minChainPower) return;
+    c.pending = delay;
+    c.pendingEnergy = power;
+  }
+
+  // Chains: power decays each hop and never touches the combo.
+  onShardHit = (c, shardIndex) => {
+    this.sinceHit = 0;
+    const p = this.paint.energy[shardIndex] * T.chainKeep;
+    this.paint.getVel(shardIndex, _v).normalize();
+    this.shatter(c, p, _v, true);
   };
 
   update(dt, t) {
@@ -120,18 +166,13 @@ export class Game {
     this.sinceHit += dt;
     this.combo.update(dt);
 
-    // Spawning: wave entry, and a slow refill if the player stalls.
-    if (!this.plume.active) {
-      if (this.spawnQueue > 0) {
-        this.spawnTimer -= dt;
-        if (this.spawnTimer <= 0) {
-          this.spawnTimer = this.spawnInterval;
-          if (this.crystals.spawn(true)) this.spawnQueue--;
-          else this.spawnQueue = 0;
-        }
-      } else if (this.crystals.count < this.waveSize * 0.4 && this.sinceHit > 5) {
-        this.spawnQueue = this.waveSize - this.crystals.count;
-        this.spawnInterval = 0.6;
+    // Spawning: keep the sky topped up while the wave still has crystals to send.
+    if (!this.plume.active && !this.detonating && this.spawnQueue > 0) {
+      this.spawnTimer -= dt;
+      const want = this.crystals.count < T.waveAlive;
+      if (this.spawnTimer <= 0 && want) {
+        this.spawnTimer = this.spawned < T.waveAlive ? 0.12 : T.spawnInterval; // fast fill at wave start
+        this._spawnOne();
       }
     }
 
@@ -144,26 +185,35 @@ export class Game {
       if (c.pending > 0) {
         c.pending -= dt;
         if (c.pending <= 0) {
-          this.combo.hit(T.chainComboGain);
           _v.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
-          this.shatter(c, Math.max(c.pendingEnergy, this.combo.value), _v, true);
+          this.shatter(c, c.pendingEnergy, _v, true);
         }
       }
     }
 
     this.shards.update(dt, this.crystals, this.onShardHit);
+    this.paint.update(dt, this.crystals, this.onShardHit);
+    this.bolts.update(dt);
+    this.leaves.update(dt, t);
 
     // Enough combo detonates everything left, rippling out from the last break.
-    if (!this.supernova && this.combo.value >= T.supernovaCombo && list.length) {
-      this.supernova = true;
+    // Every supernovaCombo (20, 40, 60...) detonates the whole sky -> plume.
+    if (this.combo.value === 0) this.nextSupernova = T.supernovaCombo;
+    if (this.combo.value >= this.nextSupernova && list.length) {
+      this.nextSupernova += T.supernovaCombo;
+      this.detonating = true; // hold spawning so the sky really clears
       for (const c of list) {
         c.pending = 0.1 + c.pos.distanceTo(this.lastBreak) / 35;
-        c.pendingEnergy = this.combo.value;
+        c.pendingEnergy = this.combo.power;
       }
     }
 
     // Sky cleared: reward plume, then the next wave.
-    if (!this.plume.active && this.spawnQueue === 0 && list.length === 0 && this.wave > 0 && !this.waitingWave) {
+    // Sky cleared (by a supernova, a cascade or the end of the wave): reward plume.
+    // Spawning pauses during the plume; if the wave is used up, the next one starts after.
+    if (!this.plume.active && list.length === 0 && this.brokeSincePlume && !this.waitingWave) {
+      this.detonating = false;
+      this.brokeSincePlume = false;
       this.plume.start(this.lastBreak);
       this.player.haptic(1.0, 500);
       this.waitingWave = true;
@@ -171,7 +221,7 @@ export class Game {
     this.plume.update(dt, t);
     if (this.waitingWave && !this.plume.active) {
       this.waitingWave = false;
-      this.nextWave();
+      if (this.spawnQueue <= 0) this.nextWave();
     }
   }
 }
