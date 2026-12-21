@@ -56,6 +56,8 @@ export const T = {
   leaf: { size: 3 }, // mandelbrot: leaf length in metres
   splash: { count: 24, speed: 6, size: 0.32 }, // paint
 
+  // Bullets: colour walks the rainbow and the trail stretches as the combo climbs.
+  bullet: { speed: 220, trailBase: 0.6, trailPerCombo: 0.3, trailMax: 14, width: 0.009, widthPerCombo: 0.0003, hueSpan: 40 },
   shardHitRadius: 0.25,
   maxShards: 400,
 };

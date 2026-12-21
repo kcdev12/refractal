@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { playShot } from '../core/audio.js';
+import { bulletColor } from '../fx/bullets.js';
 
 const COOLDOWN = 0.05; // debounce: semi-auto, one shot per trigger pull
 const FLASH_TIME = 0.045;
-const TRACER_TIME = 0.08;
 const MAX_RANGE = 120;
 
 function flashTexture() {
@@ -29,9 +29,12 @@ function flashTexture() {
   return new THREE.CanvasTexture(c);
 }
 
+const _white = new THREE.Color(1, 1, 1);
+
 export class Gun {
-  constructor(anchor, scene, particles) {
+  constructor(anchor, bullets, particles) {
     this.particles = particles;
+    this.bullets = bullets;
     this.model = new THREE.Group();
     anchor.add(this.model);
 
@@ -59,19 +62,8 @@ export class Gun {
     this.flash.visible = false;
     this.muzzle.add(this.flash);
 
-    // Tracer: unit-length box along +Z, scaled to the shot length.
-    const tg = new THREE.BoxGeometry(1, 1, 1).translate(0, 0, 0.5);
-    this.tracerMat = new THREE.MeshBasicMaterial({
-      color: 0x88ffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true,
-    });
-    this.tracer = new THREE.Mesh(tg, this.tracerMat);
-    this.tracer.visible = false;
-    this.tracer.frustumCulled = false;
-    scene.add(this.tracer);
-
     this.since = 1;
     this.flashT = 0;
-    this.tracerT = 0;
     this.recoil = 0;
     this._muzzleWorld = new THREE.Vector3();
     this._end = new THREE.Vector3();
@@ -88,7 +80,8 @@ export class Gun {
   }
 
   // origin/dir: aim ray. hitDist: distance to what was hit, or null for a miss.
-  fire(origin, dir, hitDist) {
+  // combo: current combo value (bullet colour + trail length).
+  fire(origin, dir, hitDist, combo = 0) {
     playShot();
     this.flashT = FLASH_TIME;
     this.flash.visible = true;
@@ -97,16 +90,12 @@ export class Gun {
     this.recoil = 1;
 
     this.muzzle.getWorldPosition(this._muzzleWorld);
-    const len = hitDist ?? MAX_RANGE;
-    this._end.copy(origin).addScaledVector(dir, len);
-    const m = this._muzzleWorld;
-    this.tracer.position.copy(m);
-    this.tracer.lookAt(this._end);
-    this.tracer.scale.set(0.012, 0.012, m.distanceTo(this._end));
-    this.tracer.visible = true;
-    this.tracerT = TRACER_TIME;
+    this._end.copy(origin).addScaledVector(dir, hitDist ?? MAX_RANGE);
+    this.bullets.add(this._muzzleWorld, this._end, combo);
 
-    const c = new THREE.Color(0.6, 1, 1);
+    const m = this._muzzleWorld;
+    const c = bulletColor(combo);
+    this.flash.material.color.copy(c).lerp(_white, 0.5);
     for (let i = 0; i < 6; i++) {
       this.particles.emit(m.x, m.y, m.z,
         dir.x * 3 + (Math.random() - 0.5) * 1.5, dir.y * 3 + (Math.random() - 0.5) * 1.5, dir.z * 3 + (Math.random() - 0.5) * 1.5,
@@ -118,14 +107,6 @@ export class Gun {
     if (this.flashT > 0) {
       this.flashT -= dt;
       if (this.flashT <= 0) this.flash.visible = false;
-    }
-    if (this.tracerT > 0) {
-      this.tracerT -= dt;
-      const f = Math.max(0, this.tracerT / TRACER_TIME);
-      this.tracerMat.color.setRGB(0.5 * f, f, f);
-      const s = 0.012 * (0.3 + 0.7 * f);
-      this.tracer.scale.x = this.tracer.scale.y = s;
-      if (this.tracerT <= 0) this.tracer.visible = false;
     }
     this.recoil = Math.max(0, this.recoil - dt * 14);
     this.model.position.z = this.recoil * 0.035;

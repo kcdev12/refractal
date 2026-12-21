@@ -4,6 +4,8 @@ import { Player } from './player/player.js';
 import { createWorld } from './world/world.js';
 import { Particles } from './fx/particles.js';
 import { Gun } from './game/gun.js';
+import { Bullets } from './fx/bullets.js';
+import { T } from './game/tuning.js';
 import { initAudio, musicPlaying } from './core/audio.js';
 import { Game } from './game/game.js';
 import { Hud } from './ui/hud.js';
@@ -28,14 +30,15 @@ const world = createWorld(scene);
 
 const particles = new Particles(scene);
 const hands = [player.hands.right, player.hands.left];
-const guns = hands.map((h) => new Gun(h.anchor, scene, particles));
+const bullets = new Bullets(scene);
+const guns = hands.map((h) => new Gun(h.anchor, bullets, particles));
 const game = new Game(scene, particles, player, world.skyUniforms);
 const hud = new Hud(player.hands.right.anchor);
 const callout = new Callout(scene, camera);
 const settings = new SettingsMenu(scene, player);
 game.combo.onTier = (threshold) => callout.show(threshold);
 // Debug handle for the console and screenshot scripts.
-window.refractal = { player, world, scene, renderer, particles, guns, game, callout, musicPlaying, settings };
+window.refractal = { T, bullets, player, world, scene, renderer, particles, guns, game, callout, musicPlaying, settings };
 
 // Audio needs a user gesture; any click (start overlay or Enter VR) unlocks it.
 window.addEventListener('pointerdown', initAudio);
@@ -75,10 +78,11 @@ renderer.setAnimationLoop((time) => {
       player.getAim(aimO, aimD, hand);
       const hitDist = game.shoot(aimO, aimD, hand); // a hit does its own, stronger haptic
       if (hitDist === null) player.haptic(0.5, 30, hand);
-      gun.fire(aimO, aimD, hitDist);
+      gun.fire(aimO, aimD, hitDist, game.combo.value);
     }
     gun.update(dt);
   }
+  bullets.update(dt);
   game.checkPunches();
   game.update(dt, t);
   hud.update(dt, game);
