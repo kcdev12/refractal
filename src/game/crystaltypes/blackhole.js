@@ -15,7 +15,8 @@ function geometry() {
   flag(disk, 1);
   disk.deleteAttribute('uv');
   sphere.deleteAttribute('uv');
-  const g = mergeGeometries([sphere.toNonIndexed(), disk.toNonIndexed()]);
+  const flat = (x) => (x.index ? x.toNonIndexed() : x);
+  const g = mergeGeometries([flat(sphere), flat(disk)]);
   g.computeBoundingSphere();
   return g;
 }

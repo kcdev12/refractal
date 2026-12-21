@@ -16,6 +16,8 @@ export const SETTINGS = [
   { key: 'explosionScale', label: 'Explosion power x', type: 'slider', min: 0.3, max: 3, step: 0.1 },
   { key: 'chainKeep', label: 'Chain power kept per hop', type: 'slider', min: 0.3, max: 1, step: 0.05 },
   { key: 'bolt.length', label: 'Lightning bolt length (m)', type: 'slider', min: 2, max: 15, step: 0.5 },
+  { key: 'coral.size', label: 'Mandelbrot coral size (m)', type: 'slider', min: 0.5, max: 6, step: 0.1 },
+  { key: 'coral.depth', label: 'Mandelbrot coral branch levels', type: 'slider', min: 1, max: 4, step: 1 },
   { key: 'splash.count', label: 'Paint splash blobs', type: 'slider', min: 4, max: 48, step: 1 },
   { section: 'Black hole' },
   { key: 'blackhole.weight', label: 'Spawn weight (others = 1)', type: 'slider', min: 0, max: 1, step: 0.05 },

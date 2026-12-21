@@ -5,7 +5,7 @@ import { Shards } from './shards.js';
 import { Combo } from './combo.js';
 import { Plume } from '../fx/plume.js';
 import { Bolts } from '../fx/bolts.js';
-import { Leaves } from '../fx/leaves.js';
+import { Coral } from '../fx/coral.js';
 import { Wells } from '../fx/wells.js';
 import { playShatter } from '../core/audio.js';
 
@@ -24,12 +24,12 @@ export class Game {
       geometry: new THREE.IcosahedronGeometry(1, 1), additive: false, gravity: 5, drag: 1.4, trail: 0.6, thin: 0.55, stretch: 0.22, max: 500,
     });
     this.bolts = new Bolts(scene);
-    this.leaves = new Leaves(scene);
+    this.coral = new Coral(scene, particles);
     this.wells = new Wells(scene, particles);
     // What crystal types get to touch when they explode.
     this.fx = {
       particles, player, crystals: this.crystals, shards: this.shards, paint: this.paint,
-      bolts: this.bolts, leaves: this.leaves, wells: this.wells, schedule: (c, d, p) => this.schedule(c, d, p),
+      bolts: this.bolts, coral: this.coral, wells: this.wells, schedule: (c, d, p) => this.schedule(c, d, p),
     };
     this.combo = new Combo();
     
@@ -199,7 +199,7 @@ export class Game {
     this.shards.update(dt, this.crystals, this.onShardHit);
     this.paint.update(dt, this.crystals, this.onShardHit);
     this.bolts.update(dt);
-    this.leaves.update(dt, t);
+    this.coral.update(dt);
     this.wells.update(dt, this.crystals);
 
     // Enough combo detonates everything left, rippling out from the last break.

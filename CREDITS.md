@@ -11,16 +11,16 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 
 | File | Freesound sound | Author | Used in |
 |---|---|---|---|
-| fs267889.mp3 | [Breaking-Glass.wav](https://freesound.org/s/267889/) | wjl | gun (crack) |
+| fs267889.mp3 | [Breaking-Glass.wav](https://freesound.org/s/267889/) | wjl | gun (crack), mandelbrot break (crack) |
 | fs351429.mp3 | [Gun, Laser, Single Shot, Sci Fi](https://freesound.org/s/351429/) | Kinoton | gun (laser body) |
 | fs879786.mp3 | [Glass Ping Notification](https://freesound.org/s/879786/) | Qvantor | gun (shimmer ring) |
 | fs750682.mp3 | [Firework Crackle](https://freesound.org/s/750682/) | LukaCafuka | lightning break |
-| fs271370.mp3 | [singing bowl strike sound](https://freesound.org/s/271370/) | inoshirodesign | mandelbrot break |
-| fs877981.mp3 | [Whoosh Magic Sparkle](https://freesound.org/s/877981/) | Qvantor | mandelbrot break |
+| fs877981.mp3 | [Whoosh Magic Sparkle](https://freesound.org/s/877981/) | Qvantor | black hole well (reversed) |
 | fs719131.mp3 | [Splat 3](https://freesound.org/s/719131/) | sebastientate | paint break |
 | fs495118.mp3 | [Wet Splat 1](https://freesound.org/s/495118/) | nebulasnails | paint break |
 | fs211624.mp3 | [Magic Wand Glitter](https://freesound.org/s/211624/) | qubodup | sky-clear plume |
 | fs361704.mp3 | [Shimmer glass](https://freesound.org/s/361704/) | Dasgoat | sky-clear plume |
+| fs221536.mp3 | [Glass Shards 2](https://freesound.org/s/221536/) | unfa | mandelbrot break (shards rustling) |
 | fs876009.mp3 | [Starry_UI_Click_62](https://freesound.org/s/876009/) | SignatureSoundsOrg | combo-3 tier pulse |
 | fs879281.mp3 | [Sub Drop](https://freesound.org/s/879281/) | Qvantor | black hole well (plus fs877981 reversed) |
 

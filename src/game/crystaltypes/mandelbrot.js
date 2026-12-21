@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { rand, crystalMaterial, randDir, basis } from './common.js';
+import { rand, crystalMaterial, randDir } from './common.js';
 import { T } from '../tuning.js';
 
 // Rounder, spiral-faceted like a nautilus shell; deep purple and teal. Drifts
-// slowly while spinning. Explodes slowly: 3-4 Mandelbrot leaves unfurl outward
-// and pull nearby crystals inward.
+// slowly while spinning. Explodes slowly into a 3D branching coral burst that
+// pulls nearby crystals inward.
 function shellGeometry() {
   const N = 30, M = 6, turns = 2.2 * Math.PI * 2;
   const a = 0.08, b = 0.17;
@@ -59,9 +59,6 @@ void main() {
 const PURPLE = new THREE.Color(0.55, 0.15, 1.0);
 const TEAL = new THREE.Color(0.1, 1.0, 0.85);
 const _d = new THREE.Vector3();
-const _a = new THREE.Vector3();
-const _b = new THREE.Vector3();
-const _view = new THREE.Vector3();
 
 export const mandelbrot = {
   name: 'mandelbrot',
@@ -95,22 +92,11 @@ export const mandelbrot = {
     col.setRGB(c.phase, c.pending > 0 ? 1.8 : 1, 0);
   },
 
-  // Leaves unfurl in a rosette facing the player; crystals in range get pulled in, then break.
+  // A 3D branching coral burst grows out in every direction; crystals in reach get pulled in, then break.
   explode(fx, c, power) {
-    const n = power >= 2.4 ? 4 : 3;
-    fx.player.camera.getWorldPosition(_view);
-    _view.sub(c.pos);
-    // Bigger with power, but never wider than ~1 rad of view: keeps it readable and caps fill cost on Quest.
-    const size = Math.min(32, T.leaf.size * power, _view.length() * 1.1);
-    _view.normalize();
-    basis(_view, _a, _b);
-    const off = Math.random() * Math.PI * 2;
-    for (let i = 0; i < n; i++) {
-      const ang = off + (i / n) * Math.PI * 2;
-      _d.copy(_a).multiplyScalar(Math.cos(ang)).addScaledVector(_b, Math.sin(ang));
-      fx.leaves.add(c.pos, _d, _view, size, 1.0 + 0.1 * power);
-    }
-    const R = size * 1.1;
+    const size = Math.min(12, T.coral.size * Math.pow(power, 0.6));
+    const reach = fx.coral.add(c.pos, size, power);
+    const R = reach;
     for (const o of fx.crystals.list) {
       if (o === c || o.pending > 0) continue;
       const d = o.pos.distanceTo(c.pos);

@@ -53,7 +53,7 @@ export const T = {
 
   // Per-type explosion sizes at power 1. Each scales up with tierPower.
   bolt: { length: 7, width: 0.06, reach: 0.5 }, // lightning: metres
-  leaf: { size: 3 }, // mandelbrot: leaf length in metres
+  coral: { size: 2.2, limbs: 5, depth: 3, width: 0.07 }, // Mandelbrot: 3D branching burst (first-limb length m, limb count, levels)
   splash: { count: 24, speed: 6, size: 0.32 }, // paint
 
   // Black hole crystal: rare; shooting it opens a gravity well that bunches crystals up (destroys nothing).

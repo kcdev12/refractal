@@ -27,11 +27,11 @@ norm "$tmp/gun.wav" $out/gun.mp3
 ffmpeg -loglevel error -y -i $src/fs750682.mp3 -af "atrim=0.05:1.67,asetpts=PTS-STARTPTS,highpass=f=300,afade=t=out:st=1.2:d=0.4" "$tmp/l.wav"
 norm "$tmp/l.wav" $out/lightning.mp3
 
-# Mandelbrot: singing-bowl strike under a magic sparkle whoosh: slow, resonant, unfurling.
-ffmpeg -loglevel error -y -i $src/fs271370.mp3 -i $src/fs877981.mp3 -filter_complex "\
-[0]atrim=0.03:3.2,asetpts=PTS-STARTPTS,volume=3,afade=t=out:st=2.2:d=1.0[bowl];\
-[1]atrim=0.15:2.6,asetpts=PTS-STARTPTS,volume=0.6,afade=t=out:st=1.6:d=0.8[spark];\
-[bowl][spark]amix=inputs=2:normalize=0" "$tmp/m.wav"
+# Mandelbrot: a sharp glass crack, then a rustle of shards skittering and settling. No ringing.
+ffmpeg -loglevel error -y -i $src/fs267889.mp3 -i $src/fs221536.mp3 -filter_complex "\
+[0]atrim=0:0.14,afade=t=out:st=0.05:d=0.09,highpass=f=900,volume=1.3[crack];\
+[1]atrim=0.25:1.6,asetpts=PTS-STARTPTS,highpass=f=500,afade=t=in:d=0.04,afade=t=out:st=0.8:d=0.55,volume=18,adelay=70[rustle];\
+[crack][rustle]amix=inputs=2:normalize=0" "$tmp/m.wav"
 norm "$tmp/m.wav" $out/mandelbrot.mp3
 
 # Paint: two wet splats layered.
