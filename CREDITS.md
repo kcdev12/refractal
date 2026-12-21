@@ -23,6 +23,9 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs221536.mp3 | [Glass Shards 2](https://freesound.org/s/221536/) | unfa | mandelbrot break (shards rustling) |
 | fs876009.mp3 | [Starry_UI_Click_62](https://freesound.org/s/876009/) | SignatureSoundsOrg | combo-3 tier pulse |
 | fs879281.mp3 | [Sub Drop](https://freesound.org/s/879281/) | Qvantor | black hole well (plus fs877981 reversed) |
+| fs220173.mp3 | [Spacey 1up/Power up](https://freesound.org/s/220173/) | GameAudio | pickup collected |
+| fs735168.mp3 | [Item Pickup Chime](https://freesound.org/s/735168/) | Irolan | gun upgrade lands |
+| fs883865.mp3 | [UFO Tractor Beam Loop](https://freesound.org/s/883865/) | Qvantor | beam hum |
 
 ## Music
 `public/audio/music/ambient.ogg` is built by `scripts/make_music.sh` from

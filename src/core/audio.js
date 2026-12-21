@@ -61,6 +61,24 @@ export function playSample(name, { gain = 1, rate = 1, when = 0, dest = null } =
   return src;
 }
 
+// Play a sample for a fixed time, fading out at the end (loops if the sample is shorter).
+export function playFor(name, seconds, { gain = 1, fade = 0.15 } = {}) {
+  if (!ok() || !buffers.has(name)) return null;
+  const now = ctx.currentTime;
+  const src = ctx.createBufferSource();
+  src.buffer = buffers.get(name);
+  src.loop = true;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, now);
+  g.gain.linearRampToValueAtTime(gain, now + 0.03);
+  g.gain.setValueAtTime(gain, now + Math.max(0.03, seconds - fade));
+  g.gain.linearRampToValueAtTime(0, now + seconds);
+  src.connect(g).connect(master);
+  src.start(now);
+  src.stop(now + seconds + 0.05);
+  return src;
+}
+
 const base = import.meta.env.BASE_URL;
 registerSamples({
   gun: `${base}audio/sfx/gun.mp3`,
@@ -70,6 +88,9 @@ registerSamples({
   plume: `${base}audio/sfx/plume.mp3`,
   tier: `${base}audio/sfx/tier.mp3`,
   blackhole: `${base}audio/sfx/blackhole.mp3`,
+  pickup: `${base}audio/sfx/pickup.mp3`,
+  upgrade: `${base}audio/sfx/upgrade.mp3`,
+  beam: `${base}audio/sfx/beam.mp3`,
 });
 
 // Glassy laser crack with a shimmer ring. Tiny pitch variation so rapid fire doesn't sound looped.

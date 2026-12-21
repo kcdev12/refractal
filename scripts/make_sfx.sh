@@ -52,6 +52,18 @@ ffmpeg -loglevel error -y -i $src/fs879281.mp3 -i $src/fs877981.mp3 -filter_comp
 [sub][suck]amix=inputs=2:normalize=0" "$tmp/bh.wav"
 norm "$tmp/bh.wav" $out/blackhole.mp3
 
+# Pickup collected: spacey power-up blip.
+ffmpeg -loglevel error -y -i $src/fs220173.mp3 -af "afade=t=out:st=0.7:d=0.3" "$tmp/pu.wav"
+norm "$tmp/pu.wav" $out/pickup.mp3
+
+# Upgrade lands on the gun: item pickup chime.
+ffmpeg -loglevel error -y -i $src/fs735168.mp3 -af "atrim=0:1.5,afade=t=out:st=0.9:d=0.6" "$tmp/up.wav"
+norm "$tmp/up.wav" $out/upgrade.mp3
+
+# Beam hum: a 2 s slice of a tractor-beam loop (played looped / cut to the beam time in game).
+ffmpeg -loglevel error -y -i $src/fs883865.mp3 -af "atrim=1:3,asetpts=PTS-STARTPTS" "$tmp/beam.wav"
+norm "$tmp/beam.wav" $out/beam.mp3
+
 # Tier pulse (combo 3): a soft starry UI click, quiet and short.
 ffmpeg -loglevel error -y -i $src/fs876009.mp3 -af "afade=t=out:st=0.5:d=0.5" "$tmp/tier.wav"
 norm "$tmp/tier.wav" $out/tier.mp3

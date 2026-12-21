@@ -1,10 +1,16 @@
 import * as THREE from 'three';
+import { T } from './tuning.js';
 import { playShot } from '../core/audio.js';
 import { bulletColor } from '../fx/bullets.js';
+import { basis } from './crystaltypes/common.js';
 
 const COOLDOWN = 0.05; // debounce: semi-auto, one shot per trigger pull
 const FLASH_TIME = 0.045;
 const MAX_RANGE = 120;
+
+// Upgrade levels, in pickup order.
+export const LEVELS = ['single', 'double', 'triple', 'scatter', 'beam'];
+export const MAX_LEVEL = LEVELS.length - 1;
 
 function flashTexture() {
   const c = document.createElement('canvas');
@@ -29,27 +35,77 @@ function flashTexture() {
   return new THREE.CanvasTexture(c);
 }
 
+// The basic pistol shape (also used, glowing gold and bigger, for the pickup).
+export function gunShape(body, glow) {
+  const g = new THREE.Group();
+  const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.045, 0.22), body);
+  barrel.position.set(0, 0.0, -0.08);
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.2), glow);
+  strip.position.set(0, 0.028, -0.08);
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.09, 0.04), body);
+  grip.position.set(0, -0.05, 0.0);
+  grip.rotation.x = 0.35;
+  const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.018), glow);
+  tip.position.set(0, 0, -0.2);
+  g.add(barrel, strip, grip, tip);
+  return g;
+}
+
+// Beam: a camera-facing ribbon along the aim (reads from any angle, including
+// looking down it), tapered at the muzzle, with scrolling bands; colour follows the combo.
+const beamVert = /* glsl */ `
+uniform float uLen;
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  vec3 p = position;
+  // thin at the muzzle, full width after ~1 m, then flaring wider with distance so it reads as big
+  p.x *= (smoothstep(0.0, 1.0 / uLen, uv.y) * 0.6 + 0.4) * (1.0 + uv.y * uLen / 12.0);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}`;
+const beamFrag = /* glsl */ `
+uniform float uTime; uniform float uAlpha; uniform vec3 uColor; uniform float uLen;
+varying vec2 vUv;
+void main() {
+  float x = abs(vUv.x * 2.0 - 1.0);
+  float core = pow(1.0 - x, 4.0), glow = pow(1.0 - x, 1.5);
+  float bands = 0.7 + 0.3 * sin(vUv.y * uLen * 1.2 - uTime * 45.0);
+  vec3 c = (uColor * glow * 0.8 + vec3(1.0) * core * 0.9) * bands;
+  float tail = smoothstep(1.0, 0.6, vUv.y);
+  gl_FragColor = vec4(c * uAlpha * tail, 1.0);
+}`;
+
 const _white = new THREE.Color(1, 1, 1);
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
+const _c = new THREE.Vector3();
 
 export class Gun {
-  constructor(anchor, bullets, particles) {
+  constructor(anchor, bullets, particles, scene, camera) {
+    this.camera = camera;
     this.particles = particles;
     this.bullets = bullets;
     this.model = new THREE.Group();
     anchor.add(this.model);
 
-    const body = new THREE.MeshBasicMaterial({ color: 0x2a2040 });
-    const glow = new THREE.MeshBasicMaterial({ color: 0x66ffff });
-    const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.045, 0.22), body);
-    barrel.position.set(0, 0.0, -0.08);
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.2), glow);
-    strip.position.set(0, 0.028, -0.08);
-    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.09, 0.04), body);
-    grip.position.set(0, -0.05, 0.0);
-    grip.rotation.x = 0.35;
-    const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.018), glow);
-    tip.position.set(0, 0, -0.2);
-    this.model.add(barrel, strip, grip, tip);
+    this.body = new THREE.MeshBasicMaterial({ color: 0x2a2040 });
+    this.glow = new THREE.MeshBasicMaterial({ color: 0x66ffff });
+    this.model.add(gunShape(this.body, this.glow));
+    // Upgrade parts, shown per level.
+    const b = this.body, gl = this.glow;
+    const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); return o; };
+    const part = (...meshes) => { const g = new THREE.Group(); g.add(...meshes); g.visible = false; this.model.add(g); return g; };
+    this.parts = [
+      null,
+      part(box(0.02, 0.025, 0.2, b, 0.03, 0, -0.08), box(0.008, 0.008, 0.18, gl, 0.03, 0.016, -0.08)),
+      part(box(0.02, 0.025, 0.2, b, 0.03, 0, -0.08), box(0.02, 0.025, 0.2, b, -0.03, 0, -0.08),
+        box(0.008, 0.008, 0.18, gl, 0.03, 0.016, -0.08), box(0.008, 0.008, 0.18, gl, -0.03, 0.016, -0.08)),
+      part(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.02, 0.07, 8, 1, true).rotateX(Math.PI / 2).translate(0, 0, -0.225), gl),
+        box(0.08, 0.012, 0.012, gl, 0, 0.03, -0.12)),
+      part(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.24, 10).rotateX(Math.PI / 2).translate(0, 0, -0.08), gl),
+        new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.008, 6, 16).translate(0, 0, -0.2), gl)),
+    ];
+    this.level = 0;
 
     this.muzzle = new THREE.Object3D();
     this.muzzle.position.set(0, 0, -0.21);
@@ -62,6 +118,22 @@ export class Gun {
     this.flash.visible = false;
     this.muzzle.add(this.flash);
 
+    // Beam ribbon: unit quad, x = width (-0.5..0.5), y = 0..1 along the beam.
+    this.beamMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1, 1, 12).translate(0, 0.5, 0),
+      new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uAlpha: { value: 0 }, uColor: { value: new THREE.Color() }, uLen: { value: 1 } },
+        vertexShader: beamVert, fragmentShader: beamFrag,
+        blending: THREE.AdditiveBlending, depthWrite: false, transparent: true,
+      }),
+    );
+    this.beamMesh.visible = false;
+    this.beamMesh.frustumCulled = false;
+    this.beamMesh.matrixAutoUpdate = false;
+    scene.add(this.beamMesh);
+    this.beamT = 0; // > 0 while the beam is firing
+    this.beamHits = 0;
+
     this.since = 1;
     this.flashT = 0;
     this.recoil = 0;
@@ -69,30 +141,54 @@ export class Gun {
     this._end = new THREE.Vector3();
   }
 
-  // Returns true if a shot fires this frame. Only a fresh trigger pull fires.
+  setLevel(n) {
+    this.level = Math.max(0, Math.min(MAX_LEVEL, n));
+    this.parts.forEach((p, i) => { if (p) p.visible = i === this.level; });
+    this.glow.color.set([0x66ffff, 0x66ff99, 0xffee55, 0xff8844, 0xff55ff][this.level]);
+  }
+
+  // Returns true if a shot fires this frame. Only a fresh trigger pull fires (not while a beam is on).
   wantsFire(dt, pressed) {
     this.since += dt;
-    if (pressed && this.since >= COOLDOWN) {
+    if (pressed && this.since >= COOLDOWN && this.beamT <= 0) {
       this.since = 0;
       return true;
     }
     return false;
   }
 
-  // origin/dir: aim ray. hitDist: distance to what was hit, or null for a miss.
-  // combo: current combo value (bullet colour + trail length).
-  fire(origin, dir, hitDist, combo = 0) {
+  // Pellet directions for the current level (fills and returns out[]).
+  pattern(dir, out) {
+    out.length = 0;
+    basis(dir, _a, _b);
+    const add = (x, y) => out.push(dir.clone().addScaledVector(_a, x).addScaledVector(_b, y).normalize());
+    const d = THREE.MathUtils.degToRad(T.guns.spreadDeg);
+    switch (LEVELS[this.level]) {
+      case 'double': add(-d * 0.5, 0); add(d * 0.5, 0); break;
+      case 'triple': add(-d, 0); add(0, 0); add(d, 0); break;
+      case 'scatter': {
+        add(0, 0);
+        const cone = THREE.MathUtils.degToRad(T.guns.scatterDeg);
+        for (let i = 1; i < T.guns.scatterPellets; i++) {
+          const r = cone * Math.sqrt(Math.random()), a = Math.random() * Math.PI * 2;
+          add(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        break;
+      }
+      default: add(0, 0);
+    }
+    return out;
+  }
+
+  // Muzzle flash, recoil, sound, sparks. One per trigger pull.
+  fireFx(dir, combo) {
     playShot();
     this.flashT = FLASH_TIME;
     this.flash.visible = true;
     this.flash.material.rotation = Math.random() * Math.PI;
-    this.flash.scale.setScalar(0.1 + Math.random() * 0.06);
+    this.flash.scale.setScalar((0.1 + Math.random() * 0.06) * (this.level >= 3 ? 1.6 : 1));
     this.recoil = 1;
-
     this.muzzle.getWorldPosition(this._muzzleWorld);
-    this._end.copy(origin).addScaledVector(dir, hitDist ?? MAX_RANGE);
-    this.bullets.add(this._muzzleWorld, this._end, combo);
-
     const m = this._muzzleWorld;
     const c = bulletColor(combo);
     this.flash.material.color.copy(c).lerp(_white, 0.5);
@@ -101,6 +197,52 @@ export class Gun {
         dir.x * 3 + (Math.random() - 0.5) * 1.5, dir.y * 3 + (Math.random() - 0.5) * 1.5, dir.z * 3 + (Math.random() - 0.5) * 1.5,
         c, 0.03, 0.12, 6);
     }
+  }
+
+  // One visible bullet. origin/dir: aim ray. hitDist: distance to what it hit, or null.
+  bullet(origin, dir, hitDist, combo) {
+    this.muzzle.getWorldPosition(this._muzzleWorld);
+    this._end.copy(origin).addScaledVector(dir, hitDist ?? MAX_RANGE);
+    this.bullets.add(this._muzzleWorld, this._end, combo);
+  }
+
+  startBeam() {
+    this.beamT = T.guns.beamTime;
+    this.beamHits = 0;
+    this.recoil = 1;
+  }
+
+  // Place and animate the beam from the muzzle along dir. Returns false once it ends.
+  updateBeam(dt, t, dir, combo) {
+    this.beamT -= dt;
+    const m = this.beamMesh;
+    if (this.beamT <= 0) { m.visible = false; return false; }
+    this.muzzle.getWorldPosition(this._muzzleWorld);
+    const life = 1 - this.beamT / T.guns.beamTime;
+    const env = Math.min(1, life * 12) * Math.min(1, this.beamT * 8); // snap on, quick fade at the end
+    const r = T.guns.beamRadius * (0.85 + 0.15 * Math.sin(t * 60));
+    // Basis: y along the beam, x sideways (facing the camera), z toward the camera.
+    this.camera.getWorldPosition(_a).sub(this._muzzleWorld);
+    _b.crossVectors(dir, _a).normalize();
+    _a.crossVectors(_b, dir);
+    m.matrix.makeBasis(_b.multiplyScalar(r * 2 * env), _c.copy(dir).multiplyScalar(MAX_RANGE), _a);
+    m.matrix.setPosition(this._muzzleWorld);
+    m.matrixWorldNeedsUpdate = true;
+    const u = m.material.uniforms;
+    u.uTime.value = t;
+    u.uAlpha.value = env;
+    u.uLen.value = MAX_RANGE;
+    bulletColor(combo, u.uColor.value);
+    m.visible = true;
+    this.recoil = Math.max(this.recoil, 0.5 + Math.random() * 0.3); // shudder while firing
+    // Sparkles streaming down the beam.
+    const c = u.uColor.value, o = this._muzzleWorld;
+    for (let i = 0; i < 6; i++) {
+      const d = 1 + Math.random() * 35, j = r * (1 + d / 20);
+      this.particles.emit(o.x + dir.x * d + (Math.random() - 0.5) * j, o.y + dir.y * d + (Math.random() - 0.5) * j, o.z + dir.z * d + (Math.random() - 0.5) * j,
+        dir.x * 30, dir.y * 30, dir.z * 30, i % 2 ? c : _white, 0.08 + d * 0.01, 0.25, 0);
+    }
+    return true;
   }
 
   update(dt) {

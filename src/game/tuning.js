@@ -62,6 +62,10 @@ export const T = {
   // Black hole crystal: rare; shooting it opens a gravity well that bunches crystals up (destroys nothing).
   // Radius / pull grow with explosion power (combo tier).
   blackhole: { weight: 0.15, life: 4, radius: 9, radiusPerPower: 3, pull: 14, pullPerPower: 3 },
+  // Gun upgrades (pickups): single -> double -> triple -> scatter -> beam, per gun.
+  guns: { spreadDeg: 2.5, scatterDeg: 7, scatterPellets: 9, beamTime: 1.0, beamRadius: 0.5, beamHitRadius: 0.7 },
+  // Floating pickups: first gun pickup after gunFirst s, then about every gunEvery s; they hover for stay s.
+  pickups: { gunFirst: 25, gunEvery: 45, stay: 14, flyTime: 0.55 },
   // Bullets: colour walks the rainbow and the trail stretches as the combo climbs.
   bullet: { speed: 220, trailBase: 0.6, trailPerCombo: 0.3, trailMax: 14, width: 0.009, widthPerCombo: 0.0003, hueSpan: 40 },
   shardHitRadius: 0.25,

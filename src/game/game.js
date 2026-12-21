@@ -3,16 +3,26 @@ import { T } from './tuning.js';
 import { Crystals } from './crystals.js';
 import { Shards } from './shards.js';
 import { Combo } from './combo.js';
+import { MAX_LEVEL } from './gun.js';
 import { Plume } from '../fx/plume.js';
 import { Bolts } from '../fx/bolts.js';
 import { Coral } from '../fx/coral.js';
 import { Wells } from '../fx/wells.js';
+import { Pickups } from './pickups.js';
 import { playShatter } from '../core/audio.js';
 
 const _v = new THREE.Vector3();
 const _d = new THREE.Vector3();
 const _c = new THREE.Color();
 const WHITE = new THREE.Color(1, 1, 1);
+
+// Does the ray (o, unit d), forward only, pass within r of point p?
+function rayTouches(o, d, p, r) {
+  _v.subVectors(p, o);
+  const t = _v.dot(d);
+  if (t < -r) return false;
+  return _v.lengthSq() - Math.max(0, t) ** 2 < r * r;
+}
 
 export class Game {
   constructor(scene, particles, player, skyUniforms) {
@@ -32,7 +42,10 @@ export class Game {
       bolts: this.bolts, coral: this.coral, wells: this.wells, schedule: (c, d, p) => this.schedule(c, d, p),
     };
     this.combo = new Combo();
-    
+    this.pickups = new Pickups(scene, particles, player);
+    this.guns = []; // set by main: upgrade levels decide whether gun pickups still spawn
+    this.pickupTimer = { gun: T.pickups.gunFirst };
+
     this.plume = new Plume(scene, particles, skyUniforms);
     this.wave = 0;
     this.waveTotal = 0; // crystals this wave will send in total
@@ -71,20 +84,67 @@ export class Game {
     }
   }
 
-  // Returns the hit distance (for the tracer) or null on a miss.
+  // One trigger pull with a single ray (sims / tests). Returns the hit distance or null on a miss.
   shoot(origin, dir, hand) {
     this.stats.shots++;
-    const hit = this.crystals.raycast(origin, dir);
-    if (!hit) {
-      this.combo.miss();
-      return null;
+    const t = this.shootRay(origin, dir, hand);
+    if (t === null) this.combo.miss();
+    return t;
+  }
+
+  // One ray (a bullet or pellet): hits the nearest crystal or pickup. A hit is a
+  // direct hit (combo +1). Returns the hit distance or null. Misses are judged per
+  // trigger pull by the caller (a pull is a miss only if none of its pellets hit).
+  shootRay(origin, dir, hand) {
+    const hc = this.crystals.raycast(origin, dir);
+    const hp = this.pickups.raycast(origin, dir);
+    if (hp && (!hc || hp.t < hc.t)) {
+      this._directHit(hand, 60);
+      this.pickups.collect(hp.p, hand);
+      return hp.t;
     }
+    if (!hc) return null;
+    this._directHit(hand, 60);
+    this.shatter(hc.c, this.combo.power, dir, false);
+    return hc.t;
+  }
+
+  // Beam: everything within radius of the ray this frame is a direct hit. Returns the hit count.
+  beamSweep(origin, dir, radius, hand) {
+    let n = 0;
+    const list = this.crystals.list;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const c = list[i];
+      if (!rayTouches(origin, dir, c.pos, c.radius + radius)) continue;
+      this._directHit(hand, 30);
+      this.shatter(c, this.combo.power, dir, false);
+      n++;
+    }
+    for (const p of [...this.pickups.list]) {
+      if (p.state === 'fly' || !rayTouches(origin, dir, p.pos, p.def.radius + radius)) continue;
+      this._directHit(hand, 30);
+      this.pickups.collect(p, hand);
+      n++;
+    }
+    return n;
+  }
+
+  _directHit(hand, ms) {
     this.stats.hits++;
     this.combo.hit();
     this.sinceHit = 0;
-    this.player.haptic(1.0, 60, hand);
-    this.shatter(hit.c, this.combo.power, dir, false);
-    return hit.t;
+    this.player.haptic(1.0, ms, hand);
+  }
+
+  _updatePickups(dt, t) {
+    if (this.guns.some((g) => g.level < MAX_LEVEL)) {
+      this.pickupTimer.gun -= dt;
+      if (this.pickupTimer.gun <= 0 && !this.pickups.list.some((p) => p.kind === 'gun')) {
+        this.pickups.spawn('gun');
+        this.pickupTimer.gun = T.pickups.gunEvery * (0.75 + Math.random() * 0.5);
+      }
+    }
+    this.pickups.update(dt, t);
   }
 
   // Punching: a controller touching a crystal at speed is a direct hit.
@@ -114,10 +174,7 @@ export class Game {
   }
 
   _punch(c, hand, dir) {
-    this.stats.hits++;
-    this.combo.hit();
-    this.sinceHit = 0;
-    this.player.haptic(1.0, 90, hand);
+    this._directHit(hand, 90);
     this.shatter(c, this.combo.power, dir, false);
   }
 
@@ -201,6 +258,7 @@ export class Game {
     this.bolts.update(dt);
     this.coral.update(dt);
     this.wells.update(dt, this.crystals);
+    this._updatePickups(dt, t);
 
     // Enough combo detonates everything left, rippling out from the last break.
     // Every supernovaCombo (20, 40, 60...) detonates the whole sky -> plume.
