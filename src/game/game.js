@@ -3,15 +3,27 @@ import { T } from './tuning.js';
 import { Crystals } from './crystals.js';
 import { Shards } from './shards.js';
 import { Combo } from './combo.js';
+import { MAX_LEVEL } from './gun.js';
 import { Plume } from '../fx/plume.js';
 import { Bolts } from '../fx/bolts.js';
-import { Leaves } from '../fx/leaves.js';
-import { playShatter } from '../core/audio.js';
+import { Coral } from '../fx/coral.js';
+import { Wells } from '../fx/wells.js';
+import { Pickups } from './pickups.js';
+import { Enemies } from './enemies.js';
+import { playShatter, playSample } from '../core/audio.js';
 
 const _v = new THREE.Vector3();
 const _d = new THREE.Vector3();
 const _c = new THREE.Color();
 const WHITE = new THREE.Color(1, 1, 1);
+
+// Does the ray (o, unit d), forward only, pass within r of point p?
+function rayTouches(o, d, p, r) {
+  _v.subVectors(p, o);
+  const t = _v.dot(d);
+  if (t < -r) return false;
+  return _v.lengthSq() - Math.max(0, t) ** 2 < r * r;
+}
 
 export class Game {
   constructor(scene, particles, player, skyUniforms) {
@@ -23,14 +35,25 @@ export class Game {
       geometry: new THREE.IcosahedronGeometry(1, 1), additive: false, gravity: 5, drag: 1.4, trail: 0.6, thin: 0.55, stretch: 0.22, max: 500,
     });
     this.bolts = new Bolts(scene);
-    this.leaves = new Leaves(scene);
+    this.coral = new Coral(scene, particles);
+    this.wells = new Wells(scene, particles);
     // What crystal types get to touch when they explode.
     this.fx = {
       particles, player, crystals: this.crystals, shards: this.shards, paint: this.paint,
-      bolts: this.bolts, leaves: this.leaves, schedule: (c, d, p) => this.schedule(c, d, p),
+      bolts: this.bolts, coral: this.coral, wells: this.wells, schedule: (c, d, p) => this.schedule(c, d, p),
     };
     this.combo = new Combo();
-    
+    this.pickups = new Pickups(scene, particles, player);
+    this.enemies = new Enemies(scene, particles, this.shards, player);
+    this.guns = []; // set by main: upgrade levels decide whether gun pickups still spawn
+    this.pickupTimer = { gun: T.pickups.gunFirst, heart: T.pickups.heartEvery };
+    this.health = T.health.max;
+    this.score = 0;
+    this.over = false;
+    this.onDamage = null; // () => void
+    this.onGameOver = null; // () => void
+    this.enemies.onReach = () => this.damage(T.health.damage);
+
     this.plume = new Plume(scene, particles, skyUniforms);
     this.wave = 0;
     this.waveTotal = 0; // crystals this wave will send in total
@@ -69,20 +92,133 @@ export class Game {
     }
   }
 
-  // Returns the hit distance (for the tracer) or null on a miss.
+  // One trigger pull with a single ray (sims / tests). Returns the hit distance or null on a miss.
   shoot(origin, dir, hand) {
     this.stats.shots++;
-    const hit = this.crystals.raycast(origin, dir);
-    if (!hit) {
-      this.combo.miss();
-      return null;
+    const t = this.shootRay(origin, dir, hand);
+    if (t === null) this.combo.miss();
+    return t;
+  }
+
+  // One ray (a bullet or pellet): hits the nearest crystal or pickup. A hit is a
+  // direct hit (combo +1). Returns the hit distance or null. Misses are judged per
+  // trigger pull by the caller (a pull is a miss only if none of its pellets hit).
+  shootRay(origin, dir, hand) {
+    const hc = this.crystals.raycast(origin, dir);
+    const hp = this.pickups.raycast(origin, dir);
+    const he = this.enemies.raycast(origin, dir);
+    const tc = hc ? hc.t : Infinity, tp = hp ? hp.t : Infinity, te = he ? he.t : Infinity;
+    if (te < tc && te <= tp) {
+      this._directHit(hand, 80);
+      this.enemies.kill(he.e, dir);
+      this.addKill();
+      return te;
     }
+    if (tp < tc) {
+      this._directHit(hand, 60);
+      this.pickups.collect(hp.p, hand);
+      this.addKill();
+      return tp;
+    }
+    if (!hc) return null;
+    this._directHit(hand, 60);
+    this.shatter(hc.c, this.combo.power, dir, false);
+    return hc.t;
+  }
+
+  // Beam: everything within radius of the ray this frame is a direct hit. Returns the hit count.
+  beamSweep(origin, dir, radius, hand) {
+    let n = 0;
+    const list = this.crystals.list;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const c = list[i];
+      if (!rayTouches(origin, dir, c.pos, c.radius + radius)) continue;
+      this._directHit(hand, 30);
+      this.shatter(c, this.combo.power, dir, false);
+      n++;
+    }
+    for (const e of [...this.enemies.list]) {
+      if (!rayTouches(origin, dir, e.pos, this.enemies.radius + radius)) continue;
+      this._directHit(hand, 30);
+      this.enemies.kill(e, dir);
+      this.addKill();
+      n++;
+    }
+    for (const p of [...this.pickups.list]) {
+      if (p.state === 'fly' || !rayTouches(origin, dir, p.pos, p.def.radius + radius)) continue;
+      this._directHit(hand, 30);
+      this.pickups.collect(p, hand);
+      this.addKill();
+      n++;
+    }
+    return n;
+  }
+
+  // Every kill (crystal, chain, black hole, critter, pickup) scores the current combo value, at least 1.
+  addKill() { this.score += Math.max(1, this.combo.value); }
+
+  _directHit(hand, ms) {
     this.stats.hits++;
     this.combo.hit();
     this.sinceHit = 0;
-    this.player.haptic(1.0, 60, hand);
-    this.shatter(hit.c, this.combo.power, dir, false);
-    return hit.t;
+    this.player.haptic(1.0, ms, hand);
+  }
+
+  // An enemy got to you: lose health and the combo.
+  damage(n) {
+    if (this.over) return;
+    this.health = Math.max(0, this.health - n);
+    this.combo.miss();
+    for (const hand of Object.values(this.player.hands)) this.player.haptic(1.0, 300, hand);
+    playSample('hurt', { gain: 1 });
+    this.onDamage?.();
+    if (this.health <= 0) {
+      this.over = true;
+      this.onGameOver?.();
+    }
+  }
+
+  heal(n) { this.health = Math.min(T.health.max, this.health + n); }
+
+  // Start over: empty sky, full health, wave 1, guns back to single shot.
+  reset() {
+    this.crystals.list.length = 0;
+    this.pickups.clear();
+    this.enemies.clear();
+    for (const w of this.wells.list) w.mesh.visible = false;
+    this.wells.list.length = 0;
+    this.coral.segs.length = 0;
+    this.combo.miss();
+    this.combo.best = 0;
+    this.health = T.health.max;
+    this.score = 0;
+    this.over = false;
+    this.detonating = this.waitingWave = this.brokeSincePlume = false;
+    this.nextSupernova = T.supernovaCombo;
+    this.pickupTimer = { gun: T.pickups.gunFirst, heart: T.pickups.heartEvery };
+    this.stats = { shots: 0, hits: 0, chains: 0 };
+    for (const g of this.guns) g.setLevel(0);
+    this.wave = 0;
+    this.nextWave();
+  }
+
+  _updatePickups(dt, t) {
+    if (this.over) { this.pickups.update(dt, t); return; }
+    if (this.health < T.health.max) {
+      this.pickupTimer.heart -= dt;
+      if (this.pickupTimer.heart <= 0 && !this.pickups.list.some((p) => p.kind === 'heart')) {
+        this.pickups.spawn('heart');
+        this.pickupTimer.heart = T.pickups.heartEvery * (0.75 + Math.random() * 0.5);
+      }
+    }
+    if (this.guns.some((g) => g.level < MAX_LEVEL)) {
+      this.pickupTimer.gun -= dt;
+      if (this.pickupTimer.gun <= 0 && !this.pickups.list.some((p) => p.kind === 'gun')) {
+        this.pickups.spawn('gun');
+        this.pickupTimer.gun = T.pickups.gunEvery * (0.75 + Math.random() * 0.5);
+      }
+    }
+    this.pickups.update(dt, t);
   }
 
   // Punching: a controller touching a crystal at speed is a direct hit.
@@ -92,6 +228,15 @@ export class Game {
     for (const hand of Object.values(this.player.hands)) {
       if (!this.player.inXR) break;
       if (hand.vel.lengthSq() < T.punchSpeed * T.punchSpeed) continue;
+      for (const e of this.enemies.list) {
+        const r = this.enemies.radius + T.punchRadius;
+        if (e.pos.distanceToSquared(hand.pos) < r * r) {
+          this._directHit(hand, 90);
+          this.enemies.kill(e, _d.copy(hand.vel).normalize());
+          this.addKill();
+          break;
+        }
+      }
       for (let i = list.length - 1; i >= 0; i--) {
         const c = list[i];
         const r = c.radius + T.punchRadius;
@@ -112,10 +257,7 @@ export class Game {
   }
 
   _punch(c, hand, dir) {
-    this.stats.hits++;
-    this.combo.hit();
-    this.sinceHit = 0;
-    this.player.haptic(1.0, 90, hand);
+    this._directHit(hand, 90);
     this.shatter(c, this.combo.power, dir, false);
   }
 
@@ -126,13 +268,17 @@ export class Game {
     this.brokeSincePlume = true;
     this.lastBreak.copy(c.pos);
     this.breaksThisFrame++;
-    if (chained) this.stats.chains++;
+    if (chained) {
+      this.stats.chains++;
+      if (T.chainCountsCombo) this.combo.hit();
+    }
+    this.addKill();
     playShatter(c.type.name, this.combo.tier, chained);
     if (chained && this.breaksThisFrame === 1) this.player.haptic(Math.min(1, 0.2 + power * 0.08), 25);
 
     // Shared fracture: a few glass shards (decorative, they don't chain) + flash.
     const p = c.pos;
-    const n = Math.min(14, Math.round(5 + power * 1.5));
+    const n = c.type.noFracture ? 0 : Math.min(14, Math.round(5 + power * 1.5));
     for (let i = 0; i < n; i++) {
       _d.set(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1).normalize();
       _d.addScaledVector(impactDir, 0.5).normalize();
@@ -167,7 +313,7 @@ export class Game {
     this.combo.update(dt);
 
     // Spawning: keep the sky topped up while the wave still has crystals to send.
-    if (!this.plume.active && !this.detonating && this.spawnQueue > 0) {
+    if (!this.over && !this.plume.active && !this.detonating && this.spawnQueue > 0) {
       this.spawnTimer -= dt;
       const want = this.crystals.count < T.waveAlive;
       if (this.spawnTimer <= 0 && want) {
@@ -194,7 +340,10 @@ export class Game {
     this.shards.update(dt, this.crystals, this.onShardHit);
     this.paint.update(dt, this.crystals, this.onShardHit);
     this.bolts.update(dt);
-    this.leaves.update(dt, t);
+    this.coral.update(dt);
+    this.wells.update(dt, this.crystals);
+    this._updatePickups(dt, t);
+    if (!this.over) this.enemies.update(dt, t);
 
     // Enough combo detonates everything left, rippling out from the last break.
     // Every supernovaCombo (20, 40, 60...) detonates the whole sky -> plume.

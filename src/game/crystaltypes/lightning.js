@@ -84,8 +84,14 @@ export const lightning = {
     const L = Math.min(45, T.bolt.length * power);
     const width = Math.min(0.4, T.bolt.width * Math.pow(power, 0.7));
     const reach = T.bolt.reach + 0.15 * power;
+    const dirs = [];
     for (let i = 0; i < n; i++) {
-      randDir(_d);
+      // Spread the bolts around the whole sphere (no two closer than ~70 deg) so the burst is 3D.
+      for (let tries = 0; tries < 12; tries++) {
+        randDir(_d);
+        if (dirs.every((o) => o.dot(_d) < 0.35)) break;
+      }
+      dirs.push(_d.clone());
       // Snap to the nearest crystal within a 35 degree cone.
       let best = null, bestD = L;
       for (const o of fx.crystals.list) {

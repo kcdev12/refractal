@@ -79,12 +79,23 @@ export class Callout {
       scene.add(m);
       this.meshes.push(m);
     }
+    // Quiet tier pulse (combo 3): a faint ring that expands around the view.
+    this.ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.92, 1, 64),
+      new THREE.MeshBasicMaterial({ color: 0x9ffcff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }),
+    );
+    this.ring.visible = false;
+    this.ring.renderOrder = 21;
+    this.ring.frustumCulled = false;
+    scene.add(this.ring);
+    this.ringT = -1;
     this.t = -1;
     this.from = new THREE.Vector3();
     this.to = new THREE.Vector3();
   }
 
   show(threshold) {
+    if (threshold < 5 && !T.calloutAt3) return this.pulse();
     const tex = this.textures.get(threshold);
     if (!tex) return;
     playSample(`voice${threshold}`, { gain: 0.9 });
@@ -101,7 +112,27 @@ export class Callout {
     });
   }
 
+  pulse() {
+    playSample('tier', { gain: 0.35 });
+    this.ringT = 0;
+  }
+
+  _updateRing(dt) {
+    if (this.ringT < 0) return;
+    this.ringT += dt;
+    const f = this.ringT / 0.6;
+    if (f >= 1) { this.ring.visible = false; this.ringT = -1; return; }
+    this.camera.getWorldPosition(_head);
+    this.camera.getWorldDirection(_fwd);
+    this.ring.position.copy(_head).addScaledVector(_fwd, 3);
+    this.ring.lookAt(_head);
+    this.ring.scale.setScalar(0.4 + f * 1.6);
+    this.ring.material.opacity = 0.35 * (1 - f) * (1 - f);
+    this.ring.visible = true;
+  }
+
   update(dt) {
+    this._updateRing(dt);
     if (this.t < 0) return;
     this.t += dt;
     this.camera.getWorldPosition(_head);

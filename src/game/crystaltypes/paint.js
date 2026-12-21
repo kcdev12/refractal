@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { rand, crystalMaterial, randDir, basis } from './common.js';
+import { rand, crystalMaterial, randDir } from './common.js';
 import { T } from '../tuning.js';
 
 // Soft teardrop with shifting rainbow swirls. Wobbles and bobs, leaving a faint
@@ -29,8 +29,6 @@ void main() {
 }`;
 
 const _d = new THREE.Vector3();
-const _a = new THREE.Vector3();
-const _b = new THREE.Vector3();
 const _view = new THREE.Vector3();
 const _c = new THREE.Color();
 
@@ -79,18 +77,16 @@ export const paint = {
     col.setRGB(c.phase, c.pending > 0 ? 1.6 : 1, c.hue);
   },
 
-  // Wide, short-range splashes thrown sideways (perpendicular to the view), smeared along their flight.
+  // Short-range splashes thrown out in every direction in 3D (a little bias away
+  // from the player so they don't all fly into your face), smeared along their flight.
   explode(fx, c, power) {
     const n = Math.min(64, Math.round(T.splash.count * Math.pow(power, 0.8)));
     const speed = Math.min(18, T.splash.speed + 2.2 * (power - 1));
     const size = Math.min(0.9, T.splash.size * Math.sqrt(power));
     fx.player.camera.getWorldPosition(_view);
     _view.sub(c.pos).normalize();
-    basis(_view, _a, _b);
     for (let i = 0; i < n; i++) {
-      const ang = Math.random() * Math.PI * 2;
-      _d.copy(_a).multiplyScalar(Math.cos(ang)).addScaledVector(_b, Math.sin(ang));
-      _d.addScaledVector(_view, rand(-0.3, 0.15)).normalize();
+      randDir(_d).addScaledVector(_view, -0.35).normalize();
       const sp = speed * rand(0.55, 1.1);
       fx.paint.emit(c.pos.x, c.pos.y, c.pos.z, _d.x * sp, _d.y * sp, _d.z * sp, paletteColor(c, _c), power, rand(0.5, 0.85), size * rand(0.6, 1.3));
     }

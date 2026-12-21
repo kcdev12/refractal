@@ -3,11 +3,16 @@ import { VRButton } from 'three/addons/webxr/VRButton.js';
 import { Player } from './player/player.js';
 import { createWorld } from './world/world.js';
 import { Particles } from './fx/particles.js';
-import { Gun } from './game/gun.js';
-import { initAudio, musicPlaying } from './core/audio.js';
+import { Gun, LEVELS, MAX_LEVEL } from './game/gun.js';
+import { Bullets } from './fx/bullets.js';
+import { T } from './game/tuning.js';
+import { initAudio, musicPlaying, playSample, playFor } from './core/audio.js';
 import { Game } from './game/game.js';
 import { Hud } from './ui/hud.js';
 import { Callout } from './ui/callout.js';
+import { SettingsMenu } from './ui/settings.js';
+import { Status } from './ui/status.js';
+import { GameOver } from './ui/gameover.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -27,13 +32,39 @@ const world = createWorld(scene);
 
 const particles = new Particles(scene);
 const hands = [player.hands.right, player.hands.left];
-const guns = hands.map((h) => new Gun(h.anchor, scene, particles));
+const bullets = new Bullets(scene);
+const guns = hands.map((h) => new Gun(h.anchor, bullets, particles, scene, camera));
 const game = new Game(scene, particles, player, world.skyUniforms);
 const hud = new Hud(player.hands.right.anchor);
 const callout = new Callout(scene, camera);
+const settings = new SettingsMenu(scene, player);
 game.combo.onTier = (threshold) => callout.show(threshold);
+game.guns = guns;
+// A collected gun pickup lands on the gun that shot it and upgrades it (or the other gun if that one is maxed).
+const status = new Status(camera, renderer);
+const gameOver = new GameOver(scene, player, renderer, () => game.reset());
+game.onDamage = () => status.damage();
+game.onGameOver = () => {
+  playSample('gameover', { gain: 0.9 });
+  gameOver.show(game.score ?? 0, Math.floor(game.combo.best), game.wave);
+};
+game.pickups.onCollect = (p, hand) => {
+  if (p.kind === 'heart') {
+    game.heal(T.health.heal);
+    player.haptic(0.8, 150, hand);
+    playSample('upgrade', { gain: 0.6, rate: 1.25 });
+    return;
+  }
+  if (p.kind !== 'gun') return;
+  let i = hands.indexOf(hand);
+  if (guns[i].level >= MAX_LEVEL) i = 1 - i;
+  guns[i].setLevel(guns[i].level + 1);
+  guns[i].recoil = 1.5;
+  player.haptic(1.0, 200, hands[i]);
+  playSample('upgrade', { gain: 0.8 });
+};
 // Debug handle for the console and screenshot scripts.
-window.refractal = { player, world, scene, renderer, particles, guns, game, callout, musicPlaying };
+window.refractal = { T, bullets, gameOver, status, player, world, scene, renderer, particles, guns, game, callout, musicPlaying, settings };
 
 // Audio needs a user gesture; any click (start overlay or Enter VR) unlocks it.
 window.addEventListener('pointerdown', initAudio);
@@ -41,6 +72,37 @@ renderer.xr.addEventListener('sessionstart', initAudio);
 
 const aimO = new THREE.Vector3();
 const aimD = new THREE.Vector3();
+const pellets = [];
+
+// One trigger pull: every pellet is its own ray; the pull is a miss only if none hit.
+function pull(hand, gun, t) {
+  player.getAim(aimO, aimD, hand);
+  game.stats.shots++;
+  if (LEVELS[gun.level] === 'beam') {
+    gun.startBeam();
+    gun.beamSound = playFor('beam', T.guns.beamTime, { gain: 0.9 });
+    return;
+  }
+  let hit = false;
+  for (const d of gun.pattern(aimD, pellets)) {
+    const dist = game.shootRay(aimO, d, hand);
+    if (dist !== null) hit = true;
+    gun.bullet(aimO, d, dist, game.combo.value);
+  }
+  if (!hit) { game.combo.miss(); player.haptic(0.5, 30, hand); }
+  gun.fireFx(aimD, game.combo.value);
+}
+
+window.refractal.pull = pull;
+
+// Beam: sweeps for ~1 s; everything it passes through is a direct hit. No hit at all = a miss.
+function beam(dt, t, hand, gun) {
+  player.getAim(aimO, aimD, hand);
+  gun.beamHits += game.beamSweep(aimO, aimD, T.guns.beamHitRadius, hand);
+  if (!gun.updateBeam(dt, t, aimD, game.combo.value)) {
+    if (!gun.beamHits) game.combo.miss();
+  } else if (Math.random() < 0.5) player.haptic(0.6, 20, hand);
+}
 
 function pointScale() {
   // Converts particle size in metres to pixels at 1 m distance.
@@ -66,19 +128,19 @@ renderer.setAnimationLoop((time) => {
   world.update(t);
   world.follow(player.rig.position);
 
+  settings.update();
+  const over = gameOver.update(dt);
   for (let i = 0; i < 2; i++) {
     const hand = hands[i], gun = guns[i];
-    if (gun.wantsFire(dt, hand.triggerPressed)) {
-      player.getAim(aimO, aimD, hand);
-      const hitDist = game.shoot(aimO, aimD, hand); // a hit does its own, stronger haptic
-      if (hitDist === null) player.haptic(0.5, 30, hand);
-      gun.fire(aimO, aimD, hitDist);
-    }
+    if (!settings.open && !over && gun.wantsFire(dt, hand.triggerPressed)) pull(hand, gun, t);
+    if (gun.beamT > 0) beam(dt, t, hand, gun);
     gun.update(dt);
   }
+  bullets.update(dt);
   game.checkPunches();
   game.update(dt, t);
   hud.update(dt, game);
+  status.update(dt, game, t);
   callout.update(dt);
   particles.update(dt, pointScale());
   renderer.render(scene, camera);

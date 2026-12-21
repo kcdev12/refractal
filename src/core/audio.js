@@ -1,3 +1,5 @@
+import { T } from '../game/tuning.js';
+
 // All sounds are real samples (see CREDITS.md), decoded into AudioBuffers once
 // the AudioContext exists (first click / Enter VR).
 let ctx = null;
@@ -13,7 +15,7 @@ export function initAudio() {
   comp.threshold.value = -14;
   comp.ratio.value = 6;
   master = ctx.createGain();
-  master.gain.value = 0.7;
+  master.gain.value = T.sfxVolume;
   master.connect(comp).connect(ctx.destination);
   loadPending();
   startMusic();
@@ -59,6 +61,24 @@ export function playSample(name, { gain = 1, rate = 1, when = 0, dest = null } =
   return src;
 }
 
+// Play a sample for a fixed time, fading out at the end (loops if the sample is shorter).
+export function playFor(name, seconds, { gain = 1, fade = 0.15 } = {}) {
+  if (!ok() || !buffers.has(name)) return null;
+  const now = ctx.currentTime;
+  const src = ctx.createBufferSource();
+  src.buffer = buffers.get(name);
+  src.loop = true;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, now);
+  g.gain.linearRampToValueAtTime(gain, now + 0.03);
+  g.gain.setValueAtTime(gain, now + Math.max(0.03, seconds - fade));
+  g.gain.linearRampToValueAtTime(0, now + seconds);
+  src.connect(g).connect(master);
+  src.start(now);
+  src.stop(now + seconds + 0.05);
+  return src;
+}
+
 const base = import.meta.env.BASE_URL;
 registerSamples({
   gun: `${base}audio/sfx/gun.mp3`,
@@ -66,6 +86,14 @@ registerSamples({
   mandelbrot: `${base}audio/sfx/mandelbrot.mp3`,
   paint: `${base}audio/sfx/paint.mp3`,
   plume: `${base}audio/sfx/plume.mp3`,
+  tier: `${base}audio/sfx/tier.mp3`,
+  blackhole: `${base}audio/sfx/blackhole.mp3`,
+  pickup: `${base}audio/sfx/pickup.mp3`,
+  upgrade: `${base}audio/sfx/upgrade.mp3`,
+  beam: `${base}audio/sfx/beam.mp3`,
+  critter: `${base}audio/sfx/critter.mp3`,
+  hurt: `${base}audio/sfx/hurt.mp3`,
+  gameover: `${base}audio/sfx/gameover.mp3`,
 });
 
 // Glassy laser crack with a shimmer ring. Tiny pitch variation so rapid fire doesn't sound looped.
@@ -95,13 +123,13 @@ export function playPlume() {
 // effects compressor so explosions don't pump it. Starts on the first click or
 // Enter VR (browsers block audio before a user gesture), as soon as it's decoded.
 registerSamples({ music: `${base}audio/music/ambient.ogg` });
-const MUSIC_GAIN = 0.28;
 let music = null;
+let musicGain = null;
 function startMusic() {
   if (music || !ctx || !buffers.has('music')) return;
-  const g = ctx.createGain();
+  const g = (musicGain = ctx.createGain());
   g.gain.setValueAtTime(0, ctx.currentTime);
-  g.gain.linearRampToValueAtTime(MUSIC_GAIN, ctx.currentTime + 4); // gentle fade in
+  g.gain.linearRampToValueAtTime(T.musicVolume, ctx.currentTime + 4); // gentle fade in
   g.connect(ctx.destination);
   music = ctx.createBufferSource();
   music.buffer = buffers.get('music');
@@ -110,3 +138,10 @@ function startMusic() {
   music.start();
 }
 export const musicPlaying = () => !!music;
+
+// Called by the settings menu when a volume slider moves.
+export function applyVolumes() {
+  if (!ctx) return;
+  master.gain.setTargetAtTime(T.sfxVolume, ctx.currentTime, 0.05);
+  if (musicGain) musicGain.gain.setTargetAtTime(T.musicVolume, ctx.currentTime, 0.05);
+}

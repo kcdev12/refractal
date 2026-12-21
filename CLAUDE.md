@@ -9,24 +9,28 @@ A surreal, trippy WebXR shooter for the Meta Quest 2 browser. Mood: Tetris Effec
 - Dev uses Windows and tests in the headset at the Vercel https URL. Use the Meta Immersive Web Emulator for desktop VR testing.
 - Directory names: all lowercase, no camelCase.
 - Assets: real files only (no synthesized sounds). Use CC0 / royalty-free / CC BY sources, keep the source files in `assets/`, build the game files with a script in `scripts/`, and credit everything in `CREDITS.md`.
-- Gameplay knobs live in `src/game/tuning.js`.
+- Gameplay knobs live in `src/game/tuning.js`. Every tunable feature also gets a toggle or slider in the settings menu (`src/ui/settings.js`): Y/B in VR, Tab on desktop. Changes persist in localStorage.
 
 ## Level 1 (current scope)
 - **World:** a small walkable cove on a sci-fi alien beach. Several setting suns, plus planets and moons that drift very slowly across the sky. The big ringed planet is photorealistic: real texture maps, soft lighting from the suns, ring shadows on the planet and the planet's shadow on the rings. The far ocean and sky are a cheap backdrop that can look endless. Keep the walkable area small and the up-close detail light.
 - **Movement:** thumbstick smooth locomotion plus teleport, plus floating (below).
-- **Guns:** a gun in each hand; each trigger fires its own gun. Semi-auto only: one shot per trigger pull. Shooting has to feel crisp: a glassy, punchy sound (sharp crack, then a quick shimmering ring, like a laser zipping through crystal), a haptic buzz, a muzzle flash, and a pop when a crystal breaks.
+- **Guns:** a gun in each hand; each trigger fires its own gun. Semi-auto only: one shot per trigger pull. Shooting has to feel crisp: a glassy, punchy sound (sharp crack, then a quick shimmering ring, like a laser zipping through crystal), a haptic buzz, a muzzle flash, and a pop when a crystal breaks. Bullets evolve with the combo: their color walks through the rainbow and their trail gets longer.
+- **Gun power-ups:** occasionally a floating gun pickup drifts in; shoot it to collect it, and it flies onto the gun that shot it. Each gun upgrades in order: double shot → triple shot → scatter (3D shotgun spread) → beam. The beam is big and wide, lasts about 1 s per trigger pull, has its own hum, and every crystal it sweeps through is a combo hit. A trigger pull is a miss only if none of its pellets hit.
 - **Punching:** hitting a crystal that drifts close with either controller shatters it and counts as a direct hit. Some crystals come down to hover within reach.
 - **Crystals:** glowing crystalline entities that drift and move overhead. They should read as moving crystals, not animals. Possible ways they move: flagellum-like strands, or sputtering out small crystals that push them along.
 - **Shatter + chain reaction (the core hook):**
   - A hit crystal fractures and throws out shard projectiles.
-  - Direct hits from either gun, plus punches, build one shared combo. A crystal destroyed by a chain reaction does not add to the combo and does not reset it. A miss resets it.
+  - Direct hits from either gun, plus punches, build one shared combo. Chain-reaction kills count toward the combo by default; the "Chain kills count toward combo" setting turns that off, and then chain kills neither add to it nor reset it. A miss resets it.
   - Combo tiers at 3, 5, 10, 15 and 20, then every 10 up to 100. Each tier is a big, obvious jump in explosion size and power (multipliers in `tuning.js`). Chains lose power each hop.
-  - Tier callout, Tempest 2000 style: big "5 COMBO" text flies toward the player with a trail and dissolves quickly so it never blocks the view, plus a dreamy high-pitched voice ("five combo"), generated with offline TTS.
+  - Tier callouts: at 3, only a quiet ring pulse and a small chime (no voice, no text). At 5, 10, 15, 20, 30 … 100: Tempest 2000 style, big "5 COMBO" text flies toward the player with a trail and dissolves quickly so it never blocks the view, plus a dreamy high-pitched voice ("five combo"), generated with offline TTS.
   - A single hit rarely chains. Several quick hits start a cascade.
   - Every 20 combo detonates the whole sky; clearing the sky ends in a big psychedelic plume. This is the reward moment, so spend the visual budget here.
 - **Waves:** long and steady. A wave sends hundreds of crystals while keeping the sky topped up (capped for Quest), so a combo of 20+ is realistic.
 - **Performance:** cap the total shard count, fade old shards quickly, and use instanced meshes and particles.
 - **Audio:** real samples only. Each crystal type has its own break sound. A soothing, dreamy ambient synth loop plays quietly under the effects, starting on the first click or Enter VR.
+- **Enemies (voxel critters):** an original chunky voxel pixel-alien (one big eye, curled horns, back spikes, three tentacles) glowing menacing red. Infrequent. Mostly hangs in the air but lurches slowly toward the player. Shooting or punching it destroys it (voxel burst) and counts as a combo hit. Chain reactions don't hurt it.
+- **Health:** 100, shown with a heart icon in a head-locked HUD (upper right; DOM box on desktop). A critter reaching you takes 25 and resets the combo. Glowing hearts float in occasionally while you're hurt; shoot one for +25 (capped at 100). At 0: game over screen with the final score; pull a trigger (VR) or press Restart/Enter (desktop) to start over.
+- **Score:** upper right of the HUD. Every kill scores the current combo value (minimum 1): crystals, chain kills, black holes, critters and pickups (gun and heart).
 - **No music sync yet.** That comes later.
 
 ## Build priorities
@@ -35,20 +39,22 @@ A surreal, trippy WebXR shooter for the Meta Quest 2 browser. Mood: Tetris Effec
 3. Change one thing at a time. Make small, reviewable commits.
 
 ## Crystal types
-The shape and color of a crystal tell the player what explosion it will make. Every explosion gets visibly bigger and stronger with the combo tier.
+The shape and color of a crystal tell the player what explosion it will make. Every explosion gets visibly bigger and stronger with the combo tier, and every explosion is fully 3D (it bursts out in all directions, not in a flat plane).
 - **Lightning:** a sharp, spiky jagged star, electric blue-white. Moves in quick, jerky darts that throw off sparks. Explodes into 3–4 obvious jagged lightning bolts at random angles that jump fast and far to nearby crystals (longer, thicker bolts at higher tiers). Sound: the crackle of sparks at the end of a firework, no whistle.
-- **Mandelbrot:** rounder and spiral-faceted like a nautilus shell, deep purple and teal. Drifts slowly while spinning. Explodes slowly, with 3–4 Mandelbrot-fractal leaves unfurling outward and pulling nearby crystals inward (larger at higher tiers).
-- **Paint:** a soft teardrop with shifting rainbow swirls. Wobbles and bobs along, leaving a faint smear. Explodes into smeared multicolor paint splashes thrown out to the sides in the crystal's colors; short range, wide spread (wider at higher tiers).
+- **Mandelbrot:** rounder and spiral-faceted like a nautilus shell, deep purple and teal. Drifts slowly while spinning. Explodes slowly into a 3D branching burst like glowing coral or a tree: limbs in every direction that branch again, smaller (a fake Mandelbulb; a real one is too expensive). Pulls nearby crystals inward (larger at higher tiers). Sound: a sharp crack followed by a rustle of shards skittering and settling, no ringing.
+- **Paint:** a soft teardrop with shifting rainbow swirls. Wobbles and bobs along, leaving a faint smear. Explodes into smeared multicolor paint splashes thrown out in all directions in the crystal's colors; short range, wide spread (wider at higher tiers).
+- **Black hole:** a black sphere with a bright photon ring and a swirling orange accretion disk. Rarer than the others. Shooting it opens a gravity well that pulls nearby crystals in and bunches them up; it destroys nothing. Well radius and pull grow with the combo. Hitting it counts as a combo hit.
 
 ## Floating / flight
 - Bend your knees, then push up quickly (no real jump needed) to launch into the air. A faster push-off sends you higher. Detect it from head-height velocity.
 - Low gravity while airborne.
 - Glide rate depends on how far the controllers are from the chest. Model this as a sphere centered on the chest, so direction doesn't matter: arms out to the side, forward or overhead all keep you floating, and that includes aiming while you shoot. Pulling the guns in toward the chest makes you fall faster.
+- Flapping: while airborne, flap your arms (fast downstrokes, measured relative to the head) to get lift. A stronger flap gives more lift, so you can climb higher. Stop flapping and you glide down with the chest-sphere glide. Desktop: Space in the air flaps.
 
 ## Later ideas (not now)
 - A propulsion mode for the left gun for moving through the air (both guns currently shoot).
 - Grab glove: point at an object and flick your wrist back to pull it to your hand (like the Half-Life: Alyx gravity gloves), then throw it. Throwing a shard should be able to start a chain.
-- More guns and shard effects. A gravity vortex crystal that pulls others in; if you don't shoot them first, something happens.
+- More guns and shard effects. A gravity vortex crystal that pulls others in and does something if you don't shoot them first (the black hole well is the start of this).
 - A dome or grid that gets chunked and blocked off, for a puzzle-ish Tetris feel (level 2).
 - Music sync: targets spawn on the beat, visuals pulse with the track, and shattered crystals play notes in key.
 - More levels to pick from.

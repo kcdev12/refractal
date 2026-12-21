@@ -1,5 +1,9 @@
 // All gameplay knobs in one place. Tune these while playtesting.
 export const T = {
+  // Audio
+  musicVolume: 0.28,
+  sfxVolume: 0.7,
+
   // Floating / flight. Launch: bend your knees, then push up quickly.
   float: {
     launchVel: 0.9, // head must rise faster than this (m/s) ...
@@ -14,7 +18,10 @@ export const T = {
     fallTucked: 12, // max fall speed tucked
     chestIn: 0.25, // hand-to-chest distance (m) that counts as fully tucked
     chestOut: 0.55, // ... and as fully extended
-    maxHeight: 30,
+    maxHeight: 45,
+    // Flapping (airborne): arm downstroke speed (m/s, relative to the head) above flapMin adds
+    // lift = flapGain * (speed - flapMin) per hand per second, up to flapMaxVy climb speed.
+    flapMin: 1.2, flapGain: 3.5, flapMaxVy: 6, flapDesktop: 2.5,
     airMoveBoost: 1.5, // thumbstick speed multiplier while airborne
   },
 
@@ -35,6 +42,9 @@ export const T = {
   punchSpeed: 0.6, // m/s the controller must be moving for a touch to count as a punch
 
   // Combo
+  calloutAt3: false, // combo 3: false = quiet pulse + chime only; true = flying text + voice like 5+
+  chainCountsCombo: true, // chain-reaction kills add to the combo (OFF: they neither add nor reset)
+  explosionScale: 1, // global multiplier on every explosion's power
   comboWindow: 0, // seconds to land the next hit before the combo drops; 0 = never times out
   tiers: [3, 5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100],
   // Explosion power per tier: index 0 is below 3 combo, index 1 is 3 combo, ... index 13 is 100 combo.
@@ -46,9 +56,23 @@ export const T = {
 
   // Per-type explosion sizes at power 1. Each scales up with tierPower.
   bolt: { length: 7, width: 0.06, reach: 0.5 }, // lightning: metres
-  leaf: { size: 3 }, // mandelbrot: leaf length in metres
+  coral: { size: 2.2, limbs: 5, depth: 3, width: 0.07 }, // Mandelbrot: 3D branching burst (first-limb length m, limb count, levels)
   splash: { count: 24, speed: 6, size: 0.32 }, // paint
 
+  // Black hole crystal: rare; shooting it opens a gravity well that bunches crystals up (destroys nothing).
+  // Radius / pull grow with explosion power (combo tier).
+  blackhole: { weight: 0.15, life: 4, radius: 9, radiusPerPower: 3, pull: 14, pullPerPower: 3 },
+  // Gun upgrades (pickups): single -> double -> triple -> scatter -> beam, per gun.
+  guns: { spreadDeg: 2.5, scatterDeg: 7, scatterPellets: 9, beamTime: 1.0, beamRadius: 0.5, beamHitRadius: 0.7 },
+  // Floating pickups: first gun pickup after gunFirst s, then about every gunEvery s; hearts about every
+  // heartEvery s while you're hurt. They hover for stay s.
+  pickups: { gunFirst: 25, gunEvery: 45, heartEvery: 30, stay: 14, flyTime: 0.55 },
+  // Voxel critter enemies: rare, hang in the air and lurch hopDist (m) toward you every hopEvery s.
+  enemies: { first: 40, every: 35, max: 3, spawnDist: 28, hopEvery: 2, hopDist: 0.8, reachDist: 1.0 },
+  // Health: an enemy reaching you takes damage and resets the combo; hearts heal (capped at max).
+  health: { max: 100, damage: 25, heal: 25 },
+  // Bullets: colour walks the rainbow and the trail stretches as the combo climbs.
+  bullet: { speed: 220, trailBase: 0.6, trailPerCombo: 0.3, trailMax: 14, width: 0.009, widthPerCombo: 0.0003, hueSpan: 40 },
   shardHitRadius: 0.25,
   maxShards: 400,
 };
