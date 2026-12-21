@@ -12,7 +12,6 @@ const _p = new THREE.Vector3();
 const _d = new THREE.Vector3();
 const _c = new THREE.Color();
 const UP = new THREE.Vector3(0, 1, 0);
-const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
 // Wet liquid look for paint: wrapped diffuse from above, a sharp specular glint and a
 // soft rim, in the blob's own colour. One draw call for every blob.
@@ -68,7 +67,7 @@ export class Shards {
     }), max);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
     this.mesh.frustumCulled = false;
-    for (let i = 0; i < max; i++) this.mesh.setMatrixAt(i, ZERO);
+    this.mesh.count = 0; // only live shards are drawn (packed into the first slots each frame)
     scene.add(this.mesh);
   }
 
@@ -97,6 +96,7 @@ export class Shards {
     // Weaker shards can no longer chain. Paint globs (blastHit) chain down to blastMinPower and
     // hit with their own size.
     const minE = !o.chains ? Infinity : (o.blastHit ? T.blastMinPower : T.minChainPower) / T.chainKeep;
+    let w = 0; // next draw slot
     for (let i = 0; i < this.max; i++) {
       if (!this.alive[i]) continue;
       this.life[i] -= dt;
@@ -143,9 +143,10 @@ export class Shards {
         _s.set(s * wob, s * (1 + st) / wob, s * wob);
       } else _s.set(s * o.thin, s * (1 + Math.min(sp, 15) * o.stretch), s * o.thin); // stretch with speed = smear
       _m.compose(_p.set(x, y, z), _q, _s);
-      this.mesh.setMatrixAt(i, _m);
-      this.mesh.setColorAt(i, _c.copy(this.colors[i]).multiplyScalar(o.additive ? 0.4 + 1.2 * f : 0.6 + 0.6 * f));
+      this.mesh.setMatrixAt(w, _m);
+      this.mesh.setColorAt(w++, _c.copy(this.colors[i]).multiplyScalar(o.additive ? 0.4 + 1.2 * f : 0.6 + 0.6 * f));
     }
+    this.mesh.count = w;
     this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.instanceColor.needsUpdate = true;
   }
@@ -157,6 +158,5 @@ export class Shards {
   _kill(i) {
     this.alive[i] = 0;
     this.activeCount--;
-    this.mesh.setMatrixAt(i, ZERO);
   }
 }
