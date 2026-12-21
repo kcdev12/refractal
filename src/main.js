@@ -43,7 +43,7 @@ game.guns = guns;
 // A collected gun pickup lands on the gun that shot it and upgrades it (or the other gun if that one is maxed).
 const status = new Status(camera, renderer);
 const gameOver = new GameOver(scene, player, renderer, () => game.reset());
-game.onDamage = () => status.damage();
+game.onDamage = (light) => status.damage(light);
 game.onGameOver = () => {
   playSample('gameover', { gain: 0.9 });
   gameOver.show(game.score, Math.max(game.streaks.right.best, game.streaks.left.best), game.bestCombo, game.wave);
@@ -137,10 +137,9 @@ renderer.setAnimationLoop((time) => {
     const hand = hands[i], gun = guns[i];
     if (!settings.open && !over && gun.wantsFire(dt, hand.triggerPressed)) pull(hand, gun, t);
     if (gun.beamT > 0) beam(dt, t, hand, gun);
-    gun.update(dt);
+    gun.update(dt, t);
   }
   bullets.update(dt);
-  game.checkPunches();
   game.update(dt, t);
   hud.update(dt, game);
   status.update(dt, game, t);

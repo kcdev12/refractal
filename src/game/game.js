@@ -61,7 +61,11 @@ export class Game {
     this.over = false;
     this.onDamage = null; // () => void
     this.onGameOver = null; // () => void
-    this.enemies.onReach = () => this.damage(T.health.damage);
+    // A critter reaching you hurts, resets both streaks and strips both guns' power-ups.
+    this.enemies.onReach = () => {
+      this.damage(T.health.damage);
+      for (const g of this.guns) g.setLevel(0);
+    };
 
     this.plume = new Plume(scene, particles, skyUniforms);
     this.wave = 0;
@@ -92,7 +96,7 @@ export class Game {
     if (!c) return;
     this.spawned++;
     this.spawnQueue = this.waveTotal - this.spawned;
-    // Some crystals come down to visit the player, within punching reach.
+    // Some crystals come down to visit the player; touching one stings.
     if (Math.random() < T.visitorChance) {
       const r = this.player.rig.position;
       c.visit = new THREE.Vector3(r.x + (Math.random() - 0.5) * 3, 1.3 + Math.random() * 0.6, r.z - 0.8 - Math.random() * 1.2);
@@ -181,14 +185,15 @@ export class Game {
     this.player.haptic(1.0, ms, hand);
   }
 
-  // An enemy got to you: lose health and the combo.
-  damage(n) {
-    if (this.over) return;
+  // Lose health. A critter hit (default) also resets both streaks; a light hit
+  // (crystal touch) only stings.
+  damage(n, { light = false } = {}) {
+    if (this.over || n <= 0) return;
     this.health = Math.max(0, this.health - n);
-    for (const k in this.streaks) this.streaks[k].miss();
-    for (const hand of Object.values(this.player.hands)) this.player.haptic(1.0, 300, hand);
-    playSample('hurt', { gain: 1 });
-    this.onDamage?.();
+    if (!light) for (const k in this.streaks) this.streaks[k].miss();
+    for (const hand of Object.values(this.player.hands)) this.player.haptic(light ? 0.5 : 1.0, light ? 80 : 300, hand);
+    playSample('hurt', { gain: light ? 0.35 : 1, rate: light ? 1.5 : 1 });
+    this.onDamage?.(light);
     if (this.health <= 0) {
       this.over = true;
       this.onGameOver?.();
@@ -239,44 +244,28 @@ export class Game {
     this.pickups.update(dt, t);
   }
 
-  // Punching: a controller touching a crystal at speed is a direct hit.
-  // Desktop: F punches anything within reach in front of the camera.
-  checkPunches() {
-    const list = this.crystals.list;
-    for (const hand of Object.values(this.player.hands)) {
-      if (!this.player.inXR) break;
-      if (hand.vel.lengthSq() < T.punchSpeed * T.punchSpeed) continue;
-      for (const e of this.enemies.list) {
-        const r = this.enemies.radius + T.punchRadius;
-        if (e.pos.distanceToSquared(hand.pos) < r * r) {
-          this._directHit(hand, 90);
-          this.enemies.kill(e, _d.copy(hand.vel).normalize());
-          this.addKill(hand);
-          break;
-        }
+  // Crystals touching your head or hands sting a little (not a hit: no streak, no
+  // score) and get knocked away. Each crystal can only sting once per cooldown.
+  _checkTouches(t) {
+    if (this.over) return;
+    const P = this.player, tc = T.touch;
+    P.camera.getWorldPosition(_v);
+    for (const c of this.crystals.list) {
+      if (c.pending > 0 || (c.touchT ?? -1e9) + tc.cooldown > t) continue;
+      let from = null;
+      let r = c.radius + tc.headRadius;
+      if (c.pos.distanceToSquared(_v) < r * r) from = _v;
+      else if (P.inXR) {
+        r = c.radius + tc.handRadius;
+        for (const h of Object.values(P.hands)) if (c.pos.distanceToSquared(h.pos) < r * r) { from = h.pos; break; }
       }
-      for (let i = list.length - 1; i >= 0; i--) {
-        const c = list[i];
-        const r = c.radius + T.punchRadius;
-        if (c.pos.distanceToSquared(hand.pos) < r * r) {
-          this._punch(c, hand, _d.copy(hand.vel).normalize());
-          break;
-        }
-      }
+      if (!from) continue;
+      c.touchT = t;
+      _d.subVectors(c.pos, from).normalize();
+      c.vel.addScaledVector(_d, tc.push);
+      c.visit = null; c.target = null;
+      this.damage(tc.damage, { light: true });
     }
-    if (this.player.desktopPunch) {
-      this.player.camera.getWorldPosition(_v);
-      this.player.camera.getWorldDirection(_d);
-      _v.addScaledVector(_d, 1.0);
-      for (const c of list) {
-        if (c.pos.distanceTo(_v) < c.radius + 1.2) { this._punch(c, this.player.hands.right, _d); break; }
-      }
-    }
-  }
-
-  _punch(c, hand, dir) {
-    this._directHit(hand, 90);
-    this.shatter(c, this.streakOf(hand).power, dir, false, this.beginShot(hand));
   }
 
   // Break a crystal. power = explosion strength (tier multiplier for direct
@@ -386,6 +375,7 @@ export class Game {
     this.wells.update(dt, this.crystals);
     this._updatePickups(dt, t);
     if (!this.over) this.enemies.update(dt, t);
+    this._checkTouches(t);
 
     // Every supernovaStreak (20, 40, 60...) on one gun detonates the whole sky,
     // rippling out from the last break; it all counts as that shot's chain.

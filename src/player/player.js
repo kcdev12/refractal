@@ -36,7 +36,6 @@ export class Player {
     this.hands = { right: makeHand('right'), left: makeHand('left') };
     this._attachGunsDesktop();
     this._mouse = { right: false, left: false };
-    this.desktopPunch = false; // F key, rising edge this frame
 
     // Floating
     this.airborne = false;
@@ -93,7 +92,6 @@ export class Player {
     });
     document.addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('keydown', (e) => {
-      if (e.code === 'KeyF' && !e.repeat) this._punchKey = true;
       if (e.code === 'Space' && !e.repeat) this._jumpKey = true;
       this.keys.add(e.code);
     });
@@ -185,14 +183,12 @@ export class Player {
       const down = this.inXR ? !!h.entry?.source?.gamepad?.buttons[0]?.pressed : this._mouse[h.name];
       h.triggerPressed = down && !h.triggerDown;
       h.triggerDown = down;
-      // Hand velocity, for punches.
+      // Hand velocity.
       h.anchor.getWorldPosition(_v);
       if (h.hasPrev && dt > 0) h.vel.subVectors(_v, h.pos).divideScalar(dt);
       h.pos.copy(_v);
       h.hasPrev = true;
     }
-    this.desktopPunch = !this.inXR && !!this._punchKey;
-    this._punchKey = false;
     this._updateFloat(dt);
   }
 

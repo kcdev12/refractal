@@ -35,17 +35,18 @@ export const T = {
   spawnInterval: 0.25, // seconds between top-up spawns
   maxCrystals: 48, // hard cap (Quest perf)
   entrySpeed: 6, // extra m/s while flying in from the horizon / down to the player
-  visitorChance: 0.12, // share of crystals that come down to punching reach
+  visitorChance: 0.12, // share of crystals that come down close to the player (touching one hurts)
   visitorHold: 5, // seconds a visitor hovers near the player
   aimAssist: 0.025, // extra hit radius per metre of distance
-  punchRadius: 0.12, // controller reach added to the crystal radius
-  punchSpeed: 0.6, // m/s the controller must be moving for a touch to count as a punch
+  // A crystal touching your head or hands: small damage (not a hit, no streak), then it's knocked away.
+  touch: { damage: 1, cooldown: 1.0, headRadius: 0.25, handRadius: 0.1, push: 5 },
 
   // Streak = consecutive direct hits, per gun. Combo = how many crystals one shot sets off.
   chainCountsStreak: false, // chain-reaction kills add to the shooting gun's streak (OFF: they neither add nor reset)
   comboMin: 5, // smallest combo that gets announced (only a new best for the level is)
   comboSettle: 1.0, // a chain counts as finished after this long with no new breaks (s)
-  explosionScale: 1, // global multiplier on every explosion's power
+  explosionScale: 0.8, // global multiplier on every explosion's power (size, reach, chain strength)
+  lightningScale: 1, // lightning bolt size/reach uses this instead of explosionScale (kept at the old strength)
   streakWindow: 0, // seconds to land the next hit before the streak drops; 0 = never times out
   tiers: [3, 5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100],
   // Explosion power per streak tier: index 0 is below 3, index 1 is 3, ... index 13 is 100.
@@ -64,13 +65,15 @@ export const T = {
   // Radius / pull grow with explosion power (combo tier).
   blackhole: { weight: 0.15, life: 4, radius: 9, radiusPerPower: 3, pull: 14, pullPerPower: 3 },
   // Gun upgrades (pickups): single -> double -> triple -> scatter -> beam, per gun.
-  guns: { spreadDeg: 2.5, scatterDeg: 7, scatterPellets: 9, beamTime: 1.0, beamRadius: 0.5, beamHitRadius: 0.7 },
+  // powerTime: seconds an upgrade lasts (a fading glow on the gun); then it drops back to single shot.
+  guns: { powerTime: 20, spreadDeg: 2.5, scatterDeg: 7, scatterPellets: 9, beamTime: 1.0, beamRadius: 0.5, beamHitRadius: 0.7 },
   // Floating pickups: first gun pickup after gunFirst s, then about every gunEvery s; hearts about every
   // heartEvery s while you're hurt. They hover for stay s.
-  pickups: { gunFirst: 25, gunEvery: 45, heartEvery: 30, stay: 14, flyTime: 0.55 },
-  // Voxel critter enemies: rare, hang in the air and lurch hopDist (m) toward you every hopEvery s.
-  enemies: { first: 40, every: 35, max: 3, spawnDist: 28, hopEvery: 2, hopDist: 0.8, reachDist: 1.0 },
-  // Health: an enemy reaching you takes damage and resets the combo; hearts heal (capped at max).
+  pickups: { gunFirst: 31, gunEvery: 56, heartEvery: 30, stay: 14, flyTime: 0.55 },
+  // Voxel critter enemies: hang in the air and lurch hopDist (m) toward you every hopEvery s.
+  enemies: { first: 25, every: 20, max: 4, spawnDist: 28, hopEvery: 1.5, hopDist: 1.0, reachDist: 1.0 },
+  // Health: an enemy reaching you takes damage, resets both streaks and strips both guns' power-ups;
+  // hearts heal (capped at max).
   health: { max: 100, damage: 25, heal: 25 },
   // Bullets: colour walks the rainbow and the trail stretches as the combo climbs.
   bullet: { speed: 220, trailBase: 0.6, trailPerCombo: 0.3, trailMax: 14, width: 0.009, widthPerCombo: 0.0003, hueSpan: 40 },
