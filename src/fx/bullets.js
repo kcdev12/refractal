@@ -4,7 +4,7 @@ import { PAL, gradient } from '../game/palette.js';
 
 // Visible bullets: a bright head with a fading trail, flying fast from the
 // muzzle to the hit point (hit detection itself is instant hitscan). As the
-// gun's streak climbs the colour walks the level palette and the trail stretches.
+// gun's combo climbs the colour walks the level palette and the trail stretches.
 // One instanced mesh for every gun / pellet.
 const MAX = 96;
 const _q = new THREE.Quaternion();
@@ -14,10 +14,10 @@ const _p = new THREE.Vector3();
 const _z = new THREE.Vector3(0, 0, 1);
 const _c = new THREE.Color();
 
-// Bullet colour walks the level palette's bullet gradient as the gun's streak climbs
-// (reaching the last colour at bullet.colorSpan streak). No rainbow.
-export function bulletColor(streak, out = _c) {
-  return gradient(PAL.cur.bullet, streak / T.bullet.colorSpan, out);
+// Bullet colour walks the level palette's bullet gradient as the gun's combo climbs
+// (reaching the last colour at bullet.colorSpan combo). No rainbow.
+export function bulletColor(combo, out = _c) {
+  return gradient(PAL.cur.bullet, combo / T.bullet.colorSpan, out);
 }
 
 export class Bullets {

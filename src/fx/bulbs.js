@@ -95,9 +95,9 @@ export class Bulbs {
     }
   }
 
-  // Version for a streak: the next, bigger, more detailed bulb every T.bulb.stepEvery streak.
-  versionFor(streak) {
-    let v = Math.min(BULB_VERSIONS - 1, Math.floor(streak / T.bulb.stepEvery));
+  // Version for a combo: the next, bigger, more detailed bulb every T.bulb.stepEvery combo.
+  versionFor(combo) {
+    let v = Math.min(BULB_VERSIONS - 1, Math.floor(combo / T.bulb.stepEvery));
     while (v > 0 && !this.geos[v]) v--; // still loading: use what's there
     return v;
   }

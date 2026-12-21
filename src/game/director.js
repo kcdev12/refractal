@@ -57,13 +57,13 @@ export class Director {
     if (!this.env) this._build();
     this.env.group.visible = true;
     const g = this.game;
-    g.levelBestCombo = 0;
+    g.levelBestChain = 0;
     g.spawning = true;
     g.finale = false;
     g.levelIndex = index;
     this.state = 'play';
     this.t = 0;
-    this.stats = { score: g.score, shots: g.stats.shots, hits: g.stats.hits, streak: 0 };
+    this.stats = { score: g.score, shots: g.stats.shots, hits: g.stats.hits, combo: 0 };
     this.player.rig.position.set(0, 0, 3);
     this.player.vy = 0;
     this.onLevel?.(this.def, index);
@@ -97,7 +97,7 @@ export class Director {
       this.env.follow(this.player.rig.position);
     }
     if (g.over) return;
-    for (const k in g.streaks) this.stats.streak = Math.max(this.stats.streak, g.streaks[k].value);
+    for (const k in g.combos) this.stats.combo = Math.max(this.stats.combo, g.combos[k].value);
 
     if (this.state === 'play') {
       this.t += dt;
@@ -149,7 +149,7 @@ export class Director {
     const st = this.stats;
     const shots = g.stats.shots - st.shots, hits = g.stats.hits - st.hits;
     const acc = shots ? Math.round((100 * hits) / shots) : 0;
-    const bonus = 50 * g.levelBestCombo + 10 * acc + 20 * st.streak;
+    const bonus = 50 * g.levelBestChain + 10 * acc + 20 * st.combo;
     const from = g.score;
     g.score += bonus;
     const next = LEVELS[(this.index + 1) % LEVELS.length];
@@ -158,8 +158,8 @@ export class Director {
       accent: this.def.accent,
       lines: [
         ['Level score', g.score - bonus - st.score],
-        ['Best combo', g.levelBestCombo],
-        ['Best streak', st.streak],
+        ['Biggest chain reaction', g.levelBestChain],
+        ['Best combo', st.combo],
         ['Accuracy', `${acc}%`],
         ['Clear bonus', `+${bonus}`],
         ['Next', next.name],

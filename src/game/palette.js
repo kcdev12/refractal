@@ -9,7 +9,7 @@ export const PALETTES = {
   beach: {
     paint: [C(1.0, 0.2, 0.55), C(1.0, 0.5, 0.2), C(1.0, 0.82, 0.35)],
     shell: [C(0.42, 0.08, 0.75), C(0.08, 0.85, 0.78)],
-    bullet: [C(0.35, 0.95, 1.0), C(1.0, 0.35, 0.75), C(1.0, 0.8, 0.3)], // low -> high streak
+    bullet: [C(0.35, 0.95, 1.0), C(1.0, 0.35, 0.75), C(1.0, 0.8, 0.3)], // low -> high combo
   },
   // Level 2, ship at warp: icy blue, cyan and violet.
   warp: {

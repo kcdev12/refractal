@@ -5,7 +5,7 @@ import { PAL } from '../palette.js';
 
 // Rounder, spiral-faceted like a nautilus shell; deep purple and teal. Drifts
 // slowly while spinning. Explodes into a real 3D Mandelbulb (baked point cloud,
-// more detailed every few streak) that pulls nearby crystals inward.
+// more detailed every few combo) that pulls nearby crystals inward.
 function shellGeometry() {
   const N = 30, M = 6, turns = 2.2 * Math.PI * 2;
   const a = 0.08, b = 0.17;
@@ -95,10 +95,10 @@ export const mandelbrot = {
   },
 
   // A real Mandelbulb blooms out in every direction (a bigger, more detailed version every
-  // few streak); crystals in reach get pulled in, then break.
-  explode(fx, c, power, impactDir, streak = 0) {
+  // few combo); crystals in reach get pulled in, then break.
+  explode(fx, c, power, impactDir, combo = 0) {
     const R = Math.min(20, T.bulb.size * Math.pow(power, 0.6));
-    fx.bulbs.add(c.pos, R, fx.bulbs.versionFor(streak), PAL.cur.shell[0], PAL.cur.shell[1], fx.pixelScale());
+    fx.bulbs.add(c.pos, R, fx.bulbs.versionFor(combo), PAL.cur.shell[0], PAL.cur.shell[1], fx.pixelScale());
     for (const o of fx.crystals.list) {
       if (o === c || o.pending > 0) continue;
       const d = o.pos.distanceTo(c.pos);

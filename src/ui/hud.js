@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { T } from '../game/tuning.js';
 
-// Each gun carries a small "STREAK n" panel (its own consecutive direct hits).
+// Each gun carries a small "COMBO n" panel (its own consecutive direct hits).
 // The DOM line (desktop) shows the level, time left and fps; score + health live in status.js.
 class GunPanel {
   constructor(anchor) {
@@ -21,10 +21,10 @@ class GunPanel {
     this.last = -1;
   }
 
-  update(streak) {
-    this.panel.scale.setScalar(1 + streak.pulse * 0.25);
-    if (streak.value === this.last) return;
-    this.last = streak.value;
+  update(combo) {
+    this.panel.scale.setScalar(1 + combo.pulse * 0.25);
+    if (combo.value === this.last) return;
+    this.last = combo.value;
     const g = this.ctx;
     g.clearRect(0, 0, 256, 128);
     g.fillStyle = 'rgba(10,0,30,0.55)';
@@ -32,12 +32,12 @@ class GunPanel {
     g.textAlign = 'center';
     g.fillStyle = '#bbb';
     g.font = 'bold 26px system-ui, sans-serif';
-    g.fillText('STREAK', 128, 34);
+    g.fillText('COMBO', 128, 34);
     g.shadowColor = '#fff';
     g.shadowBlur = 10;
-    g.fillStyle = streak.value >= 10 ? '#ffe36b' : '#fff';
+    g.fillStyle = combo.value >= 10 ? '#ffe36b' : '#fff';
     g.font = 'bold 72px system-ui, sans-serif';
-    g.fillText(`${streak.value}`, 128, 108);
+    g.fillText(`${combo.value}`, 128, 108);
     g.shadowBlur = 0;
     this.tex.needsUpdate = true;
   }
@@ -62,7 +62,7 @@ export class Hud {
       this.frames = 0;
       this.fpsT = 0;
     }
-    this.hands.forEach((h, i) => this.panels[i].update(game.streakOf(h)));
+    this.hands.forEach((h, i) => this.panels[i].update(game.comboOf(h)));
     const d = game.director;
     const left = d ? Math.max(0, Math.ceil(T.level.duration - d.t)) : 0;
     const where = d ? (d.state === 'warp' ? 'warp' : `level ${d.index + 1} ${d.def.name.toLowerCase()}  ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`) : '';

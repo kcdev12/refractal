@@ -9,7 +9,7 @@ import { T } from '../tuning.js';
 // under the bottom; the side turning toward you Doppler-brightened. It also
 // lenses the sky behind it (see fx/wells.js). Rarer than the other types.
 // Shooting it opens a gravity well that pulls nearby crystals in and bunches
-// them up (it destroys nothing). Counts as a streak hit like any direct hit.
+// them up (it destroys nothing). Counts as a combo hit like any direct hit.
 export const BH_QUAD = 2.0; // billboard half-size in crystal radii (the shadow is ~0.3 of it)
 
 const vert = /* glsl */ `
@@ -35,10 +35,10 @@ varying vec3 vI;
 vec3 disk(float k, float a, float dop) {
   k = clamp(k, 0.0, 1.0);
   float swirl = 0.55 + 0.45 * sin(a * 5.0 + 9.0 * log(k + 0.25) - uTime * 3.0 + vI.x);
-  float streak = 0.7 + 0.3 * sin(a * 23.0 - uTime * 6.0 + k * 31.0 + vI.x * 3.0);
+  float lanes = 0.7 + 0.3 * sin(a * 23.0 - uTime * 6.0 + k * 31.0 + vI.x * 3.0);
   float hot = 1.0 - k;
   vec3 c = mix(vec3(0.9, 0.25, 0.05), vec3(1.0, 0.85, 0.6), hot * hot) * (0.25 + 1.7 * hot * hot);
-  c *= swirl * streak * mix(0.4, 1.8, dop) * 2.2;           // Doppler beaming
+  c *= swirl * lanes * mix(0.4, 1.8, dop) * 2.2;           // Doppler beaming
   c = mix(c, vec3(0.8, 0.88, 1.0) * length(c), dop * dop * 0.3);  // ... and a blue shift
   return c;
 }

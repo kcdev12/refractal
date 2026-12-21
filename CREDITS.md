@@ -65,6 +65,6 @@ loudness-matches them into `public/audio/music/*.ogg`.
 | fs332802.mp3 | [Drone 070116 03](https://freesound.org/s/332802/) | cabled_mess | level 4 (`mono`) |
 
 ## Voice
-Combo callouts in `public/audio/voice/` were generated offline with Piper TTS using the
+Combo and chain reaction callouts (`public/audio/voice/callouts.ogg`) were generated offline with Piper TTS using the
 `en_US-ljspeech-high` voice (trained on the public-domain LJ Speech dataset), then pitched up and given
 chorus and echo with ffmpeg (`scripts/make_voice.sh`).
