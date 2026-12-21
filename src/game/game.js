@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { T } from './tuning.js';
 import { Crystals } from './crystals.js';
 import { Shards } from './shards.js';
-import { Combo } from './combo.js';
+import { Streak } from './streak.js';
 import { MAX_LEVEL } from './gun.js';
 import { Plume } from '../fx/plume.js';
 import { Bolts } from '../fx/bolts.js';
@@ -42,7 +42,16 @@ export class Game {
       particles, player, crystals: this.crystals, shards: this.shards, paint: this.paint,
       bolts: this.bolts, coral: this.coral, wells: this.wells, schedule: (c, d, p) => this.schedule(c, d, p),
     };
-    this.combo = new Combo();
+    // Each gun has its own streak (consecutive direct hits with that gun).
+    this.streaks = { right: new Streak(), left: new Streak() };
+    this.nextSupernova = { right: T.supernovaStreak, left: T.supernovaStreak };
+    // A "chain" is everything one trigger pull sets off; its size is the combo.
+    this.chains = new Set();
+    this._ctx = null; // the chain whose explosion is running right now
+    this.now = 0;
+    this.levelBestCombo = 0; // only a new best for the level is announced
+    this.bestCombo = 0;
+    this.onCombo = null; // (size) => void
     this.pickups = new Pickups(scene, particles, player);
     this.enemies = new Enemies(scene, particles, this.shards, player);
     this.guns = []; // set by main: upgrade levels decide whether gun pickups still spawn
@@ -61,7 +70,6 @@ export class Game {
     this.spawnQueue = 0; // kept for the sim/test scripts: > 0 while the wave is still sending
     this.spawnTimer = 0;
     this.sinceHit = 0;
-    this.nextSupernova = T.supernovaCombo;
     this.lastBreak = new THREE.Vector3(0, 8, -12);
     this.breaksThisFrame = 0;
     this.stats = { shots: 0, hits: 0, chains: 0 };
@@ -92,18 +100,27 @@ export class Game {
     }
   }
 
+  streakOf(hand) { return this.streaks[hand.name]; }
+
+  // Start a trigger pull: everything it sets off belongs to this chain.
+  beginShot(hand) {
+    const chain = { hand, count: 0, last: this.now };
+    this.chains.add(chain);
+    return chain;
+  }
+
   // One trigger pull with a single ray (sims / tests). Returns the hit distance or null on a miss.
   shoot(origin, dir, hand) {
     this.stats.shots++;
-    const t = this.shootRay(origin, dir, hand);
-    if (t === null) this.combo.miss();
+    const t = this.shootRay(origin, dir, hand, this.beginShot(hand));
+    if (t === null) this.streakOf(hand).miss();
     return t;
   }
 
-  // One ray (a bullet or pellet): hits the nearest crystal or pickup. A hit is a
-  // direct hit (combo +1). Returns the hit distance or null. Misses are judged per
+  // One ray (a bullet or pellet): hits the nearest crystal, critter or pickup. A hit is a
+  // direct hit (that gun's streak +1). Returns the hit distance or null. Misses are judged per
   // trigger pull by the caller (a pull is a miss only if none of its pellets hit).
-  shootRay(origin, dir, hand) {
+  shootRay(origin, dir, hand, chain) {
     const hc = this.crystals.raycast(origin, dir);
     const hp = this.pickups.raycast(origin, dir);
     const he = this.enemies.raycast(origin, dir);
@@ -111,55 +128,55 @@ export class Game {
     if (te < tc && te <= tp) {
       this._directHit(hand, 80);
       this.enemies.kill(he.e, dir);
-      this.addKill();
+      this.addKill(hand);
       return te;
     }
     if (tp < tc) {
       this._directHit(hand, 60);
       this.pickups.collect(hp.p, hand);
-      this.addKill();
+      this.addKill(hand);
       return tp;
     }
     if (!hc) return null;
     this._directHit(hand, 60);
-    this.shatter(hc.c, this.combo.power, dir, false);
+    this.shatter(hc.c, this.streakOf(hand).power, dir, false, chain);
     return hc.t;
   }
 
   // Beam: everything within radius of the ray this frame is a direct hit. Returns the hit count.
-  beamSweep(origin, dir, radius, hand) {
+  beamSweep(origin, dir, radius, hand, chain) {
     let n = 0;
     const list = this.crystals.list;
     for (let i = list.length - 1; i >= 0; i--) {
       const c = list[i];
       if (!rayTouches(origin, dir, c.pos, c.radius + radius)) continue;
       this._directHit(hand, 30);
-      this.shatter(c, this.combo.power, dir, false);
+      this.shatter(c, this.streakOf(hand).power, dir, false, chain);
       n++;
     }
     for (const e of [...this.enemies.list]) {
       if (!rayTouches(origin, dir, e.pos, this.enemies.radius + radius)) continue;
       this._directHit(hand, 30);
       this.enemies.kill(e, dir);
-      this.addKill();
+      this.addKill(hand);
       n++;
     }
     for (const p of [...this.pickups.list]) {
       if (p.state === 'fly' || !rayTouches(origin, dir, p.pos, p.def.radius + radius)) continue;
       this._directHit(hand, 30);
       this.pickups.collect(p, hand);
-      this.addKill();
+      this.addKill(hand);
       n++;
     }
     return n;
   }
 
-  // Every kill (crystal, chain, black hole, critter, pickup) scores the current combo value, at least 1.
-  addKill() { this.score += Math.max(1, this.combo.value); }
+  // Every kill (crystal, chain, black hole, critter, pickup) scores that gun's current streak, at least 1.
+  addKill(hand) { this.score += Math.max(1, hand ? this.streakOf(hand).value : 0); }
 
   _directHit(hand, ms) {
     this.stats.hits++;
-    this.combo.hit();
+    this.streakOf(hand).hit();
     this.sinceHit = 0;
     this.player.haptic(1.0, ms, hand);
   }
@@ -168,7 +185,7 @@ export class Game {
   damage(n) {
     if (this.over) return;
     this.health = Math.max(0, this.health - n);
-    this.combo.miss();
+    for (const k in this.streaks) this.streaks[k].miss();
     for (const hand of Object.values(this.player.hands)) this.player.haptic(1.0, 300, hand);
     playSample('hurt', { gain: 1 });
     this.onDamage?.();
@@ -188,13 +205,14 @@ export class Game {
     for (const w of this.wells.list) w.mesh.visible = false;
     this.wells.list.length = 0;
     this.coral.segs.length = 0;
-    this.combo.miss();
-    this.combo.best = 0;
+    for (const k in this.streaks) { this.streaks[k].miss(); this.streaks[k].best = 0; }
+    this.chains.clear();
+    this.levelBestCombo = this.bestCombo = 0;
     this.health = T.health.max;
     this.score = 0;
     this.over = false;
     this.detonating = this.waitingWave = this.brokeSincePlume = false;
-    this.nextSupernova = T.supernovaCombo;
+    this.nextSupernova = { right: T.supernovaStreak, left: T.supernovaStreak };
     this.pickupTimer = { gun: T.pickups.gunFirst, heart: T.pickups.heartEvery };
     this.stats = { shots: 0, hits: 0, chains: 0 };
     for (const g of this.guns) g.setLevel(0);
@@ -233,7 +251,7 @@ export class Game {
         if (e.pos.distanceToSquared(hand.pos) < r * r) {
           this._directHit(hand, 90);
           this.enemies.kill(e, _d.copy(hand.vel).normalize());
-          this.addKill();
+          this.addKill(hand);
           break;
         }
       }
@@ -258,22 +276,25 @@ export class Game {
 
   _punch(c, hand, dir) {
     this._directHit(hand, 90);
-    this.shatter(c, this.combo.power, dir, false);
+    this.shatter(c, this.streakOf(hand).power, dir, false, this.beginShot(hand));
   }
 
   // Break a crystal. power = explosion strength (tier multiplier for direct
   // hits, decayed for chains). Each type has its own explosion.
-  shatter(c, power, impactDir, chained) {
+  // chain: the trigger pull this break belongs to (its size is the combo).
+  shatter(c, power, impactDir, chained, chain = null) {
     this.crystals.remove(c);
     this.brokeSincePlume = true;
     this.lastBreak.copy(c.pos);
     this.breaksThisFrame++;
+    const hand = chain?.hand;
+    if (chain) { chain.count++; chain.last = this.now; }
     if (chained) {
       this.stats.chains++;
-      if (T.chainCountsCombo) this.combo.hit();
+      if (T.chainCountsStreak && hand) this.streakOf(hand).hit();
     }
-    this.addKill();
-    playShatter(c.type.name, this.combo.tier, chained);
+    this.addKill(hand);
+    playShatter(c.type.name, hand ? this.streakOf(hand).tier : 0, chained);
     if (chained && this.breaksThisFrame === 1) this.player.haptic(Math.min(1, 0.2 + power * 0.08), 25);
 
     // Shared fracture: a few glass shards (decorative, they don't chain) + flash.
@@ -289,7 +310,11 @@ export class Game {
     this.particles.emit(p.x, p.y, p.z, 0, 0, 0, WHITE, c.radius * 4 * Math.sqrt(power), 0.12);
     this.particles.emit(p.x, p.y, p.z, 0, 0, 0, c.color, c.radius * 8 * Math.sqrt(power), 0.3);
 
-    c.type.explode(this.fx, c, power, impactDir);
+    // Anything this explosion sets off (scheduled breaks, paint blobs) joins the same chain.
+    const prev = this._ctx;
+    this._ctx = this.paint.curTag = chain;
+    c.type.explode(this.fx, c, power, impactDir, hand ? this.streakOf(hand).value : 0);
+    this._ctx = this.paint.curTag = prev;
   }
 
   // Queue a chained break (bolts, pulls, blasts) after a short delay.
@@ -297,20 +322,37 @@ export class Game {
     if (c.pending > 0 || power < T.minChainPower) return;
     c.pending = delay;
     c.pendingEnergy = power;
+    c.pendingChain = this._ctx;
+    if (this._ctx) this._ctx.last = Math.max(this._ctx.last, this.now + delay);
   }
 
-  // Chains: power decays each hop and never touches the combo.
+  // Paint blob hits: power decays each hop; the break joins the blob's chain.
   onShardHit = (c, shardIndex) => {
     this.sinceHit = 0;
     const p = this.paint.energy[shardIndex] * T.chainKeep;
     this.paint.getVel(shardIndex, _v).normalize();
-    this.shatter(c, p, _v, true);
+    this.shatter(c, p, _v, true, this.paint.tag[shardIndex]);
   };
+
+  // A chain is finished once nothing of it has broken for a moment. Its size is the
+  // combo; only a new best for the level (and at least comboMin) gets announced.
+  _settleChains() {
+    for (const ch of this.chains) {
+      if (this.now - ch.last < T.comboSettle) continue;
+      this.chains.delete(ch);
+      this.bestCombo = Math.max(this.bestCombo, ch.count);
+      if (ch.count >= T.comboMin && ch.count > this.levelBestCombo) {
+        this.levelBestCombo = ch.count;
+        this.onCombo?.(ch.count);
+      }
+    }
+  }
 
   update(dt, t) {
     this.breaksThisFrame = 0;
     this.sinceHit += dt;
-    this.combo.update(dt);
+    this.now = t;
+    for (const k in this.streaks) this.streaks[k].update(dt);
 
     // Spawning: keep the sky topped up while the wave still has crystals to send.
     if (!this.over && !this.plume.active && !this.detonating && this.spawnQueue > 0) {
@@ -332,7 +374,7 @@ export class Game {
         c.pending -= dt;
         if (c.pending <= 0) {
           _v.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
-          this.shatter(c, c.pendingEnergy, _v, true);
+          this.shatter(c, c.pendingEnergy, _v, true, c.pendingChain);
         }
       }
     }
@@ -345,17 +387,25 @@ export class Game {
     this._updatePickups(dt, t);
     if (!this.over) this.enemies.update(dt, t);
 
-    // Enough combo detonates everything left, rippling out from the last break.
-    // Every supernovaCombo (20, 40, 60...) detonates the whole sky -> plume.
-    if (this.combo.value === 0) this.nextSupernova = T.supernovaCombo;
-    if (this.combo.value >= this.nextSupernova && list.length) {
-      this.nextSupernova += T.supernovaCombo;
-      this.detonating = true; // hold spawning so the sky really clears
-      for (const c of list) {
-        c.pending = 0.1 + c.pos.distanceTo(this.lastBreak) / 35;
-        c.pendingEnergy = this.combo.power;
+    // Every supernovaStreak (20, 40, 60...) on one gun detonates the whole sky,
+    // rippling out from the last break; it all counts as that shot's chain.
+    for (const hand of Object.values(this.player.hands)) {
+      const st = this.streakOf(hand);
+      if (st.value === 0) this.nextSupernova[hand.name] = T.supernovaStreak;
+      if (st.value >= this.nextSupernova[hand.name] && list.length) {
+        this.nextSupernova[hand.name] += T.supernovaStreak;
+        this.detonating = true; // hold spawning so the sky really clears
+        let chain = null;
+        for (const ch of this.chains) if (ch.hand === hand) chain = ch; // the newest shot of that gun
+        for (const c of list) {
+          c.pending = 0.1 + c.pos.distanceTo(this.lastBreak) / 35;
+          c.pendingEnergy = st.power;
+          c.pendingChain = chain;
+        }
+        if (chain) chain.last = this.now + 1.5;
       }
     }
+    this._settleChains();
 
     // Sky cleared: reward plume, then the next wave.
     // Sky cleared (by a supernova, a cascade or the end of the wave): reward plume.

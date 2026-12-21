@@ -47,7 +47,7 @@ function loadPending() {
 }
 
 // Returns the source node (or null if not loaded / audio locked).
-export function playSample(name, { gain = 1, rate = 1, when = 0, dest = null } = {}) {
+export function playSample(name, { gain = 1, rate = 1, when = 0, dest = null, offset = 0, duration } = {}) {
   if (!ok()) return null;
   const buf = buffers.get(name);
   if (!buf) return null;
@@ -57,7 +57,7 @@ export function playSample(name, { gain = 1, rate = 1, when = 0, dest = null } =
   const g = ctx.createGain();
   g.gain.value = gain;
   src.connect(g).connect(dest || master);
-  src.start(ctx.currentTime + when);
+  src.start(ctx.currentTime + when, offset, duration);
   return src;
 }
 
@@ -86,7 +86,6 @@ registerSamples({
   mandelbrot: `${base}audio/sfx/mandelbrot.mp3`,
   paint: `${base}audio/sfx/paint.mp3`,
   plume: `${base}audio/sfx/plume.mp3`,
-  tier: `${base}audio/sfx/tier.mp3`,
   blackhole: `${base}audio/sfx/blackhole.mp3`,
   pickup: `${base}audio/sfx/pickup.mp3`,
   upgrade: `${base}audio/sfx/upgrade.mp3`,

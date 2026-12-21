@@ -7,11 +7,11 @@ import { applyVolumes } from '../core/audio.js';
 // trigger to flip toggles / drag sliders. Desktop: Tab opens an HTML panel.
 // Changes persist in localStorage. Add an entry here for every new tunable feature.
 export const SETTINGS = [
-  { section: 'Combo' },
-  { key: 'chainCountsCombo', label: 'Chain kills count toward combo', type: 'toggle' },
-  { key: 'calloutAt3', label: 'Text + voice callout at combo 3', type: 'toggle' },
-  { key: 'comboWindow', label: 'Combo timeout (s, 0 = never)', type: 'slider', min: 0, max: 5, step: 0.1 },
-  { key: 'supernovaCombo', label: 'Sky detonates every N combo', type: 'slider', min: 10, max: 60, step: 5 },
+  { section: 'Streak + combo' },
+  { key: 'chainCountsStreak', label: 'Chain kills count toward streak', type: 'toggle' },
+  { key: 'comboMin', label: 'Announce combos from', type: 'slider', min: 2, max: 30, step: 1 },
+  { key: 'streakWindow', label: 'Streak timeout (s, 0 = never)', type: 'slider', min: 0, max: 5, step: 0.1 },
+  { key: 'supernovaStreak', label: 'Sky detonates every N streak', type: 'slider', min: 10, max: 60, step: 5 },
   { section: 'Explosions' },
   { key: 'explosionScale', label: 'Explosion power x', type: 'slider', min: 0.3, max: 3, step: 0.1 },
   { key: 'chainKeep', label: 'Chain power kept per hop', type: 'slider', min: 0.3, max: 1, step: 0.05 },
@@ -43,9 +43,9 @@ export const SETTINGS = [
   { key: 'pickups.heartEvery', label: 'Heart every (s, while hurt)', type: 'slider', min: 5, max: 120, step: 5 },
   { section: 'Bullets' },
   { key: 'bullet.speed', label: 'Bullet speed (m/s)', type: 'slider', min: 40, max: 600, step: 10 },
-  { key: 'bullet.trailPerCombo', label: 'Trail growth per combo (m)', type: 'slider', min: 0, max: 1, step: 0.05 },
+  { key: 'bullet.trailPerCombo', label: 'Trail growth per streak (m)', type: 'slider', min: 0, max: 1, step: 0.05 },
   { key: 'bullet.trailMax', label: 'Max trail length (m)', type: 'slider', min: 1, max: 30, step: 1 },
-  { key: 'bullet.hueSpan', label: 'Combo per rainbow cycle', type: 'slider', min: 10, max: 100, step: 5 },
+  { key: 'bullet.hueSpan', label: 'Streak per colour cycle', type: 'slider', min: 10, max: 100, step: 5 },
   { section: 'Aim + punch' },
   { key: 'aimAssist', label: 'Aim assist', type: 'slider', min: 0, max: 0.08, step: 0.005 },
   { key: 'punchSpeed', label: 'Punch speed needed (m/s)', type: 'slider', min: 0, max: 3, step: 0.1 },
@@ -68,7 +68,7 @@ export const SETTINGS = [
   { action: 'reset', label: 'Reset all to defaults' },
 ];
 
-const STORE = 'refractal.tuning.v1';
+const STORE = 'refractal.tuning.v2'; // v2: round 3 renamed/re-tuned keys, start clean
 
 function getPath(path) {
   return path.split('.').reduce((o, k) => o[k], T);

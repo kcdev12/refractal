@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import { T } from '../game/tuning.js';
 import { registerSamples, playSample } from '../core/audio.js';
 
-// Tempest-2000-style tier callout: big "5 COMBO" text flies at the player,
+// Voice sprite layout (scripts/make_voice.sh): "combo N" at (N - VOICE_MIN) * VOICE_SLOT seconds.
+const VOICE_MIN = 5, VOICE_MAX = 120, VOICE_SLOT = 2.5;
+
+// Tempest-2000-style combo callout: big "COMBO 7" text flies at the player,
 // drags a trail of ghosts behind it, and burns away with a noise dissolve
 // before it gets close enough to block the view. Plus a dreamy voice clip.
 const FLY = 0.75; // seconds of flight
@@ -63,8 +65,9 @@ const _fwd = new THREE.Vector3();
 export class Callout {
   constructor(scene, camera) {
     this.camera = camera;
-    this.textures = new Map(T.tiers.map((n) => [n, makeTexture(`${n} COMBO`)]));
-    registerSamples(Object.fromEntries(T.tiers.map((n) => [`voice${n}`, `audio/voice/combo_${n}.mp3`])));
+    this.textures = new Map(); // made on demand, cached
+    this.tint = new THREE.Color(0.75, 0.95, 1);
+    registerSamples({ combos: `${import.meta.env.BASE_URL}audio/voice/combos.ogg` });
     const geo = new THREE.PlaneGeometry(4, 1);
     this.meshes = [];
     for (let i = 0; i <= GHOSTS; i++) {
@@ -79,26 +82,16 @@ export class Callout {
       scene.add(m);
       this.meshes.push(m);
     }
-    // Quiet tier pulse (combo 3): a faint ring that expands around the view.
-    this.ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.92, 1, 64),
-      new THREE.MeshBasicMaterial({ color: 0x9ffcff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }),
-    );
-    this.ring.visible = false;
-    this.ring.renderOrder = 21;
-    this.ring.frustumCulled = false;
-    scene.add(this.ring);
-    this.ringT = -1;
     this.t = -1;
     this.from = new THREE.Vector3();
     this.to = new THREE.Vector3();
   }
 
-  show(threshold) {
-    if (threshold < 5 && !T.calloutAt3) return this.pulse();
-    const tex = this.textures.get(threshold);
-    if (!tex) return;
-    playSample(`voice${threshold}`, { gain: 0.9 });
+  // A new best combo for the level: "COMBO n" flies in, with the voice from the sprite.
+  show(n) {
+    let tex = this.textures.get(n);
+    if (!tex) this.textures.set(n, (tex = makeTexture(`COMBO ${n}`)));
+    if (n >= VOICE_MIN && n <= VOICE_MAX) playSample('combos', { gain: 0.9, offset: (n - VOICE_MIN) * VOICE_SLOT, duration: VOICE_SLOT });
     this.camera.getWorldPosition(_head);
     this.camera.getWorldDirection(_fwd);
     _fwd.y = Math.max(-0.2, Math.min(0.4, _fwd.y));
@@ -108,31 +101,11 @@ export class Callout {
     this.t = 0;
     this.meshes.forEach((m, i) => {
       m.material.uniforms.uMap.value = tex;
-      m.material.uniforms.uTint.value.setHSL((threshold * 0.07 + i * 0.06) % 1, 0.6, 0.75);
+      m.material.uniforms.uTint.value.copy(this.tint).multiplyScalar(Math.pow(0.85, i));
     });
   }
 
-  pulse() {
-    playSample('tier', { gain: 0.35 });
-    this.ringT = 0;
-  }
-
-  _updateRing(dt) {
-    if (this.ringT < 0) return;
-    this.ringT += dt;
-    const f = this.ringT / 0.6;
-    if (f >= 1) { this.ring.visible = false; this.ringT = -1; return; }
-    this.camera.getWorldPosition(_head);
-    this.camera.getWorldDirection(_fwd);
-    this.ring.position.copy(_head).addScaledVector(_fwd, 3);
-    this.ring.lookAt(_head);
-    this.ring.scale.setScalar(0.4 + f * 1.6);
-    this.ring.material.opacity = 0.35 * (1 - f) * (1 - f);
-    this.ring.visible = true;
-  }
-
   update(dt) {
-    this._updateRing(dt);
     if (this.t < 0) return;
     this.t += dt;
     this.camera.getWorldPosition(_head);

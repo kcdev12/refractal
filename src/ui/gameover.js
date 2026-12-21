@@ -38,7 +38,7 @@ export class GameOver {
     });
   }
 
-  show(score, best, wave) {
+  show(score, bestStreak, bestCombo, wave) {
     this.open = true;
     this.t = 0;
     const g = this.canvas.getContext('2d');
@@ -59,7 +59,7 @@ export class GameOver {
     g.fillText(`SCORE ${score}`, 512, 270);
     g.fillStyle = '#9ff';
     g.font = '40px system-ui, sans-serif';
-    g.fillText(`best combo x${best}  ·  wave ${wave}`, 512, 345);
+    g.fillText(`best streak ${bestStreak}  ·  best combo ${bestCombo}  ·  wave ${wave}`, 512, 345);
     g.fillStyle = '#ffe36b';
     g.font = 'bold 44px system-ui, sans-serif';
     g.fillText('pull a trigger to restart', 512, 440);
@@ -76,7 +76,7 @@ export class GameOver {
     this.panel.lookAt(p);
 
     this.dom.innerHTML = `<h1>GAME OVER</h1><div class="score">SCORE ${score}</div>
-      <div>best combo x${best} · wave ${wave}</div><button>Restart</button>`;
+      <div>best streak ${bestStreak} · best combo ${bestCombo} · wave ${wave}</div><button>Restart</button>`;
     this.dom.classList.remove('hidden');
     if (document.pointerLockElement) document.exitPointerLock();
   }

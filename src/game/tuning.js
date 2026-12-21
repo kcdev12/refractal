@@ -41,16 +41,17 @@ export const T = {
   punchRadius: 0.12, // controller reach added to the crystal radius
   punchSpeed: 0.6, // m/s the controller must be moving for a touch to count as a punch
 
-  // Combo
-  calloutAt3: false, // combo 3: false = quiet pulse + chime only; true = flying text + voice like 5+
-  chainCountsCombo: true, // chain-reaction kills add to the combo (OFF: they neither add nor reset)
+  // Streak = consecutive direct hits, per gun. Combo = how many crystals one shot sets off.
+  chainCountsStreak: false, // chain-reaction kills add to the shooting gun's streak (OFF: they neither add nor reset)
+  comboMin: 5, // smallest combo that gets announced (only a new best for the level is)
+  comboSettle: 1.0, // a chain counts as finished after this long with no new breaks (s)
   explosionScale: 1, // global multiplier on every explosion's power
-  comboWindow: 0, // seconds to land the next hit before the combo drops; 0 = never times out
+  streakWindow: 0, // seconds to land the next hit before the streak drops; 0 = never times out
   tiers: [3, 5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100],
-  // Explosion power per tier: index 0 is below 3 combo, index 1 is 3 combo, ... index 13 is 100 combo.
+  // Explosion power per streak tier: index 0 is below 3, index 1 is 3, ... index 13 is 100.
   // Every explosion size/strength below scales with this. Each tier should be a big, obvious jump.
   tierPower: [1, 1.7, 2.4, 3.3, 4.2, 5.2, 6.0, 6.8, 7.5, 8.2, 8.8, 9.4, 10, 11],
-  supernovaCombo: 20, // reaching this combo detonates everything in the sky
+  supernovaStreak: 20, // every this many streak on one gun detonates everything in the sky
   chainKeep: 0.8, // a chained explosion has this fraction of the power of the one that set it off
   minChainPower: 0.6, // chains weaker than this fizzle (no further chaining)
 
