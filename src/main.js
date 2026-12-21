@@ -8,6 +8,7 @@ import { initAudio, musicPlaying } from './core/audio.js';
 import { Game } from './game/game.js';
 import { Hud } from './ui/hud.js';
 import { Callout } from './ui/callout.js';
+import { SettingsMenu } from './ui/settings.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -31,9 +32,10 @@ const guns = hands.map((h) => new Gun(h.anchor, scene, particles));
 const game = new Game(scene, particles, player, world.skyUniforms);
 const hud = new Hud(player.hands.right.anchor);
 const callout = new Callout(scene, camera);
+const settings = new SettingsMenu(scene, player);
 game.combo.onTier = (threshold) => callout.show(threshold);
 // Debug handle for the console and screenshot scripts.
-window.refractal = { player, world, scene, renderer, particles, guns, game, callout, musicPlaying };
+window.refractal = { player, world, scene, renderer, particles, guns, game, callout, musicPlaying, settings };
 
 // Audio needs a user gesture; any click (start overlay or Enter VR) unlocks it.
 window.addEventListener('pointerdown', initAudio);
@@ -66,9 +68,10 @@ renderer.setAnimationLoop((time) => {
   world.update(t);
   world.follow(player.rig.position);
 
+  settings.update();
   for (let i = 0; i < 2; i++) {
     const hand = hands[i], gun = guns[i];
-    if (gun.wantsFire(dt, hand.triggerPressed)) {
+    if (!settings.open && gun.wantsFire(dt, hand.triggerPressed)) {
       player.getAim(aimO, aimD, hand);
       const hitDist = game.shoot(aimO, aimD, hand); // a hit does its own, stronger haptic
       if (hitDist === null) player.haptic(0.5, 30, hand);

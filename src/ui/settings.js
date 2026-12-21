@@ -1,0 +1,288 @@
+import * as THREE from 'three';
+import { T } from '../game/tuning.js';
+import { applyVolumes } from '../core/audio.js';
+
+// Live tuning menu. Every entry reads/writes a value in tuning.js (T) by path.
+// VR: Y or B opens it in front of you; point the right controller and pull the
+// trigger to flip toggles / drag sliders. Desktop: Tab opens an HTML panel.
+// Changes persist in localStorage. Add an entry here for every new tunable feature.
+export const SETTINGS = [
+  { section: 'Combo' },
+  { key: 'chainCountsCombo', label: 'Chain kills count toward combo', type: 'toggle' },
+  { key: 'comboWindow', label: 'Combo timeout (s, 0 = never)', type: 'slider', min: 0, max: 5, step: 0.1 },
+  { key: 'supernovaCombo', label: 'Sky detonates every N combo', type: 'slider', min: 10, max: 60, step: 5 },
+  { section: 'Explosions' },
+  { key: 'explosionScale', label: 'Explosion power x', type: 'slider', min: 0.3, max: 3, step: 0.1 },
+  { key: 'chainKeep', label: 'Chain power kept per hop', type: 'slider', min: 0.3, max: 1, step: 0.05 },
+  { key: 'bolt.length', label: 'Lightning bolt length (m)', type: 'slider', min: 2, max: 15, step: 0.5 },
+  { key: 'splash.count', label: 'Paint splash blobs', type: 'slider', min: 4, max: 48, step: 1 },
+  { section: 'Aim + punch' },
+  { key: 'aimAssist', label: 'Aim assist', type: 'slider', min: 0, max: 0.08, step: 0.005 },
+  { key: 'punchSpeed', label: 'Punch speed needed (m/s)', type: 'slider', min: 0, max: 3, step: 0.1 },
+  { section: 'Waves' },
+  { key: 'waveAlive', label: 'Crystals in the sky', type: 'slider', min: 8, max: 48, step: 1 },
+  { key: 'spawnInterval', label: 'Spawn interval (s)', type: 'slider', min: 0.1, max: 2, step: 0.05 },
+  { key: 'visitorChance', label: 'Visitors (come close)', type: 'slider', min: 0, max: 0.5, step: 0.02 },
+  { section: 'Floating' },
+  { key: 'float.launchVel', label: 'Launch: push speed (m/s)', type: 'slider', min: 0.4, max: 2, step: 0.05 },
+  { key: 'float.crouchDepth', label: 'Launch: knee dip (m)', type: 'slider', min: 0.05, max: 0.4, step: 0.01 },
+  { key: 'float.gravityRise', label: 'Gravity going up', type: 'slider', min: 1, max: 10, step: 0.25 },
+  { key: 'float.fallGlide', label: 'Glide fall speed (m/s)', type: 'slider', min: 0.2, max: 3, step: 0.1 },
+  { section: 'Audio' },
+  { key: 'sfxVolume', label: 'Effects volume', type: 'slider', min: 0, max: 1, step: 0.05, apply: applyVolumes },
+  { key: 'musicVolume', label: 'Music volume', type: 'slider', min: 0, max: 1, step: 0.02, apply: applyVolumes },
+  { action: 'reset', label: 'Reset all to defaults' },
+];
+
+const STORE = 'refractal.tuning.v1';
+
+function getPath(path) {
+  return path.split('.').reduce((o, k) => o[k], T);
+}
+function setPath(path, v) {
+  const ks = path.split('.');
+  const last = ks.pop();
+  ks.reduce((o, k) => o[k], T)[last] = v;
+}
+
+const DEFAULTS = Object.fromEntries(SETTINGS.filter((s) => s.key).map((s) => [s.key, getPath(s.key)]));
+
+// Apply saved overrides as early as possible (imported by main before the game is built).
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE) || '{}');
+  for (const s of SETTINGS) if (s.key && s.key in saved) setPath(s.key, saved[s.key]);
+} catch { /* ignore bad storage */ }
+
+function save() {
+  const out = {};
+  for (const s of SETTINGS) if (s.key && getPath(s.key) !== DEFAULTS[s.key]) out[s.key] = getPath(s.key);
+  localStorage.setItem(STORE, JSON.stringify(out));
+}
+
+function setValue(s, v) {
+  if (s.type === 'slider') {
+    v = Math.min(s.max, Math.max(s.min, Math.round(v / s.step) * s.step));
+    v = +v.toFixed(4);
+  }
+  setPath(s.key, v);
+  s.apply?.();
+  save();
+}
+
+function resetAll() {
+  for (const s of SETTINGS) if (s.key) { setPath(s.key, DEFAULTS[s.key]); s.apply?.(); }
+  save();
+}
+
+const fmt = (s, v) => (s.type === 'toggle' ? (v ? 'ON' : 'OFF') : (+v.toFixed(3)).toString());
+
+// ---------- VR panel ----------
+const W = 1024, ROW = 52, PAD = 24;
+const PANEL_W = 0.9; // metres
+
+export class SettingsMenu {
+  constructor(scene, player) {
+    this.player = player;
+    this.open = false;
+    this.rows = SETTINGS;
+    this.H = PAD * 2 + ROW * (this.rows.length + 1);
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = W;
+    this.canvas.height = this.H;
+    this.ctx = this.canvas.getContext('2d');
+    this.tex = new THREE.CanvasTexture(this.canvas);
+    this.tex.colorSpace = THREE.SRGBColorSpace;
+    const h = PANEL_W * (this.H / W);
+    this.panel = new THREE.Mesh(
+      new THREE.PlaneGeometry(PANEL_W, h),
+      new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, depthTest: false, depthWrite: false }),
+    );
+    this.panel.renderOrder = 30;
+    this.panel.visible = false;
+    scene.add(this.panel);
+    this.panelH = h;
+
+    // Pointer: laser line + dot.
+    const lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -1)]);
+    this.laser = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0x88ffff, depthTest: false }));
+    this.laser.renderOrder = 31;
+    this.laser.visible = false;
+    this.laser.frustumCulled = false;
+    scene.add(this.laser);
+    this.hover = -1;
+    this.drag = -1;
+    this.dirty = true;
+    this._prevBtn = false;
+    this._ray = new THREE.Raycaster();
+    this._o = new THREE.Vector3();
+    this._d = new THREE.Vector3();
+    this._buildDom();
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Tab') { e.preventDefault(); this.toggle(); }
+    });
+  }
+
+  toggle() {
+    this.open = !this.open;
+    if (this.player.inXR) {
+      this.panel.visible = this.open;
+      this.laser.visible = this.open;
+      if (this.open) this._placePanel();
+      this.dirty = true;
+    } else {
+      this.dom.style.display = this.open ? 'block' : 'none';
+      if (this.open) { document.exitPointerLock?.(); this._syncDom(); }
+    }
+  }
+
+  _placePanel() {
+    const cam = this.player.camera;
+    cam.getWorldPosition(this._o);
+    cam.getWorldDirection(this._d);
+    this._d.y = 0;
+    this._d.normalize();
+    this.panel.position.copy(this._o).addScaledVector(this._d, 1.1);
+    this.panel.position.y -= 0.1;
+    this.panel.lookAt(this._o.x, this.panel.position.y, this._o.z);
+  }
+
+  update() {
+    // Y (left) or B (right) opens/closes in VR.
+    if (this.player.inXR) {
+      let btn = false;
+      for (const h of Object.values(this.player.hands)) btn ||= !!h.entry?.source?.gamepad?.buttons[5]?.pressed;
+      if (btn && !this._prevBtn) this.toggle();
+      this._prevBtn = btn;
+    } else if (this.panel.visible) {
+      this.panel.visible = this.laser.visible = false;
+    }
+    if (!this.open || !this.player.inXR) return;
+
+    const hand = this.player.hands.right.entry ? this.player.hands.right : this.player.hands.left;
+    this.player.getAim(this._o, this._d, hand);
+    this._ray.set(this._o, this._d);
+    const hit = this._ray.intersectObject(this.panel, false)[0];
+    this.laser.position.copy(this._o);
+    this.laser.lookAt(this._o.clone().add(this._d));
+    this.laser.scale.set(1, 1, hit ? hit.distance : 3);
+    let row = -1, u = 0;
+    if (hit) {
+      const px = hit.uv.x * W, py = (1 - hit.uv.y) * this.H;
+      row = Math.floor((py - PAD) / ROW);
+      u = px;
+    }
+    if (row !== this.hover) { this.hover = row; this.dirty = true; }
+    const s = this.rows[row];
+    if (hand.triggerPressed && s) {
+      if (s.type === 'toggle') setValue(s, !getPath(s.key));
+      else if (s.type === 'slider') this.drag = row;
+      else if (s.action === 'reset') resetAll();
+      this.dirty = true;
+    }
+    if (!hand.triggerDown) this.drag = -1;
+    if (this.drag >= 0 && hit) {
+      const d = this.rows[this.drag];
+      const f = THREE.MathUtils.clamp((u - SLIDER_X) / SLIDER_W, 0, 1);
+      setValue(d, d.min + f * (d.max - d.min));
+      this.dirty = true;
+    }
+    if (this.dirty) this._draw();
+  }
+
+  _draw() {
+    this.dirty = false;
+    const g = this.ctx;
+    g.clearRect(0, 0, W, this.H);
+    g.fillStyle = 'rgba(12,4,30,0.92)';
+    g.fillRect(0, 0, W, this.H);
+    g.strokeStyle = '#ff4ff0';
+    g.lineWidth = 4;
+    g.strokeRect(2, 2, W - 4, this.H - 4);
+    g.textBaseline = 'middle';
+    this.rows.forEach((s, i) => {
+      const y = PAD + i * ROW;
+      if (i === this.hover && !s.section) { g.fillStyle = 'rgba(120,255,255,0.12)'; g.fillRect(8, y, W - 16, ROW); }
+      if (s.section) {
+        g.fillStyle = '#ffe36b'; g.font = 'bold 30px system-ui, sans-serif';
+        g.fillText(s.section, PAD, y + ROW / 2 + 4);
+        return;
+      }
+      g.fillStyle = '#e8e8ff'; g.font = '26px system-ui, sans-serif';
+      g.fillText(s.label, PAD + 12, y + ROW / 2);
+      if (s.action) return;
+      const v = getPath(s.key);
+      if (s.type === 'toggle') {
+        g.fillStyle = v ? '#3dff9a' : '#663355';
+        g.fillRect(SLIDER_X, y + 10, 90, ROW - 20);
+        g.fillStyle = '#000'; g.font = 'bold 24px system-ui';
+        g.fillText(v ? 'ON' : 'OFF', SLIDER_X + 18, y + ROW / 2);
+      } else {
+        const f = (v - s.min) / (s.max - s.min);
+        g.fillStyle = '#332255'; g.fillRect(SLIDER_X, y + ROW / 2 - 6, SLIDER_W, 12);
+        g.fillStyle = '#9ff'; g.fillRect(SLIDER_X, y + ROW / 2 - 6, SLIDER_W * f, 12);
+        g.beginPath(); g.arc(SLIDER_X + SLIDER_W * f, y + ROW / 2, 14, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#fff'; g.font = '24px system-ui';
+        g.fillText(fmt(s, v), SLIDER_X + SLIDER_W + 22, y + ROW / 2);
+      }
+    });
+    g.fillStyle = '#aaa'; g.font = '22px system-ui';
+    g.fillText('Point + trigger to change.  Y / B to close.', PAD, this.H - PAD - ROW / 2);
+    this.tex.needsUpdate = true;
+  }
+
+  // ---------- desktop HTML panel ----------
+  _buildDom() {
+    const d = (this.dom = document.createElement('div'));
+    d.style.cssText = 'position:fixed;top:40px;right:20px;width:420px;max-height:85vh;overflow:auto;display:none;' +
+      'background:rgba(12,4,30,0.94);border:2px solid #ff4ff0;color:#eef;font:14px system-ui;padding:12px 16px;z-index:10';
+    this.inputs = [];
+    for (const s of SETTINGS) {
+      const row = document.createElement('div');
+      row.style.cssText = 'margin:6px 0;display:flex;align-items:center;gap:8px';
+      if (s.section) {
+        row.innerHTML = `<b style="color:#ffe36b;margin-top:8px">${s.section}</b>`;
+      } else if (s.action === 'reset') {
+        const b = document.createElement('button');
+        b.textContent = s.label;
+        b.onclick = () => { resetAll(); this._syncDom(); };
+        row.appendChild(b);
+      } else {
+        const label = document.createElement('span');
+        label.textContent = s.label;
+        label.style.flex = '1';
+        const input = document.createElement('input');
+        const val = document.createElement('span');
+        val.style.width = '48px';
+        if (s.type === 'toggle') {
+          input.type = 'checkbox';
+          input.onchange = () => { setValue(s, input.checked); this._syncDom(); };
+        } else {
+          Object.assign(input, { type: 'range', min: s.min, max: s.max, step: s.step });
+          input.style.width = '130px';
+          input.oninput = () => { setValue(s, +input.value); this._syncDom(); };
+        }
+        row.append(label, input, val);
+        this.inputs.push({ s, input, val });
+      }
+      d.appendChild(row);
+    }
+    const hint = document.createElement('div');
+    hint.style.cssText = 'color:#aaa;margin-top:10px';
+    hint.textContent = 'Tab to close, then click the game to resume.';
+    d.appendChild(hint);
+    document.body.appendChild(d);
+  }
+
+  _syncDom() {
+    for (const { s, input, val } of this.inputs) {
+      const v = getPath(s.key);
+      if (s.type === 'toggle') input.checked = v;
+      else input.value = v;
+      val.textContent = fmt(s, v);
+    }
+    this.dirty = true;
+  }
+}
+
+const SLIDER_X = 600;
+const SLIDER_W = 300;

@@ -1,3 +1,5 @@
+import { T } from '../game/tuning.js';
+
 // All sounds are real samples (see CREDITS.md), decoded into AudioBuffers once
 // the AudioContext exists (first click / Enter VR).
 let ctx = null;
@@ -13,7 +15,7 @@ export function initAudio() {
   comp.threshold.value = -14;
   comp.ratio.value = 6;
   master = ctx.createGain();
-  master.gain.value = 0.7;
+  master.gain.value = T.sfxVolume;
   master.connect(comp).connect(ctx.destination);
   loadPending();
   startMusic();
@@ -95,13 +97,13 @@ export function playPlume() {
 // effects compressor so explosions don't pump it. Starts on the first click or
 // Enter VR (browsers block audio before a user gesture), as soon as it's decoded.
 registerSamples({ music: `${base}audio/music/ambient.ogg` });
-const MUSIC_GAIN = 0.28;
 let music = null;
+let musicGain = null;
 function startMusic() {
   if (music || !ctx || !buffers.has('music')) return;
-  const g = ctx.createGain();
+  const g = (musicGain = ctx.createGain());
   g.gain.setValueAtTime(0, ctx.currentTime);
-  g.gain.linearRampToValueAtTime(MUSIC_GAIN, ctx.currentTime + 4); // gentle fade in
+  g.gain.linearRampToValueAtTime(T.musicVolume, ctx.currentTime + 4); // gentle fade in
   g.connect(ctx.destination);
   music = ctx.createBufferSource();
   music.buffer = buffers.get('music');
@@ -110,3 +112,10 @@ function startMusic() {
   music.start();
 }
 export const musicPlaying = () => !!music;
+
+// Called by the settings menu when a volume slider moves.
+export function applyVolumes() {
+  if (!ctx) return;
+  master.gain.setTargetAtTime(T.sfxVolume, ctx.currentTime, 0.05);
+  if (musicGain) musicGain.gain.setTargetAtTime(T.musicVolume, ctx.currentTime, 0.05);
+}

@@ -33,7 +33,7 @@ export class Combo {
     }
   }
   // Explosion power multiplier for the current tier.
-  get power() { return T.tierPower[this.tier]; }
+  get power() { return T.tierPower[this.tier] * T.explosionScale; }
 }
 
 export function tierFor(value) {

@@ -1,5 +1,9 @@
 // All gameplay knobs in one place. Tune these while playtesting.
 export const T = {
+  // Audio
+  musicVolume: 0.28,
+  sfxVolume: 0.7,
+
   // Floating / flight. Launch: bend your knees, then push up quickly.
   float: {
     launchVel: 0.9, // head must rise faster than this (m/s) ...
@@ -35,6 +39,8 @@ export const T = {
   punchSpeed: 0.6, // m/s the controller must be moving for a touch to count as a punch
 
   // Combo
+  chainCountsCombo: true, // chain-reaction kills add to the combo (OFF: they neither add nor reset)
+  explosionScale: 1, // global multiplier on every explosion's power
   comboWindow: 0, // seconds to land the next hit before the combo drops; 0 = never times out
   tiers: [3, 5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100],
   // Explosion power per tier: index 0 is below 3 combo, index 1 is 3 combo, ... index 13 is 100 combo.

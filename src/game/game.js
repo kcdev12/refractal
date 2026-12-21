@@ -126,7 +126,10 @@ export class Game {
     this.brokeSincePlume = true;
     this.lastBreak.copy(c.pos);
     this.breaksThisFrame++;
-    if (chained) this.stats.chains++;
+    if (chained) {
+      this.stats.chains++;
+      if (T.chainCountsCombo) this.combo.hit();
+    }
     playShatter(c.type.name, this.combo.tier, chained);
     if (chained && this.breaksThisFrame === 1) this.player.haptic(Math.min(1, 0.2 + power * 0.08), 25);
 
