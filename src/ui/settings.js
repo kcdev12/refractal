@@ -113,13 +113,34 @@ const fmt = (s, v) => (s.type === 'toggle' ? (v ? 'ON' : 'OFF') : (+v.toFixed(3)
 // ---------- VR panel ----------
 const W = 1024, ROW = 52, PAD = 24;
 const PANEL_W = 0.9; // metres
+const PAGE_ROWS = 14; // VR shows the settings in pages so the panel stays ~0.8 m tall
+
+// Split the list into pages, breaking at section headers where possible.
+function paginate(list) {
+  const pages = [[]];
+  let i = 0;
+  while (i < list.length) {
+    let j = i + 1; // this section's extent
+    if (list[i].section) while (j < list.length && !list[j].section && !list[j].action) j++;
+    const chunk = list.slice(i, j);
+    let page = pages[pages.length - 1];
+    if (page.length && page.length + chunk.length > PAGE_ROWS) pages.push((page = []));
+    for (const row of chunk) {
+      if (page.length >= PAGE_ROWS) pages.push((page = []));
+      page.push(row);
+    }
+    i = j;
+  }
+  return pages;
+}
 
 export class SettingsMenu {
   constructor(scene, player) {
     this.player = player;
     this.open = false;
-    this.rows = SETTINGS;
-    this.H = PAD * 2 + ROW * (this.rows.length + 1);
+    this.pages = paginate(SETTINGS);
+    this.page = 0;
+    this.H = PAD * 2 + ROW * (PAGE_ROWS + 2); // rows + page buttons + hint
     this.canvas = document.createElement('canvas');
     this.canvas.width = W;
     this.canvas.height = this.H;
@@ -155,6 +176,8 @@ export class SettingsMenu {
       if (e.code === 'Tab') { e.preventDefault(); this.toggle(); }
     });
   }
+
+  get rows() { return this.pages[this.page]; }
 
   toggle() {
     this.open = !this.open;
@@ -206,7 +229,13 @@ export class SettingsMenu {
       u = px;
     }
     if (row !== this.hover) { this.hover = row; this.dirty = true; }
-    const s = this.rows[row];
+    const s = row < PAGE_ROWS ? this.rows[row] : null;
+    if (hand.triggerPressed && row === PAGE_ROWS) { // page buttons
+      const n = this.pages.length;
+      this.page = (this.page + (u < W / 2 ? n - 1 : 1)) % n;
+      this.drag = -1;
+      this.dirty = true;
+    }
     if (hand.triggerPressed && s) {
       if (s.type === 'toggle') setValue(s, !getPath(s.key));
       else if (s.type === 'slider') this.drag = row;
@@ -259,6 +288,14 @@ export class SettingsMenu {
         g.fillText(fmt(s, v), SLIDER_X + SLIDER_W + 22, y + ROW / 2);
       }
     });
+    // Page buttons.
+    const ny = PAD + PAGE_ROWS * ROW;
+    g.fillStyle = this.hover === PAGE_ROWS ? '#5a2a8a' : '#2a1450';
+    g.fillRect(PAD, ny + 6, W - PAD * 2, ROW - 12);
+    g.fillStyle = '#ffe36b'; g.font = 'bold 26px system-ui';
+    g.textAlign = 'center';
+    g.fillText(`◀ prev      page ${this.page + 1} / ${this.pages.length}      next ▶`, W / 2, ny + ROW / 2);
+    g.textAlign = 'left';
     g.fillStyle = '#aaa'; g.font = '22px system-ui';
     g.fillText('Point + trigger to change.  Y / B to close.', PAD, this.H - PAD - ROW / 2);
     this.tex.needsUpdate = true;
