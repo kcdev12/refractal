@@ -12,8 +12,8 @@ export class Combo {
     this.timer = 0;
     this.pulse = 0; // UI kick, decays
   }
-  hit() {
-    this.value++;
+  hit(n = 1) {
+    this.value += n;
     this.best = Math.max(this.best, this.value);
     this.timer = T.comboWindow;
     this.pulse = 1;

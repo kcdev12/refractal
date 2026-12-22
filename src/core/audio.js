@@ -96,6 +96,7 @@ registerSamples({
   gameover: `${base}audio/sfx/gameover.mp3`,
   warpin: `${base}audio/sfx/warpin.mp3`,
   boom: `${base}audio/sfx/boom.mp3`,
+  style: `${base}audio/sfx/style.mp3`,
 });
 
 // Glassy laser crack with a shimmer ring. Tiny pitch variation so rapid fire doesn't sound looped.

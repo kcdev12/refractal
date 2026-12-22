@@ -74,6 +74,10 @@ norm "$tmp/hurt.wav" $out/hurt.mp3
 ffmpeg -loglevel error -y -i $src/fs533034.mp3 -af "afade=t=out:st=4.2:d=0.6" "$tmp/go.wav"
 norm "$tmp/go.wav" $out/gameover.mp3
 
+# Style / air hit: a short magic sparkle (pitched up in game for air hits).
+ffmpeg -loglevel error -y -i $src/fs511485.mp3 -af "atrim=0:1.0,afade=t=out:st=0.6:d=0.4" "$tmp/st.wav"
+norm "$tmp/st.wav" $out/style.mp3
+
 # Warp entry: a drive spooling up.
 ffmpeg -loglevel error -y -i $src/fs630037.mp3 -af "afade=t=out:st=1.2:d=0.4" "$tmp/w.wav"
 norm "$tmp/w.wav" $out/warpin.mp3

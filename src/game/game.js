@@ -15,6 +15,7 @@ const _v = new THREE.Vector3();
 const _d = new THREE.Vector3();
 const _c = new THREE.Color();
 const WHITE = new THREE.Color(1, 1, 1);
+const NEUTRAL = { gain: 1, kind: null, air: false };
 
 // Does the ray (o, unit d), forward only, pass within r of point p?
 function rayTouches(o, d, p, r) {
@@ -46,6 +47,9 @@ export class Game {
     };
     // Each gun has its own combo (consecutive direct hits with that gun).
     this.combos = { right: new Combo(), left: new Combo() };
+    // Style of the current trigger pull per gun (style.js): how much each direct hit adds to the combo.
+    this.shotStyle = { right: NEUTRAL, left: NEUTRAL };
+    this.onStyle = null; // (pos, style) => void: the first style/air hit of a trigger pull
     this.nextSupernova = { right: T.supernovaCombo, left: T.supernovaCombo };
     // A "chain" (chain reaction) is everything one trigger pull sets off.
     this.chains = new Set();
@@ -103,6 +107,9 @@ export class Game {
 
   comboOf(hand) { return this.combos[hand.name]; }
 
+  // The style of this gun's trigger pull (main.js sets it before the pull's rays).
+  setStyle(hand, st) { this.shotStyle[hand.name] = st || NEUTRAL; }
+
   // Start a trigger pull: everything it sets off belongs to this chain.
   beginShot(hand) {
     const chain = { hand, count: 0, last: this.now };
@@ -120,6 +127,7 @@ export class Game {
   // One trigger pull with a single ray (sims / tests). Returns the hit distance or null on a miss.
   shoot(origin, dir, hand) {
     this.stats.shots++;
+    this.setStyle(hand, null);
     const t = this.shootRay(origin, dir, hand, this.beginShot(hand));
     if (t === null) this.comboOf(hand).miss();
     return t;
@@ -134,19 +142,19 @@ export class Game {
     const he = this.enemies.raycast(origin, dir);
     const tc = hc ? hc.t : Infinity, tp = hp ? hp.t : Infinity, te = he ? he.t : Infinity;
     if (te < tc && te <= tp) {
-      this._directHit(hand, 80);
+      this._directHit(hand, 80, he.e.pos, chain);
       this.enemies.kill(he.e, dir);
       this.addKill(hand);
       return te;
     }
     if (tp < tc) {
-      this._directHit(hand, 60);
+      this._directHit(hand, 60, hp.p.pos, chain);
       this.pickups.collect(hp.p, hand);
       this.addKill(hand);
       return tp;
     }
     if (!hc) return null;
-    this._directHit(hand, 60);
+    this._directHit(hand, 60, hc.c.pos, chain);
     this.shatter(hc.c, this.comboOf(hand).power, dir, false, chain);
     return hc.t;
   }
@@ -158,20 +166,20 @@ export class Game {
     for (let i = list.length - 1; i >= 0; i--) {
       const c = list[i];
       if (!rayTouches(origin, dir, c.pos, c.radius + radius)) continue;
-      this._directHit(hand, 30);
+      this._directHit(hand, 30, c.pos, chain);
       this.shatter(c, this.comboOf(hand).power, dir, false, chain);
       n++;
     }
     for (const e of [...this.enemies.list]) {
       if (!rayTouches(origin, dir, e.pos, this.enemies.radius + radius)) continue;
-      this._directHit(hand, 30);
+      this._directHit(hand, 30, e.pos, chain);
       this.enemies.kill(e, dir);
       this.addKill(hand);
       n++;
     }
     for (const p of [...this.pickups.list]) {
       if (p.state === 'fly' || !rayTouches(origin, dir, p.pos, p.def.radius + radius)) continue;
-      this._directHit(hand, 30);
+      this._directHit(hand, 30, p.pos, chain);
       this.pickups.collect(p, hand);
       this.addKill(hand);
       n++;
@@ -182,9 +190,12 @@ export class Game {
   // Every kill (crystal, chain, black hole, critter, pickup) scores that gun's current combo, at least 1.
   addKill(hand) { this.score += Math.max(1, hand ? this.comboOf(hand).value : 0); }
 
-  _directHit(hand, ms) {
+  // A direct gun hit: the combo grows by this pull's style gain (1, 2 for style, x2 in the air).
+  _directHit(hand, ms, pos, chain) {
     this.stats.hits++;
-    this._comboHit(hand);
+    const st = this.shotStyle[hand.name];
+    this._comboHit(hand, st.gain);
+    if (st.gain > 1 && pos && chain && !chain.styled) { chain.styled = true; this.onStyle?.(pos, st); }
     this.sinceHit = 0;
     this.player.haptic(1.0, ms, hand);
   }
@@ -365,12 +376,15 @@ export class Game {
     }
   }
 
-  // A direct hit with a gun: its combo +1, with a callout at 5, 10, 15, 20, then every 10.
-  _comboHit(hand) {
+  // A direct hit with a gun: its combo +gain, with a callout at 5, 10, 15, 20, then every 10
+  // (a style hit can jump past a tier: the highest one crossed is called).
+  _comboHit(hand, gain = 1) {
     const cb = this.comboOf(hand);
-    cb.hit();
-    const n = cb.value;
-    if (n === 5 || n === 10 || n === 15 || (n >= 20 && n % 10 === 0)) this.onComboTier?.(n, hand);
+    const prev = cb.value;
+    cb.hit(gain);
+    for (let n = cb.value; n > prev; n--) {
+      if (n === 5 || n === 10 || n === 15 || (n >= 20 && n % 10 === 0)) { this.onComboTier?.(n, hand); break; }
+    }
   }
 
   update(dt, t) {

@@ -16,6 +16,8 @@ import { GameOver } from './ui/gameover.js';
 import { Spatial } from './core/spatial.js';
 import { Director } from './game/director.js';
 import { Tally } from './ui/tally.js';
+import { styleOf } from './game/style.js';
+import { StyleTags } from './ui/styletags.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -38,10 +40,16 @@ const guns = hands.map((h) => new Gun(h.anchor, bullets, particles, scene, camer
 const game = new Game(scene, particles, player, {});
 const hud = new Hud(hands);
 const callout = new Callout(scene, camera);
+const styleTags = new StyleTags(scene, camera);
 const settings = new SettingsMenu(scene, player);
 game.onChain = (n) => { if (T.callouts.chain) callout.showChain(n); }; // a chain reaction of 5+ settled
 game.onComboTier = (n) => { if (T.callouts.combo) callout.showCombo(n); }; // a gun's combo hit 5, 10, 15, 20, 30...
 game.guns = guns;
+// Style / air hits: a small tag at the hit, plus a sparkle (pitched up for air).
+game.onStyle = (pos, st) => {
+  styleTags.show(pos, st.kind, st.air, st.gain);
+  playSample('style', { gain: 0.7, rate: st.air ? (st.kind ? 1.3 : 1.15) : 1 });
+};
 // A collected gun pickup lands on the gun that shot it and upgrades it (or the other gun if that one is maxed).
 const status = new Status(camera, renderer);
 const spatial = new Spatial(scene, camera);
@@ -92,6 +100,7 @@ function pull(hand, gun, t) {
   game.stats.shots++;
   const chain = game.beginShot(hand);
   const combo = game.comboOf(hand);
+  game.setStyle(hand, styleOf(player, hand, aimD)); // style / air bonus for every hit of this pull
   if (LEVELS[gun.level] === 'beam') {
     gun.startBeam();
     gun.beamChain = chain;
@@ -135,10 +144,8 @@ window.addEventListener('resize', () => {
 
 const timer = new THREE.Timer();
 timer.connect(document);
-renderer.setAnimationLoop((time) => {
-  timer.update(time);
-  const dt = Math.min(timer.getDelta(), 1 / 30);
-  const t = timer.getElapsed();
+// One frame of everything but rendering (also driven by the test scripts via refractal.frame).
+function frame(dt, t) {
   player.update(dt);
   director.update(dt, t);
   music.update();
@@ -163,6 +170,14 @@ renderer.setAnimationLoop((time) => {
   status.update(dt, game, t);
   spatial.update(dt, game);
   callout.update(dt);
+  styleTags.update(dt);
   particles.update(dt, pointScale());
+}
+window.refractal.frame = frame;
+
+renderer.setAnimationLoop((time) => {
+  timer.update(time);
+  const dt = Math.min(timer.getDelta(), 1 / 30);
+  frame(dt, timer.getElapsed());
   renderer.render(scene, camera);
 });
