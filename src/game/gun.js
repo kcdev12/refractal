@@ -136,14 +136,14 @@ export class Gun {
     ];
     this.level = 0;
 
-    // Power-up glow around the gun (fades with the upgrade's timer).
+    // Power-up glow around the gun (fades as its ammo runs down).
     this.halo = new THREE.Sprite(new THREE.SpriteMaterial({
       map: haloTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true,
     }));
     this.halo.position.set(0, 0, -0.08);
     this.halo.visible = false;
     this.model.add(this.halo);
-    this.powerT = 0;
+    this.ammo = 0; // shots left on a power-up (the base gun has unlimited)
 
     this.muzzle = new THREE.Object3D();
     this.muzzle.position.set(0, 0, -0.21);
@@ -211,15 +211,18 @@ export class Gun {
   // Level 4 (black and white): a black gun with white edges instead of the coloured one.
   setMono(on) {
     this.body.color.set(on ? 0x050505 : 0x2a2040);
-    const t = this.powerT;
+    const a = this.ammo;
     this.setLevel(this.level); // re-picks the glow colour from the (new) palette
-    this.powerT = t;
+    this.ammo = a;
   }
 
-  // Upgrades are temporary: each one (re)starts the power timer; at 0 the gun drops back to single.
+  get weapon() { return LEVELS[this.level]; }
+
+  // Power-ups are limited by ammo: each one (re)fills it to T.guns.ammo shots; at 0 the gun
+  // drops back to the base gun.
   setLevel(n) {
     this.level = Math.max(0, Math.min(MAX_LEVEL, n));
-    this.powerT = this.level > 0 ? T.guns.powerTime : 0;
+    this.ammo = this.level > 0 ? T.guns.ammo : 0;
     this.parts.forEach((p, i) => { if (p) p.visible = i === this.level; });
     gradient(PAL.cur.bullet, this.level / MAX_LEVEL, this.glow.color);
   }
@@ -343,14 +346,15 @@ export class Gun {
     }
   }
 
+  // One trigger pull on a power-up uses one shot.
+  spend() { if (this.level > 0) this.ammo = Math.max(0, this.ammo - 1); }
+
   update(dt, t = 0) {
-    if (this.level > 0 && this.beamT <= 0) {
-      this.powerT -= dt;
-      if (this.powerT <= 0) this.setLevel(0);
-    }
-    // Power-up glow: bright when fresh, fading as the timer runs out, flickering in the last 3 s.
-    const f = this.level > 0 ? Math.max(0, this.powerT / T.guns.powerTime) : 0;
-    const flick = this.powerT < 3 ? 0.55 + 0.45 * Math.sin(t * 22) : 1;
+    // Out of ammo: back to the base gun once the last shot (or beam) is done.
+    if (this.level > 0 && this.ammo <= 0 && this.beamT <= 0) this.setLevel(0);
+    // Power-up glow: bright when full, fading as the ammo runs down, flickering on the last 5 shots.
+    const f = this.level > 0 ? Math.max(0, this.ammo / T.guns.ammo) : 0;
+    const flick = this.level > 0 && this.ammo <= 5 ? 0.55 + 0.45 * Math.sin(t * 22) : 1;
     this.halo.visible = f > 0;
     this.halo.material.opacity = (0.25 + 0.75 * f) * flick * 0.8;
     this.halo.material.color.copy(this.glow.color);

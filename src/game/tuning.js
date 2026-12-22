@@ -87,11 +87,13 @@ export const T = {
   // Radius / pull grow with explosion power (combo tier).
   blackhole: { weight: 0.15, life: 4, radius: 9, radiusPerPower: 3, pull: 14, pullPerPower: 3 },
   // Gun upgrades (pickups): single -> double -> triple -> scatter -> beam, per gun.
-  // powerTime: seconds an upgrade lasts (a fading glow on the gun); then it drops back to single shot.
-  guns: { powerTime: 20, spreadDeg: 2.5, scatterDeg: 7, scatterPellets: 9, beamTime: 1.0, beamRadius: 0.5, beamHitRadius: 0.7 },
+  // ammo: shots a power-up holds (one per trigger pull; a beam pull is one shot); at 0 it drops back to
+  // the base gun. A glow on the gun fades as the ammo runs down.
+  guns: { ammo: 30, spreadDeg: 2.5, scatterDeg: 7, scatterPellets: 9, beamTime: 1.0, beamRadius: 0.5, beamHitRadius: 0.7 },
   // Floating pickups: first gun pickup after gunFirst s, then about every gunEvery s; hearts about every
   // heartEvery s while you're hurt. They hover for stay s.
-  pickups: { gunFirst: 14, gunEvery: 26, heartEvery: 30, stay: 14, flyTime: 0.55 },
+  // direct: share of gun drops that are a top weapon (scatter, beam, grenade) instead of a one-step upgrade.
+  pickups: { gunFirst: 10, gunEvery: 16, direct: 0.4, heartEvery: 30, stay: 14, flyTime: 0.55 },
   // Voxel critter enemies: hang in the air and lurch hopDist (m) toward you every hopEvery s.
   enemies: { first: 25, every: 20, max: 4, spawnDist: 28, hopEvery: 1.5, hopDist: 1.0, reachDist: 1.0 },
   // Health: an enemy reaching you takes damage, resets both combos and strips both guns' power-ups;

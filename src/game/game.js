@@ -3,7 +3,7 @@ import { T } from './tuning.js';
 import { Crystals } from './crystals.js';
 import { Shards } from './shards.js';
 import { Combo } from './combo.js';
-import { MAX_LEVEL } from './gun.js';
+const DIRECT = ['scatter', 'beam', 'grenade']; // weapons that can drop directly
 import { Bolts } from '../fx/bolts.js';
 import { Bulbs } from '../fx/bulbs.js';
 import { Wells } from '../fx/wells.js';
@@ -260,12 +260,14 @@ export class Game {
         this.pickupTimer.heart = T.pickups.heartEvery * (0.75 + Math.random() * 0.5);
       }
     }
-    if (this.guns.some((g) => g.level < MAX_LEVEL)) {
-      this.pickupTimer.gun -= dt;
-      if (this.pickupTimer.gun <= 0 && !this.pickups.list.some((p) => p.kind === 'gun')) {
-        this.pickups.spawn('gun');
-        this.pickupTimer.gun = T.pickups.gunEvery * (0.75 + Math.random() * 0.5);
-      }
+    // Gun drops: one at a time, often. Some are a top weapon straight away (no working up through
+    // double and triple first); the rest are a one-step upgrade. Either one refills the ammo.
+    this.pickupTimer.gun -= dt;
+    if (this.pickupTimer.gun <= 0 && !this.pickups.list.some((p) => p.kind.startsWith('gun'))) {
+      const direct = DIRECT.filter((w) => this.pickups.has(`gun:${w}`));
+      const kind = direct.length && Math.random() < T.pickups.direct ? `gun:${direct[Math.floor(Math.random() * direct.length)]}` : 'gun';
+      this.pickups.spawn(kind);
+      this.pickupTimer.gun = T.pickups.gunEvery * (0.75 + Math.random() * 0.5);
     }
     this.pickups.update(dt, t);
   }

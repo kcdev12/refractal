@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { T } from '../game/tuning.js';
 
-// Each gun carries a small "COMBO n" panel (its own consecutive direct hits).
+// Each gun carries a small ammo panel: the weapon's name and its shots left ("∞" on the base gun).
+// The combos live in the head-up combo HUD (combohud.js).
 // The DOM line (desktop) shows the level, time left and fps; score + health live in status.js.
 class GunPanel {
   constructor(anchor) {
@@ -18,34 +19,37 @@ class GunPanel {
     this.panel.position.set(0, 0.06, 0.02);
     this.panel.rotation.x = -0.6;
     anchor.add(this.panel);
-    this.last = -1;
+    this.last = '';
   }
 
-  update(combo) {
-    this.panel.scale.setScalar(1 + combo.pulse * 0.25);
-    if (combo.value === this.last) return;
-    this.last = combo.value;
+  update(gun) {
+    const name = gun.weapon.toUpperCase();
+    const low = gun.level > 0 && gun.ammo <= 5;
+    const key = `${name}|${gun.ammo}`;
+    if (key === this.last) return;
+    this.last = key;
     const g = this.ctx;
     g.clearRect(0, 0, 256, 128);
-    g.fillStyle = 'rgba(10,0,30,0.55)';
+    g.fillStyle = low ? 'rgba(60,0,10,0.7)' : 'rgba(10,0,30,0.55)';
     g.fillRect(0, 0, 256, 128);
     g.textAlign = 'center';
     g.fillStyle = '#bbb';
     g.font = 'bold 26px system-ui, sans-serif';
-    g.fillText('COMBO', 128, 34);
+    g.fillText(gun.level > 0 ? `${name}  AMMO` : 'AMMO', 128, 34);
     g.shadowColor = '#fff';
     g.shadowBlur = 10;
-    g.fillStyle = combo.value >= 10 ? '#ffe36b' : '#fff';
+    g.fillStyle = low ? '#ff6a6a' : gun.level > 0 ? '#ffe36b' : '#fff';
     g.font = 'bold 72px system-ui, sans-serif';
-    g.fillText(`${combo.value}`, 128, 108);
+    g.fillText(gun.level > 0 ? `${gun.ammo}` : '∞', 128, 108);
     g.shadowBlur = 0;
     this.tex.needsUpdate = true;
   }
 }
 
 export class Hud {
-  constructor(hands) {
+  constructor(hands, guns) {
     this.hands = hands;
+    this.guns = guns;
     this.panels = hands.map((h) => new GunPanel(h.anchor));
     this.dom = document.getElementById('hud');
     this.last = '';
@@ -62,7 +66,7 @@ export class Hud {
       this.frames = 0;
       this.fpsT = 0;
     }
-    this.hands.forEach((h, i) => this.panels[i].update(game.comboOf(h)));
+    this.guns.forEach((g, i) => this.panels[i].update(g));
     const d = game.director;
     const left = d ? Math.max(0, Math.ceil(T.level.duration - d.t)) : 0;
     const where = d ? (d.state === 'warp' ? 'warp' : `level ${d.index + 1} ${d.def.name.toLowerCase()}  ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`) : '';

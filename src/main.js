@@ -9,6 +9,7 @@ import { initAudio, playSample, playFor } from './core/audio.js';
 import { music, musicPlaying } from './core/music.js';
 import { Game } from './game/game.js';
 import { Hud } from './ui/hud.js';
+import { ComboHud } from './ui/combohud.js';
 import { Callout } from './ui/callout.js';
 import { SettingsMenu } from './ui/settings.js';
 import { Status } from './ui/status.js';
@@ -38,7 +39,8 @@ const hands = [player.hands.right, player.hands.left];
 const bullets = new Bullets(scene);
 const guns = hands.map((h) => new Gun(h.anchor, bullets, particles, scene, camera));
 const game = new Game(scene, particles, player, {});
-const hud = new Hud(hands);
+const hud = new Hud(hands, guns);
+const comboHud = new ComboHud(scene, camera);
 const callout = new Callout(scene, camera);
 const styleTags = new StyleTags(scene, camera);
 const settings = new SettingsMenu(scene, player);
@@ -75,10 +77,16 @@ game.pickups.onCollect = (p, hand) => {
     playSample('upgrade', { gain: 0.6, rate: 1.25 });
     return;
   }
-  if (p.kind !== 'gun') return;
+  if (!p.kind.startsWith('gun')) return;
+  // 'gun': one step up the order (or onto the other gun if this one is maxed); 'gun:<weapon>': that
+  // weapon straight away. Either way the ammo refills.
   let i = hands.indexOf(hand);
-  if (guns[i].level >= MAX_LEVEL) i = 1 - i;
-  guns[i].setLevel(guns[i].level + 1);
+  const direct = p.kind.split(':')[1];
+  if (direct) guns[i].setLevel(LEVELS.indexOf(direct));
+  else {
+    if (guns[i].level >= MAX_LEVEL) i = 1 - i;
+    guns[i].setLevel(guns[i].level + 1);
+  }
   guns[i].recoil = 1.5;
   player.haptic(1.0, 200, hands[i]);
   playSample('upgrade', { gain: 0.8 });
@@ -101,6 +109,7 @@ function pull(hand, gun, t) {
   const chain = game.beginShot(hand);
   const combo = game.comboOf(hand);
   game.setStyle(hand, styleOf(player, hand, aimD)); // style / air bonus for every hit of this pull
+  gun.spend();
   if (LEVELS[gun.level] === 'beam') {
     gun.startBeam();
     gun.beamChain = chain;
@@ -165,6 +174,7 @@ function frame(dt, t) {
   bullets.update(dt);
   game.update(dt, t);
   hud.update(dt, game);
+  comboHud.update(dt, [game.combos.left, game.combos.right]);
   game.pixelScale = renderer.xr.isPresenting ? 800 // Quest 2 eye buffer
     : renderer.domElement.height / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
   status.update(dt, game, t);
