@@ -74,6 +74,51 @@ norm "$tmp/hurt.wav" $out/hurt.mp3
 ffmpeg -loglevel error -y -i $src/fs533034.mp3 -af "afade=t=out:st=4.2:d=0.6" "$tmp/go.wav"
 norm "$tmp/go.wav" $out/gameover.mp3
 
+# Style / air hit: a short magic sparkle (pitched up in game for air hits).
+ffmpeg -loglevel error -y -i $src/fs511485.mp3 -af "atrim=0:1.0,afade=t=out:st=0.6:d=0.4" "$tmp/st.wav"
+norm "$tmp/st.wav" $out/style.mp3
+
+# Grenade launcher: a futuristic launcher thump.
+ffmpeg -loglevel error -y -i $src/fs470709.mp3 -af "atrim=0:1.1,afade=t=out:st=0.7:d=0.4" "$tmp/gl.wav"
+norm "$tmp/gl.wav" $out/grenade.mp3
+
+# Grenade shockwave: a shockwave whomp over an EMP blast's warbling tail.
+ffmpeg -loglevel error -y -i $src/fs110819.mp3 -i $src/fs881278.mp3 -filter_complex "\
+[0]aresample=44100,volume=1.0[a];\
+[1]aresample=44100,atrim=0:2.4,afade=t=out:st=1.6:d=0.8,volume=0.7[b];\
+[a][b]amix=inputs=2:normalize=0" "$tmp/sw.wav"
+norm "$tmp/sw.wav" $out/shockwave.mp3
+
+# Clap: a sharp hand clap.
+ffmpeg -loglevel error -y -i $src/fs493717.mp3 -af "afade=t=out:st=0.3:d=0.2" "$tmp/cl.wav"
+norm "$tmp/cl.wav" $out/clap.mp3
+
+# Overhead clap blast: a huge explosion's shockwave.
+ffmpeg -loglevel error -y -i $src/fs366091.mp3 -af "afade=t=out:st=2.2:d=0.6" "$tmp/cb.wav"
+norm "$tmp/cb.wav" $out/clapblast.mp3
+
+# Clap beam: a 3.5 s slice of a large energy beam (cut to the beam time in game).
+ffmpeg -loglevel error -y -i $src/fs651108.mp3 -af "atrim=2:5.5,asetpts=PTS-STARTPTS,afade=t=in:d=0.05" "$tmp/cbm.wav"
+norm "$tmp/cbm.wav" $out/clapbeam.mp3
+
+# Boss: arrival alarm, heavy robot step, green blaster shot, weak-spot hit (metal clang over a
+# boom), armour ping (the clang, short and high), and the huge final explosion.
+ffmpeg -loglevel error -y -i $src/fs559476.mp3 -af "atrim=0:3.2,afade=t=out:st=2.4:d=0.8" "$tmp/ba.wav"
+norm "$tmp/ba.wav" $out/bossalarm.mp3
+ffmpeg -loglevel error -y -i $src/fs813056.mp3 -af "afade=t=out:st=1.5:d=0.7" "$tmp/bs.wav"
+norm "$tmp/bs.wav" $out/bossstep.mp3
+ffmpeg -loglevel error -y -i $src/fs193427.mp3 -af "afade=t=out:st=0.4:d=0.25" "$tmp/bsh.wav"
+norm "$tmp/bsh.wav" $out/bossshot.mp3
+ffmpeg -loglevel error -y -i $src/fs406562.mp3 -i $src/fs813056.mp3 -filter_complex "\
+[0]aresample=44100,volume=1.0[a];\
+[1]aresample=44100,atrim=0:0.9,afade=t=out:st=0.5:d=0.4,volume=0.6[b];\
+[a][b]amix=inputs=2:normalize=0" "$tmp/bh.wav"
+norm "$tmp/bh.wav" $out/bosshit.mp3
+ffmpeg -loglevel error -y -i $src/fs406562.mp3 -af "asetrate=48000*1.5,aresample=44100,atrim=0:0.35,afade=t=out:st=0.15:d=0.2,highpass=f=800" "$tmp/bp.wav"
+norm "$tmp/bp.wav" $out/bossping.mp3
+ffmpeg -loglevel error -y -i $src/fs814057.mp3 -af "atrim=0:7,afade=t=out:st=5:d=2" "$tmp/bb.wav"
+norm "$tmp/bb.wav" $out/bossboom.mp3
+
 # Warp entry: a drive spooling up.
 ffmpeg -loglevel error -y -i $src/fs630037.mp3 -af "afade=t=out:st=1.2:d=0.4" "$tmp/w.wav"
 norm "$tmp/w.wav" $out/warpin.mp3

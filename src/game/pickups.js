@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { T } from './tuning.js';
 import { gunShape } from './gun.js';
 import { playSample } from '../core/audio.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Floating pickups. They fly in from the horizon, hover in front of the player
 // (bobbing, spinning, sparkling) for a while, then leave. Shoot one to collect
@@ -34,6 +35,83 @@ const KINDS = {
     },
   },
 };
+// Weapon drops ('gun:scatter', 'gun:beam', ...): the same gold gun, but with the weapon's name
+// floating over it and hotter rings, so you can tell them from a plain one-step upgrade.
+function labelSprite(text, color) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 128;
+  const g = c.getContext('2d');
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = 'italic 900 88px system-ui, sans-serif';
+  g.shadowColor = '#' + color.getHexString();
+  g.shadowBlur = 22;
+  g.fillStyle = '#ffffff';
+  g.fillText(text, 256, 66);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  sp.scale.set(2.0, 0.5, 1);
+  sp.position.y = 1.25;
+  return sp;
+}
+export function weaponKind(weapon, ringColor) {
+  const color = new THREE.Color(ringColor);
+  return {
+    radius: 0.8,
+    color,
+    build() {
+      const g = KINDS.gun.build();
+      g.userData.rings[0].material = haloMaterial(color);
+      g.userData.rings[1].material = haloMaterial(new THREE.Color(1, 1, 1));
+      g.userData.rings[0].scale.setScalar(1.15);
+      g.add(labelSprite(weapon.toUpperCase(), color));
+      return g;
+    },
+  };
+}
+KINDS['gun:scatter'] = weaponKind('scatter', 0x40e0ff);
+KINDS['gun:beam'] = weaponKind('beam', 0xff50e0);
+KINDS['gun:grenade'] = weaponKind('grenade', 0xffa030);
+
+// Clap power-up: two glowing open hands meeting palm to palm, with a "CLAP" label.
+function handGeometry() {
+  const parts = [new THREE.BoxGeometry(0.34, 0.4, 0.08)]; // palm
+  for (let i = 0; i < 4; i++) parts.push(new THREE.BoxGeometry(0.07, 0.26 - Math.abs(i - 1.5) * 0.04, 0.07).translate(-0.12 + i * 0.08, 0.32, 0));
+  parts.push(new THREE.BoxGeometry(0.07, 0.2, 0.07).rotateZ(0.8).translate(-0.22, 0.02, 0)); // thumb
+  const g = mergeGeometries(parts);
+  return g;
+}
+const CLAPC = new THREE.Color(0.75, 0.95, 1);
+KINDS.clap = {
+  radius: 0.75,
+  color: CLAPC,
+  build() {
+    const g = new THREE.Group();
+    const geo = handGeometry();
+    const mat = new THREE.MeshBasicMaterial({ color: 0xe8fbff });
+    const glow = haloMaterial(CLAPC);
+    for (const s of [-1, 1]) {
+      const h = new THREE.Mesh(geo, mat);
+      h.scale.set(s * 1.4, 1.4, 1.4);
+      h.position.x = s * 0.14;
+      h.rotation.y = s * 1.25;
+      const halo = new THREE.Mesh(geo, glow);
+      halo.scale.copy(h.scale).multiplyScalar(1.15);
+      halo.position.copy(h.position);
+      halo.rotation.copy(h.rotation);
+      glow.opacity = 0.35;
+      g.add(h, halo);
+    }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.035, 6, 40), haloMaterial(CLAPC));
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.02, 6, 40), haloMaterial(new THREE.Color(1, 1, 1)));
+    g.add(ring, ring2, labelSprite('CLAP', CLAPC));
+    g.userData = { rings: [ring, ring2] };
+    return g;
+  },
+};
+
 function heartGeometry() {
   const s = new THREE.Shape();
   s.moveTo(0, -0.5);
@@ -77,6 +155,8 @@ export class Pickups {
     this.timers = {}; // kind -> seconds until next spawn
     this.onCollect = null; // (pickup, hand) => void, called when the fly-in animation lands
   }
+
+  has(kind) { return kind in KINDS; }
 
   _group(kind) {
     const pool = this.pools.get(kind) || [];

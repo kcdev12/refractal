@@ -5,7 +5,7 @@ export const T = {
   music: { xfade: 6 }, // seconds a track crossfades into the next (level changes fade across the warp)
   sfxVolume: 0.7,
   // Quiet looping 3D sounds: crystal hums (nearest few), critter pulse, level ambience (e.g. shoreline).
-  spatial: { crystals: 0.5, critters: 1.0, ambience: 0.8, range: 30 },
+  spatial: { crystals: 0.5, critters: 1.0, crawlers: 1.0, ambience: 0.8, range: 30 },
 
   // Floating / flight. Launch: bend your knees, then push up quickly.
   float: {
@@ -40,20 +40,31 @@ export const T = {
   level: {
     duration: 180, finale: 30, warp: 9, calmAlive: 6, peakAlive: 42, calmInterval: 0.9, peakInterval: 0.15,
     rampTime: 40, sparkEvery: 1.2, sparkPower: 1.6, enemyCalm: 0.6, enemyPeak: 1.6, loopScale: 1.25,
+    // Level clear: "Level N clear", then clearVoiceGap s later "Prepare for warp speed", then clearPause s
+    // after that line the warp launches.
+    clearVoiceGap: 2.1, clearPause: 1.1,
   },
   maxCrystals: 48, // hard cap (Quest perf)
   entrySpeed: 6, // extra m/s while flying in from the horizon / down to the player
   visitorChance: 0.12, // share of crystals that come down close to the player (touching one hurts)
   visitorHold: 5, // seconds a visitor hovers near the player
   aimAssist: 0.025, // extra hit radius per metre of distance
+  sights: { dot: false, laser: false }, // aim assists: red-dot sight, laser line from the barrel
   // A crystal touching your head or hands: small damage (not a hit, no combo), then it's knocked away.
   touch: { damage: 1, cooldown: 1.0, headRadius: 0.25, handRadius: 0.1, push: 5 },
 
   // Combo = consecutive direct hits, per gun (callouts at 5, 10, 15, 20, then every 10).
   // Chain reaction = how many crystals one shot sets off (callouts every 5, from chainMin up to 100).
+  // Style shots (direct gun hits only): cross-body, behind the back / over the shoulder, or from the hip
+  // add `gain` to the combo instead of 1; hits while airborne multiply the gain by airMult (stacks).
+  // Detection: cross = how far past the middle (m) the gun's hand must cross; backDot = aim direction
+  // vs facing below which a shot counts as backward; hipDrop = how far below the eyes (m) and
+  // hipNear = how close to the body axis (m) the gun must be for a hip shot.
+  style: { enabled: true, gain: 2, airMult: 2, cross: 0.1, backDot: -0.3, hipDrop: 0.5, hipNear: 0.35 },
+  missKeep: 0.5, // a miss keeps this share of that gun's combo, rounded down (0.5: 20 -> 10, 7 -> 3; 0 = reset)
   chainCountsCombo: false, // chain-reaction kills add to the shooting gun's combo (OFF: they neither add nor reset)
   chainMin: 5, // smallest chain reaction that gets announced (at least 5)
-  callouts: { combo: true, chain: true }, // flying text + voice for combo tiers / chain reactions
+  callouts: { combo: true, chain: true, level: true }, // flying text + voice for combo tiers / chain reactions
   chainSettle: 1.0, // a chain counts as finished after this long with no new breaks (s)
   explosionScale: 0.8, // global multiplier on every explosion's power (size, reach, chain strength)
   lightningScale: 1, // lightning bolt size/reach uses this instead of explosionScale (kept at the old strength)
@@ -79,13 +90,38 @@ export const T = {
   // Radius / pull grow with explosion power (combo tier).
   blackhole: { weight: 0.15, life: 4, radius: 9, radiusPerPower: 3, pull: 14, pullPerPower: 3 },
   // Gun upgrades (pickups): single -> double -> triple -> scatter -> beam, per gun.
-  // powerTime: seconds an upgrade lasts (a fading glow on the gun); then it drops back to single shot.
-  guns: { powerTime: 20, spreadDeg: 2.5, scatterDeg: 7, scatterPellets: 9, beamTime: 1.0, beamRadius: 0.5, beamHitRadius: 0.7 },
+  // ammo: shots a power-up holds (one per trigger pull; a beam pull is one shot); at 0 it drops back to
+  // the base gun. A glow on the gun fades as the ammo runs down.
+  guns: { ammo: 30, spreadDeg: 2.5, scatterDeg: 7, scatterPellets: 9, beamTime: 1.0, beamRadius: 0.5, beamHitRadius: 0.7 },
+  // Grenade launcher: rounds fly at speed (m/s) with low gravity and burst on contact or after fuse s.
+  // The shockwave's front reaches radius m (x(0.75 + 0.25 x tier power)) in time s; a round that lands
+  // on the ground makes a low pulse groundScale times wider along the ground (and groundHeight m up).
+  // refraction: bend the scene through the wave (an extra low-res render per eye while a wave is alive);
+  // refractRes: that render's size vs the eye; refract: how hard it bends.
+  grenade: { speed: 24, gravity: 5, fuse: 2.2, radius: 6, time: 0.9, groundScale: 1.6, groundHeight: 1.5, refraction: true, refractRes: 0.5, refract: 0.13 },
   // Floating pickups: first gun pickup after gunFirst s, then about every gunEvery s; hearts about every
   // heartEvery s while you're hurt. They hover for stay s.
-  pickups: { gunFirst: 14, gunEvery: 26, heartEvery: 30, stay: 14, flyTime: 0.55 },
+  // direct: share of gun drops that are a top weapon (scatter, beam, grenade) instead of a one-step upgrade.
+  pickups: { gunFirst: 10, gunEvery: 16, direct: 0.4, heartEvery: 30, stay: 14, flyTime: 0.55 },
   // Voxel critter enemies: hang in the air and lurch hopDist (m) toward you every hopEvery s.
   enemies: { first: 25, every: 20, max: 4, spawnDist: 28, hopEvery: 1.5, hopDist: 1.0, reachDist: 1.0 },
+  // Hand clap power-up: a pickup gives `charges` claps for this level (first after `first` s, then about
+  // every `every` s while you have none). A clap = the controllers coming together (within dist m) at
+  // speed m/s or faster. Above your head (hands > overhead m above the eyes): an explosion sphere out to
+  // radius m over blastTime s. In front: a beam `width` m wide for beamTime s, aimed by pointing both hands.
+  clap: { charges: 2, first: 35, every: 50, dist: 0.16, speed: 1.2, overhead: 0.05, radius: 14, blastTime: 1.0, width: 0.9, beamTime: 3 },
+  // Ground crawlers: creep along the ground toward you at speed m/s (stop-start), first after `first` s of
+  // a level that has critters, then about every `every` s, up to max at once. One reaching you (while
+  // you're on the ground) hurts like a critter. They spawn spawnDist m away (or at the level's deck edge).
+  crawlers: { first: 20, every: 18, max: 3, speed: 1.1, spawnDist: 16, reachDist: 0.9 },
+  // Boss (end of the warp-speed level): hp = weak-spot hits to kill. It warps in startDist m ahead, hovers
+  // toward you at speed m/s and stops stopDist m away; bends forward every ~bendEvery s for bendHold s
+  // (bendAngle rad) to show its head top; fires `volley` green shots every ~fireEvery s (shotSpeed m/s,
+  // shotDamage each); touching it costs touchDamage. weakRadius: size of the head-top target (m).
+  boss: {
+    enabled: true, hp: 20, startDist: 22, speed: 0.35, stopDist: 4.5, bendEvery: 7, bendHold: 2.5, bendAngle: 1.2,
+    fireEvery: 1.8, volley: 2, shotSpeed: 6, shotDamage: 1, shotHitRadius: 0.35, touchDamage: 5, weakRadius: 0.6, crystals: 12, deathTime: 2.4,
+  },
   // Health: an enemy reaching you takes damage, resets both combos and strips both guns' power-ups;
   // hearts heal (capped at max).
   health: { max: 100, damage: 25, heal: 25 },

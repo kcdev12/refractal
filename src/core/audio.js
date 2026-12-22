@@ -96,6 +96,18 @@ registerSamples({
   gameover: `${base}audio/sfx/gameover.mp3`,
   warpin: `${base}audio/sfx/warpin.mp3`,
   boom: `${base}audio/sfx/boom.mp3`,
+  style: `${base}audio/sfx/style.mp3`,
+  grenade: `${base}audio/sfx/grenade.mp3`,
+  shockwave: `${base}audio/sfx/shockwave.mp3`,
+  clap: `${base}audio/sfx/clap.mp3`,
+  bossalarm: `${base}audio/sfx/bossalarm.mp3`,
+  bossstep: `${base}audio/sfx/bossstep.mp3`,
+  bossshot: `${base}audio/sfx/bossshot.mp3`,
+  bosshit: `${base}audio/sfx/bosshit.mp3`,
+  bossping: `${base}audio/sfx/bossping.mp3`,
+  bossboom: `${base}audio/sfx/bossboom.mp3`,
+  clapblast: `${base}audio/sfx/clapblast.mp3`,
+  clapbeam: `${base}audio/sfx/clapbeam.mp3`,
 });
 
 // Glassy laser crack with a shimmer ring. Tiny pitch variation so rapid fire doesn't sound looped.

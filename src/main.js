@@ -8,7 +8,9 @@ import { T } from './game/tuning.js';
 import { initAudio, playSample, playFor } from './core/audio.js';
 import { music, musicPlaying } from './core/music.js';
 import { Game } from './game/game.js';
+import { Refraction } from './fx/refract.js';
 import { Hud } from './ui/hud.js';
+import { ComboHud } from './ui/combohud.js';
 import { Callout } from './ui/callout.js';
 import { SettingsMenu } from './ui/settings.js';
 import { Status } from './ui/status.js';
@@ -16,6 +18,8 @@ import { GameOver } from './ui/gameover.js';
 import { Spatial } from './core/spatial.js';
 import { Director } from './game/director.js';
 import { Tally } from './ui/tally.js';
+import { styleOf } from './game/style.js';
+import { StyleTags } from './ui/styletags.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -36,12 +40,53 @@ const hands = [player.hands.right, player.hands.left];
 const bullets = new Bullets(scene);
 const guns = hands.map((h) => new Gun(h.anchor, bullets, particles, scene, camera));
 const game = new Game(scene, particles, player, {});
-const hud = new Hud(hands);
+const refraction = new Refraction(renderer, scene);
+game.initWaves(refraction);
+const hud = new Hud(hands, guns);
+const comboHud = new ComboHud(scene, camera);
+// Boss health bar along the bottom of the combo HUD while the boss is up.
+comboHud.extras.push((g, W) => {
+  if (!game.boss.active) return;
+  const f = game.boss.hp / T.boss.hp, x = 60, w = W - 120, y = 196;
+  g.fillStyle = 'rgba(0,20,6,0.7)';
+  g.beginPath(); g.roundRect(x - 6, y - 6, w + 12, 44, 12); g.fill();
+  g.fillStyle = '#ff3a2a';
+  g.shadowColor = '#ff5a3a'; g.shadowBlur = 14;
+  g.fillRect(x, y, w * f, 32);
+  g.shadowBlur = 0;
+  g.strokeStyle = '#5aff70'; g.lineWidth = 3;
+  g.strokeRect(x, y, w, 32);
+  g.fillStyle = '#d8ffd8'; g.font = 'bold 24px system-ui'; g.textAlign = 'center';
+  g.fillText('BOSS', W / 2, y + 25);
+});
+// Clap charges: small glowing hand icons between the two combos.
+comboHud.extras.push((g, W) => {
+  const n = game.clap.charges;
+  for (let i = 0; i < T.clap.charges; i++) {
+    const x = W / 2 + (i - (T.clap.charges - 1) / 2) * 92, y = 92, on = i < n;
+    g.save();
+    g.translate(x, y);
+    g.fillStyle = on ? '#e8fbff' : 'rgba(255,255,255,0.15)';
+    g.shadowColor = '#bff4ff';
+    g.shadowBlur = on ? 18 : 0;
+    g.beginPath(); g.roundRect(-22, -12, 44, 46, 10); g.fill(); // palm
+    for (let f = 0; f < 4; f++) { g.beginPath(); g.roundRect(-21 + f * 11, -44 + Math.abs(f - 1.5) * 5, 9, 36, 4); g.fill(); }
+    g.beginPath(); g.roundRect(-38, -2, 22, 10, 4); g.fill(); // thumb
+    g.restore();
+  }
+  if (T.clap.charges) { g.fillStyle = n ? '#bff4ff' : 'rgba(255,255,255,0.3)'; g.font = 'bold 26px system-ui'; g.textAlign = 'center'; g.fillText('CLAP', W / 2, 160); }
+});
 const callout = new Callout(scene, camera);
+const styleTags = new StyleTags(scene, camera);
 const settings = new SettingsMenu(scene, player);
 game.onChain = (n) => { if (T.callouts.chain) callout.showChain(n); }; // a chain reaction of 5+ settled
 game.onComboTier = (n) => { if (T.callouts.combo) callout.showCombo(n); }; // a gun's combo hit 5, 10, 15, 20, 30...
 game.guns = guns;
+// Style / air hits: a small tag at the hit, plus a sparkle (pitched up for air).
+game.onStyle = (pos, st) => {
+  styleTags.show(pos, st.kind, st.air, st.gain);
+  playSample('style', { gain: 0.7, rate: st.air ? (st.kind ? 1.3 : 1.15) : 1 });
+};
 // A collected gun pickup lands on the gun that shot it and upgrades it (or the other gun if that one is maxed).
 const status = new Status(camera, renderer);
 const spatial = new Spatial(scene, camera);
@@ -67,10 +112,22 @@ game.pickups.onCollect = (p, hand) => {
     playSample('upgrade', { gain: 0.6, rate: 1.25 });
     return;
   }
-  if (p.kind !== 'gun') return;
+  if (p.kind === 'clap') { // claps for this level (icons in the combo HUD)
+    game.clap.give();
+    for (const h of hands) player.haptic(0.8, 150, h);
+    playSample('upgrade', { gain: 0.8, rate: 0.85 });
+    return;
+  }
+  if (!p.kind.startsWith('gun')) return;
+  // 'gun': one step up the order (or onto the other gun if this one is maxed); 'gun:<weapon>': that
+  // weapon straight away. Either way the ammo refills.
   let i = hands.indexOf(hand);
-  if (guns[i].level >= MAX_LEVEL) i = 1 - i;
-  guns[i].setLevel(guns[i].level + 1);
+  const direct = p.kind.split(':')[1];
+  if (direct) guns[i].setLevel(LEVELS.indexOf(direct));
+  else {
+    if (guns[i].level >= MAX_LEVEL) i = 1 - i;
+    guns[i].setLevel(guns[i].level + 1);
+  }
   guns[i].recoil = 1.5;
   player.haptic(1.0, 200, hands[i]);
   playSample('upgrade', { gain: 0.8 });
@@ -89,9 +146,25 @@ const pellets = [];
 // One trigger pull: every pellet is its own ray; the pull is a miss only if none hit.
 function pull(hand, gun, t) {
   player.getAim(aimO, aimD, hand);
+  // Arriving in a level: only the start button can be shot (no score, no combo either way).
+  if (director.ready) {
+    const tb = director.button.raycast(aimO, aimD);
+    gun.bullet(aimO, aimD, tb, 0);
+    gun.fireFx(aimD, 0);
+    if (tb !== null) director.begin();
+    return;
+  }
   game.stats.shots++;
   const chain = game.beginShot(hand);
   const combo = game.comboOf(hand);
+  game.setStyle(hand, styleOf(player, hand, aimD)); // style / air bonus for every hit of this pull
+  gun.spend();
+  if (gun.weapon === 'grenade') { // one round; hit or miss is judged when it bursts
+    gun.muzzle.getWorldPosition(aimO);
+    game.grenades.fire(aimO, aimD, { hand, chain, style: game.shotStyle[hand.name] });
+    gun.fireFx(aimD, combo.value);
+    return;
+  }
   if (LEVELS[gun.level] === 'beam') {
     gun.startBeam();
     gun.beamChain = chain;
@@ -135,10 +208,8 @@ window.addEventListener('resize', () => {
 
 const timer = new THREE.Timer();
 timer.connect(document);
-renderer.setAnimationLoop((time) => {
-  timer.update(time);
-  const dt = Math.min(timer.getDelta(), 1 / 30);
-  const t = timer.getElapsed();
+// One frame of everything but rendering (also driven by the test scripts via refractal.frame).
+function frame(dt, t) {
   player.update(dt);
   director.update(dt, t);
   music.update();
@@ -147,18 +218,35 @@ renderer.setAnimationLoop((time) => {
   const over = gameOver.update(dt);
   for (let i = 0; i < 2; i++) {
     const hand = hands[i], gun = guns[i];
-    if (!settings.open && !over && director.playing && gun.wantsFire(dt, hand.triggerPressed)) pull(hand, gun, t);
+    if (!settings.open && !over && (director.playing || director.ready) && gun.wantsFire(dt, hand.triggerPressed)) pull(hand, gun, t);
     if (gun.beamT > 0) beam(dt, t, hand, gun);
     gun.update(dt, t);
+    if (T.sights.dot || T.sights.laser) {
+      player.getAim(aimO, aimD, hand);
+      gun.updateSights(aimO, aimD, game.peek(aimO, aimD));
+    } else gun.updateSights(aimO, aimD, null);
   }
   bullets.update(dt);
   game.update(dt, t);
   hud.update(dt, game);
+  comboHud.update(dt, [game.combos.left, game.combos.right], `${game.clap.charges}|${game.boss.active ? game.boss.hp : -1}`);
   game.pixelScale = renderer.xr.isPresenting ? 800 // Quest 2 eye buffer
     : renderer.domElement.height / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
   status.update(dt, game, t);
   spatial.update(dt, game);
   callout.update(dt);
+  styleTags.update(dt);
   particles.update(dt, pointScale());
+}
+window.refractal.frame = frame;
+window.refractal.refraction = refraction;
+// HUD bits aren't part of the world: keep them out of the refracted copy.
+refraction.hide.push(comboHud.mesh, status.panel, status.vignette, ...guns.map((g) => g.model));
+
+renderer.setAnimationLoop((time) => {
+  timer.update(time);
+  const dt = Math.min(timer.getDelta(), 1 / 30);
+  frame(dt, timer.getElapsed());
+  refraction.prepass(camera); // only while a shockwave is alive
   renderer.render(scene, camera);
 });

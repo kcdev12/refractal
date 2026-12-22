@@ -8,6 +8,7 @@ import { buildWarpDeck } from '../levels/warpdeck.js';
 import { buildBattle } from '../levels/battle.js';
 import { buildMono } from '../levels/mono.js';
 import { Tunnel } from '../levels/tunnel.js';
+import { StartButton } from '../ui/startbutton.js';
 
 // The level director. Each level lasts about 3 minutes: calm at first, ramping
 // to a chaotic finale where the sky clumps up and chain reactions go off on
@@ -20,7 +21,7 @@ export const LEVELS = [
   { name: 'Alien desert', build: buildDesert, palette: 'desert', music: 'desert', accent: '#ffb060',
     allow: { lightning: 1, paint: 1, mandelbrot: 1 }, enemiesFrom: 0.5 },
   { name: 'Warp speed', build: buildWarpDeck, palette: 'warp', music: 'warp', accent: '#7fd4ff',
-    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 0.6 }, enemiesFrom: 0.3 },
+    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 0.6 }, enemiesFrom: 0.3, boss: true },
   { name: 'Fleet battle', build: buildBattle, palette: 'battle', music: 'battle', accent: '#ff4a3a',
     allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1 }, enemiesFrom: 0.15 },
   { name: 'Monochrome', build: buildMono, palette: 'mono', music: 'mono', accent: '#ffffff',
@@ -35,6 +36,7 @@ export class Director {
   constructor({ scene, game, player, spatial, tally, guns, callout }) {
     Object.assign(this, { scene, game, player, spatial, tally, guns, callout });
     this.tunnel = new Tunnel(scene);
+    this.button = new StartButton(scene, game.particles);
     this.env = null;
     this.ambience = [];
     this.onLevel = null; // (level def, index) => void, e.g. music
@@ -44,7 +46,8 @@ export class Director {
   get def() { return LEVELS[this.index % LEVELS.length]; }
   get loop() { return Math.floor(this.index / LEVELS.length); }
   get scale() { return Math.pow(T.level.loopScale, this.loop); }
-  get playing() { return this.state === 'play' || this.state === 'clear'; }
+  get playing() { return this.state === 'play' || this.state === 'clear' || this.state === 'boss'; }
+  get ready() { return this.state === 'ready'; }
 
   restart() {
     if (this.index !== 0) this._teardown(); // back to the beach
@@ -61,11 +64,16 @@ export class Director {
     this.env.group.visible = true;
     const g = this.game;
     g.levelBestChain = 0;
-    g.spawning = true;
+    g.clap.charges = 0; // claps are per level
+    // Nothing spawns until you shoot the start button on the floor in front of you.
+    g.spawning = false;
+    g.active = false;
+    g.enemies.rate = g.crawlers.rate = 0;
     g.finale = false;
     g.levelIndex = index;
-    this.state = 'play';
+    this.state = 'ready';
     this.t = 0;
+    this.button.show(this.player, (x, z) => g.groundY(x, z));
     this.stats = { score: g.score, shots: g.stats.shots, hits: g.stats.hits, combo: 0 };
     this.player.rig.position.set(0, 0, 3);
     this.player.vy = 0;
@@ -85,6 +93,20 @@ export class Director {
     for (const gun of this.guns) gun.setMono?.(def.palette === 'mono');
   }
 
+  // The start button was shot: the level begins.
+  begin() {
+    if (this.state !== 'ready') return;
+    const g = this.game;
+    this.button.burst();
+    playSample('upgrade', { gain: 0.9, rate: 1.1 });
+    this.state = 'play';
+    this.t = 0;
+    g.spawning = true;
+    g.active = true;
+    g.spawnTimer = 0;
+    this.stats = { score: g.score, shots: g.stats.shots, hits: g.stats.hits, combo: 0 };
+  }
+
   _teardown() {
     for (const a of this.ambience) this.spatial.removeFixed(a);
     this.ambience.length = 0;
@@ -100,6 +122,7 @@ export class Director {
       this.env.update(t, dt);
       this.env.follow(this.player.rig.position, this.game.pixelScale);
     }
+    this.button.update(dt, t);
     if (g.over) return;
     for (const k in g.combos) this.stats.combo = Math.max(this.stats.combo, g.combos[k].value);
 
@@ -114,14 +137,40 @@ export class Director {
       g.finale = L.duration - this.t < L.finale;
       const enemiesOn = def.enemiesFrom >= 0 && p >= def.enemiesFrom;
       g.enemies.rate = enemiesOn ? lerp(L.enemyCalm, L.enemyPeak, r) * (def.enemyBoost || 1) * s : 0;
-      if (this.t >= L.duration) this._clear();
+      g.crawlers.rate = g.enemies.rate; // crawlers come in on the same levels as the critters
+      if (this.t >= L.duration) {
+        if (def.boss && T.boss.enabled) this._startBoss();
+        else this._clear();
+      }
     } else if (this.state === 'clear') {
       this.t += dt;
-      // Level over: the sky detonates; once it's empty (or after a moment), warp.
-      if ((g.crystals.count === 0 && this.t > 1.5) || this.t > 5) this._startWarp();
+      // Level over: the sky detonates while the voice says "Level N clear" ... "Prepare for warp
+      // speed"; a beat after that, the warp launches.
+      if (!this.saidWarp && this.t >= T.level.clearVoiceGap) {
+        this.saidWarp = true;
+        if (T.callouts.level) this.callout?.prepareForWarp?.();
+      }
+      if (this.t >= T.level.clearVoiceGap * 2 + T.level.clearPause && (g.crystals.count === 0 || this.t > 8)) this._startWarp();
     } else if (this.state === 'warp') {
       this._warp(dt);
     }
+  }
+
+  // The warp-speed level ends in a boss fight: the critters and crawlers go, a few crystals stay
+  // (to keep combos going), and the level only clears once the boss is down.
+  _startBoss() {
+    const g = this.game;
+    this.state = 'boss';
+    this.t = 0;
+    g.finale = false;
+    g.enemies.rate = g.crawlers.rate = 0;
+    for (const e of [...g.enemies.list]) g.enemies.kill(e, _cam.set(0, 1, 0));
+    for (const e of [...g.crawlers.list]) g.crawlers.kill(e, _cam.set(0, 1, 0));
+    g.aliveTarget = T.boss.crystals;
+    g.spawnInterval = 0.6;
+    g.boss.onDefeated = () => this._clear();
+    g.boss.start();
+    this.callout?.showText?.('BOSS');
   }
 
   // Time's up: stop spawning and set off everything still in the sky.
@@ -131,8 +180,9 @@ export class Director {
     this.t = 0;
     g.spawning = false;
     g.finale = false;
-    g.enemies.rate = 0;
+    g.enemies.rate = g.crawlers.rate = 0;
     for (const e of [...g.enemies.list]) g.enemies.kill(e, _cam.set(0, 1, 0));
+    for (const e of [...g.crawlers.list]) g.crawlers.kill(e, _cam.set(0, 1, 0));
     const list = g.crystals.list;
     g.player.camera.getWorldPosition(_cam);
     for (const c of list) {
@@ -140,7 +190,10 @@ export class Director {
       c.pendingEnergy = 2 * T.explosionScale;
       c.pendingChain = null;
     }
-    this.callout?.showText?.('LEVEL CLEAR');
+    this.saidWarp = false;
+    if (T.callouts.level) this.callout?.levelClear?.(this.index + 1);
+    else this.callout?.showText?.('LEVEL CLEAR');
+    g.active = false;
   }
 
   _startWarp() {
@@ -212,7 +265,7 @@ export class Director {
     this.tally.update(dt);
     if (w >= W) {
       this.tunnel.setFlash(0);
-      this.state = 'play';
+      this.state = 'ready'; // look around; shoot the start button to begin
     }
   }
 }

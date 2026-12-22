@@ -471,6 +471,7 @@ export function buildDesert(scene) {
   const env = {
     group,
     sky: skyU,
+    ground: duneHeight, // crawlers and grenades follow the dunes
     ambience,
     handles: null, // the director fills in the spatial emitters (same order as ambience)
     update(t) {
