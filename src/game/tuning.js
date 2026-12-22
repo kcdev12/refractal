@@ -90,6 +90,12 @@ export const T = {
   // ammo: shots a power-up holds (one per trigger pull; a beam pull is one shot); at 0 it drops back to
   // the base gun. A glow on the gun fades as the ammo runs down.
   guns: { ammo: 30, spreadDeg: 2.5, scatterDeg: 7, scatterPellets: 9, beamTime: 1.0, beamRadius: 0.5, beamHitRadius: 0.7 },
+  // Grenade launcher: rounds fly at speed (m/s) with low gravity and burst on contact or after fuse s.
+  // The shockwave's front reaches radius m (x(0.75 + 0.25 x tier power)) in time s; a round that lands
+  // on the ground makes a low pulse groundScale times wider along the ground (and groundHeight m up).
+  // refraction: bend the scene through the wave (an extra low-res render per eye while a wave is alive);
+  // refractRes: that render's size vs the eye; refract: how hard it bends.
+  grenade: { speed: 24, gravity: 5, fuse: 2.2, radius: 6, time: 0.9, groundScale: 1.6, groundHeight: 1.5, refraction: true, refractRes: 0.5, refract: 0.13 },
   // Floating pickups: first gun pickup after gunFirst s, then about every gunEvery s; hearts about every
   // heartEvery s while you're hurt. They hover for stay s.
   // direct: share of gun drops that are a top weapon (scatter, beam, grenade) instead of a one-step upgrade.

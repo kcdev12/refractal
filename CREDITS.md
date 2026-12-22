@@ -29,6 +29,9 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs878324.mp3 | [8-Bit Explosion](https://freesound.org/s/878324/) | Qvantor | voxel critter destroyed |
 | fs475005.mp3 | [Synth Bass Drop Impact](https://freesound.org/s/475005/) | AlexLane | hurt (critter reached you) |
 | fs511485.mp3 | [cartoon_wink_magic_sparkle.wav](https://freesound.org/s/511485/) | MLaudio | style / air hit cue |
+| fs470709.mp3 | [Futuristic Grenade Launcher](https://freesound.org/s/470709/) | PedroGuyman | grenade launcher shot |
+| fs110819.mp3 | [Shockwave.mp3](https://freesound.org/s/110819/) | TristanLuigi | grenade shockwave |
+| fs881278.mp3 | [EMP Blast](https://freesound.org/s/881278/) | Qvantor | grenade shockwave (tail) |
 | fs577966.mp3 | [Paint splash](https://freesound.org/s/577966/) | colorsCrimsonTea | paint break (splat) |
 | fs807962.mp3 | [splash 1b](https://freesound.org/s/807962/) | Logicogonist | paint break (splash) |
 | fs667273.mp3 | [Bottle Slosh 2](https://freesound.org/s/667273/) | alegemaate | paint break (slosh) |

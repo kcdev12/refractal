@@ -9,7 +9,10 @@ import { Bulbs } from '../fx/bulbs.js';
 import { Wells } from '../fx/wells.js';
 import { Pickups } from './pickups.js';
 import { Enemies } from './enemies.js';
+import { Grenades } from './grenades.js';
+import { Shockwaves } from '../fx/shockwave.js';
 import { playShatter, playSample } from '../core/audio.js';
+import { PAL } from './palette.js';
 
 const _v = new THREE.Vector3();
 const _d = new THREE.Vector3();
@@ -27,6 +30,7 @@ function rayTouches(o, d, p, r) {
 
 export class Game {
   constructor(scene, particles, player, skyUniforms) {
+    this.scene = scene;
     this.particles = particles;
     this.player = player;
     this.crystals = new Crystals(scene, particles);
@@ -60,6 +64,9 @@ export class Game {
     this.onChain = null; // (tier 5..100, size) => void: a chain reaction of chainMin+ crystals settled
     this.onComboTier = null; // (combo, hand) => void: a gun's combo reached a callout tier
     this.pickups = new Pickups(scene, particles, player);
+    this.grenades = new Grenades(scene, particles, this);
+    this.waves = null; // Shockwaves, made once main.js hands over the refraction pass (initWaves)
+    this.killWaves = []; // shockwaves that shatter what their front passes
     this.enemies = new Enemies(scene, particles, this.shards, player);
     this.guns = []; // set by main: upgrade levels decide whether gun pickups still spawn
     this.pickupTimer = { gun: T.pickups.gunFirst, heart: T.pickups.heartEvery };
@@ -106,6 +113,105 @@ export class Game {
   }
 
   comboOf(hand) { return this.combos[hand.name]; }
+
+  initWaves(refraction) { this.waves = new Shockwaves(this.scene, refraction); }
+
+  // Ground height under (x, z): the level's own terrain if it has one, else 0.
+  groundY(x, z) { return this.director?.env?.ground?.(x, z) ?? 0; }
+
+  // Everything a grenade can hit besides crystals: { pos, radius, kind, ref }.
+  targetsForGrenade() {
+    const out = this._tg || (this._tg = []);
+    out.length = 0;
+    for (const e of this.enemies.list) out.push({ pos: e.pos, radius: this.enemies.radius, kind: 'critter', ref: e });
+    return out;
+  }
+
+  // A grenade round burst: a direct impact counts as a direct hit; then a big shockwave (air) or a
+  // low pulse spreading along the ground. Everything its front passes shatters, as chain kills.
+  grenadeBurst(g, hit, ground) {
+    const G = T.grenade, hand = g.hand, chain = g.chain;
+    const prevCtx = this._ctx;
+    this._ctx = chain;
+    g.direct = false;
+    const st = g.style;
+    if (hit) {
+      g.direct = true;
+      this.stats.hits++;
+      this._comboHit(hand, st.gain);
+      if (st.gain > 1) this.onStyle?.(g.pos, st);
+      this.player.haptic(1.0, 60, hand);
+      if (hit.crystal) this.shatter(hit.crystal, this.comboOf(hand).power, g.vel.clone().normalize(), false, chain);
+      else this._killTarget(hit.enemy, g.vel.clone().normalize(), hand);
+    }
+    this._ctx = prevCtx;
+    const power = this.comboOf(hand).power;
+    const R = G.radius * (0.75 + 0.25 * power) * (ground ? G.groundScale : 1);
+    const pos = g.pos.clone();
+    if (ground) pos.y = this.groundY(pos.x, pos.z);
+    const w = this.waves?.spawn(pos, R, { time: G.time, ground, amp: G.refract, tint: 0.5 + Math.random() * 0.5 });
+    this.killWaves.push({ w, pos, R, ground, power, chain, hand, g, kills: 0, t: 0 });
+    playSample('shockwave', { gain: 1, rate: 0.95 + Math.random() * 0.1 });
+    const c = _c.copy(PAL.cur.bullet[1]);
+    this.particles.emit(pos.x, pos.y, pos.z, 0, 0, 0, WHITE, 2.5, 0.15);
+    this.particles.emit(pos.x, pos.y, pos.z, 0, 0, 0, c, 6, 0.35);
+    for (let i = 0; i < 24; i++) {
+      _d.set(Math.random() - 0.5, ground ? Math.random() * 0.3 : Math.random() - 0.5, Math.random() - 0.5).normalize();
+      this.particles.emit(pos.x, pos.y, pos.z, _d.x * 14, _d.y * 14, _d.z * 14, c, 0.25, 0.5, 1);
+    }
+    for (const hnd of Object.values(this.player.hands)) this.player.haptic(0.6, 120, hnd);
+  }
+
+  // A critter / crawler shattered by a grenade, a clap or a wave (chain kills don't hurt them otherwise).
+  _killTarget(target, dir, hand) {
+    if (target.kind === 'critter') this.enemies.kill(target.ref, dir);
+    else target.kill?.(dir);
+    this.addKill(hand);
+  }
+
+  // Shockwave fronts: everything the front has passed shatters (chain kills of that trigger pull).
+  _updateKillWaves(dt) {
+    for (let i = this.killWaves.length - 1; i >= 0; i--) {
+      const k = this.killWaves[i];
+      k.t += dt;
+      const f = Math.min(1, k.t / T.grenade.time);
+      const front = k.R * (1 - Math.pow(1 - f, 2.2));
+      if (k.chain) k.chain.last = this.now;
+      const inside = (p, r) => {
+        _v.subVectors(p, k.pos);
+        if (k.ground) {
+          if (_v.y > T.grenade.groundHeight + front * 0.22) return false;
+          _v.y = 0;
+        }
+        return _v.length() - r <= front;
+      };
+      const prev = this._ctx;
+      this._ctx = k.chain;
+      const list = this.crystals.list;
+      for (let j = list.length - 1; j >= 0; j--) {
+        const c = list[j];
+        if (c.pending > 0 || !inside(c.pos, c.radius)) continue;
+        _d.subVectors(c.pos, k.pos).normalize();
+        this.shatter(c, k.power * T.chainKeep, _d, true, k.chain);
+        k.kills++;
+      }
+      for (const e of [...this.targetsForGrenade()]) {
+        if (!inside(e.pos, e.radius)) continue;
+        _d.subVectors(e.pos, k.pos).normalize();
+        this._killTarget(e, _d, k.hand);
+        if (k.chain) k.chain.count++;
+        k.kills++;
+      }
+      this._ctx = prev;
+      if (f >= 1) {
+        this.killWaves.splice(i, 1);
+        // The trigger pull: a hit if the round struck something or the wave broke anything, else a miss.
+        if (k.g && !k.g.direct) {
+          if (k.kills) { this.stats.hits++; this._comboHit(k.hand, k.g.style.gain); } else this.comboOf(k.hand).miss();
+        }
+      }
+    }
+  }
 
   // The style of this gun's trigger pull (main.js sets it before the pull's rays).
   setStyle(hand, st) { this.shotStyle[hand.name] = st || NEUTRAL; }
@@ -226,6 +332,9 @@ export class Game {
     this.wells.list.length = 0;
     this.bulbs.clear();
     this.chains.clear();
+    this.grenades.clear();
+    this.killWaves.length = 0;
+    this.waves?.clear();
   }
 
   // Start over (game over): empty sky, full health, score 0, guns back to single shot, level 1.
@@ -236,6 +345,9 @@ export class Game {
     for (const w of this.wells.list) w.mesh.visible = false;
     this.wells.list.length = 0;
     this.bulbs.clear();
+    this.grenades.clear();
+    this.killWaves.length = 0;
+    this.waves?.clear();
     for (const k in this.combos) { this.combos[k].reset(); this.combos[k].best = 0; }
     this.chains.clear();
     this.levelBestChain = this.bestChain = 0;
@@ -420,6 +532,9 @@ export class Game {
       }
     }
 
+    if (!this.over) this.grenades.update(dt, t);
+    this._updateKillWaves(dt);
+    if (this.waves) { this.player.camera.getWorldPosition(_v); this.waves.update(dt, _v); }
     this.shards.update(dt, this.crystals, this.onShardHit);
     this.paint.update(dt, this.crystals, this.onShardHit);
     this.bolts.update(dt);

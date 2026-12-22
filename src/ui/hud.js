@@ -18,6 +18,7 @@ class GunPanel {
     );
     this.panel.position.set(0, 0.06, 0.02);
     this.panel.rotation.x = -0.6;
+    this.panel.renderOrder = 10; // after the shockwave shells (see gun.js)
     anchor.add(this.panel);
     this.last = '';
   }

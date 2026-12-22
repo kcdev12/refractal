@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { T } from './tuning.js';
-import { playShot } from '../core/audio.js';
+import { playShot, playSample } from '../core/audio.js';
 import { bulletColor } from '../fx/bullets.js';
 import { PAL, gradient } from './palette.js';
 import { basis } from './crystaltypes/common.js';
@@ -10,7 +10,7 @@ const FLASH_TIME = 0.045;
 const MAX_RANGE = 120;
 
 // Upgrade levels, in pickup order.
-export const LEVELS = ['single', 'double', 'triple', 'scatter', 'beam'];
+export const LEVELS = ['single', 'double', 'triple', 'scatter', 'beam', 'grenade'];
 export const MAX_LEVEL = LEVELS.length - 1;
 
 function flashTexture() {
@@ -133,6 +133,11 @@ export class Gun {
         box(0.08, 0.012, 0.012, gl, 0, 0.03, -0.12)),
       part(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.24, 10).rotateX(Math.PI / 2).translate(0, 0, -0.08), gl),
         new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.008, 6, 16).translate(0, 0, -0.2), gl)),
+      // Grenade launcher: a fat short tube over the barrel, a drum magazine and a glowing bore.
+      part(new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.17, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0.012, -0.13), b),
+        new THREE.Mesh(new THREE.CircleGeometry(0.028, 10).translate(0, 0.012, -0.216), gl),
+        new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.045, 12).rotateZ(Math.PI / 2).translate(0, -0.035, -0.04), b),
+        new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.006, 4, 16).rotateY(Math.PI / 2).translate(0, -0.035, -0.04), gl)),
     ];
     this.level = 0;
 
@@ -187,6 +192,9 @@ export class Gun {
     this.sight.add(frame, post, lens);
     this.sight.visible = false;
     this.model.add(this.sight);
+    // The gun draws after the shockwave shells (renderOrder 8), so a wave around you never hides it.
+    for (const m of [this.body, this.glow, sightMat]) m.transparent = true;
+    this.model.traverse((o) => { if (o.isMesh) o.renderOrder = 9; });
     this.dot = new THREE.Sprite(new THREE.SpriteMaterial({
       map: dotTexture(), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true,
     }));
@@ -262,7 +270,8 @@ export class Gun {
 
   // Muzzle flash, recoil, sound, sparks. One per trigger pull.
   fireFx(dir, combo) {
-    playShot();
+    if (this.weapon === 'grenade') playSample('grenade', { gain: 0.9, rate: 0.95 + Math.random() * 0.1 });
+    else playShot();
     this.flashT = FLASH_TIME;
     this.flash.visible = true;
     this.flash.material.rotation = Math.random() * Math.PI;

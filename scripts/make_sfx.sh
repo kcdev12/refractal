@@ -78,6 +78,17 @@ norm "$tmp/go.wav" $out/gameover.mp3
 ffmpeg -loglevel error -y -i $src/fs511485.mp3 -af "atrim=0:1.0,afade=t=out:st=0.6:d=0.4" "$tmp/st.wav"
 norm "$tmp/st.wav" $out/style.mp3
 
+# Grenade launcher: a futuristic launcher thump.
+ffmpeg -loglevel error -y -i $src/fs470709.mp3 -af "atrim=0:1.1,afade=t=out:st=0.7:d=0.4" "$tmp/gl.wav"
+norm "$tmp/gl.wav" $out/grenade.mp3
+
+# Grenade shockwave: a shockwave whomp over an EMP blast's warbling tail.
+ffmpeg -loglevel error -y -i $src/fs110819.mp3 -i $src/fs881278.mp3 -filter_complex "\
+[0]aresample=44100,volume=1.0[a];\
+[1]aresample=44100,atrim=0:2.4,afade=t=out:st=1.6:d=0.8,volume=0.7[b];\
+[a][b]amix=inputs=2:normalize=0" "$tmp/sw.wav"
+norm "$tmp/sw.wav" $out/shockwave.mp3
+
 # Warp entry: a drive spooling up.
 ffmpeg -loglevel error -y -i $src/fs630037.mp3 -af "afade=t=out:st=1.2:d=0.4" "$tmp/w.wav"
 norm "$tmp/w.wav" $out/warpin.mp3

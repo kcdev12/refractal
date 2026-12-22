@@ -72,6 +72,7 @@ export function weaponKind(weapon, ringColor) {
 }
 KINDS['gun:scatter'] = weaponKind('scatter', 0x40e0ff);
 KINDS['gun:beam'] = weaponKind('beam', 0xff50e0);
+KINDS['gun:grenade'] = weaponKind('grenade', 0xffa030);
 
 function heartGeometry() {
   const s = new THREE.Shape();

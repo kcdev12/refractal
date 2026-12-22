@@ -8,6 +8,7 @@ import { T } from './game/tuning.js';
 import { initAudio, playSample, playFor } from './core/audio.js';
 import { music, musicPlaying } from './core/music.js';
 import { Game } from './game/game.js';
+import { Refraction } from './fx/refract.js';
 import { Hud } from './ui/hud.js';
 import { ComboHud } from './ui/combohud.js';
 import { Callout } from './ui/callout.js';
@@ -39,6 +40,8 @@ const hands = [player.hands.right, player.hands.left];
 const bullets = new Bullets(scene);
 const guns = hands.map((h) => new Gun(h.anchor, bullets, particles, scene, camera));
 const game = new Game(scene, particles, player, {});
+const refraction = new Refraction(renderer, scene);
+game.initWaves(refraction);
 const hud = new Hud(hands, guns);
 const comboHud = new ComboHud(scene, camera);
 const callout = new Callout(scene, camera);
@@ -110,6 +113,12 @@ function pull(hand, gun, t) {
   const combo = game.comboOf(hand);
   game.setStyle(hand, styleOf(player, hand, aimD)); // style / air bonus for every hit of this pull
   gun.spend();
+  if (gun.weapon === 'grenade') { // one round; hit or miss is judged when it bursts
+    gun.muzzle.getWorldPosition(aimO);
+    game.grenades.fire(aimO, aimD, { hand, chain, style: game.shotStyle[hand.name] });
+    gun.fireFx(aimD, combo.value);
+    return;
+  }
   if (LEVELS[gun.level] === 'beam') {
     gun.startBeam();
     gun.beamChain = chain;
@@ -184,10 +193,14 @@ function frame(dt, t) {
   particles.update(dt, pointScale());
 }
 window.refractal.frame = frame;
+window.refractal.refraction = refraction;
+// HUD bits aren't part of the world: keep them out of the refracted copy.
+refraction.hide.push(comboHud.mesh, status.panel, status.vignette, ...guns.map((g) => g.model));
 
 renderer.setAnimationLoop((time) => {
   timer.update(time);
   const dt = Math.min(timer.getDelta(), 1 / 30);
   frame(dt, timer.getElapsed());
+  refraction.prepass(camera); // only while a shockwave is alive
   renderer.render(scene, camera);
 });
