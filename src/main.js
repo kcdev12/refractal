@@ -44,6 +44,23 @@ const refraction = new Refraction(renderer, scene);
 game.initWaves(refraction);
 const hud = new Hud(hands, guns);
 const comboHud = new ComboHud(scene, camera);
+// Clap charges: small glowing hand icons between the two combos.
+comboHud.extras.push((g, W) => {
+  const n = game.clap.charges;
+  for (let i = 0; i < T.clap.charges; i++) {
+    const x = W / 2 + (i - (T.clap.charges - 1) / 2) * 92, y = 92, on = i < n;
+    g.save();
+    g.translate(x, y);
+    g.fillStyle = on ? '#e8fbff' : 'rgba(255,255,255,0.15)';
+    g.shadowColor = '#bff4ff';
+    g.shadowBlur = on ? 18 : 0;
+    g.beginPath(); g.roundRect(-22, -12, 44, 46, 10); g.fill(); // palm
+    for (let f = 0; f < 4; f++) { g.beginPath(); g.roundRect(-21 + f * 11, -44 + Math.abs(f - 1.5) * 5, 9, 36, 4); g.fill(); }
+    g.beginPath(); g.roundRect(-38, -2, 22, 10, 4); g.fill(); // thumb
+    g.restore();
+  }
+  if (T.clap.charges) { g.fillStyle = n ? '#bff4ff' : 'rgba(255,255,255,0.3)'; g.font = 'bold 26px system-ui'; g.textAlign = 'center'; g.fillText('CLAP', W / 2, 160); }
+});
 const callout = new Callout(scene, camera);
 const styleTags = new StyleTags(scene, camera);
 const settings = new SettingsMenu(scene, player);
@@ -78,6 +95,12 @@ game.pickups.onCollect = (p, hand) => {
     game.heal(T.health.heal);
     player.haptic(0.8, 150, hand);
     playSample('upgrade', { gain: 0.6, rate: 1.25 });
+    return;
+  }
+  if (p.kind === 'clap') { // claps for this level (icons in the combo HUD)
+    game.clap.give();
+    for (const h of hands) player.haptic(0.8, 150, h);
+    playSample('upgrade', { gain: 0.8, rate: 0.85 });
     return;
   }
   if (!p.kind.startsWith('gun')) return;
@@ -183,7 +206,7 @@ function frame(dt, t) {
   bullets.update(dt);
   game.update(dt, t);
   hud.update(dt, game);
-  comboHud.update(dt, [game.combos.left, game.combos.right]);
+  comboHud.update(dt, [game.combos.left, game.combos.right], `${game.clap.charges}`);
   game.pixelScale = renderer.xr.isPresenting ? 800 // Quest 2 eye buffer
     : renderer.domElement.height / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
   status.update(dt, game, t);

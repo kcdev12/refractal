@@ -61,6 +61,7 @@ export class Director {
     this.env.group.visible = true;
     const g = this.game;
     g.levelBestChain = 0;
+    g.clap.charges = 0; // claps are per level
     g.spawning = true;
     g.finale = false;
     g.levelIndex = index;

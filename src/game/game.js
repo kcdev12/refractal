@@ -11,6 +11,7 @@ import { Pickups } from './pickups.js';
 import { Enemies } from './enemies.js';
 import { Grenades } from './grenades.js';
 import { Crawlers } from './crawlers.js';
+import { Clap } from './clap.js';
 import { Shockwaves } from '../fx/shockwave.js';
 import { playShatter, playSample } from '../core/audio.js';
 import { PAL } from './palette.js';
@@ -66,6 +67,7 @@ export class Game {
     this.onComboTier = null; // (combo, hand) => void: a gun's combo reached a callout tier
     this.pickups = new Pickups(scene, particles, player);
     this.grenades = new Grenades(scene, particles, this);
+    this.clap = new Clap(scene, particles, this);
     this.waves = null; // Shockwaves, made once main.js hands over the refraction pass (initWaves)
     this.killWaves = []; // shockwaves that shatter what their front passes
     this.enemies = new Enemies(scene, particles, this.shards, player);
@@ -165,6 +167,35 @@ export class Game {
     for (const hnd of Object.values(this.player.hands)) this.player.haptic(0.6, 120, hnd);
   }
 
+  // A sphere of destruction (the overhead clap): a shockwave from pos out to radius R over time s;
+  // everything its front passes shatters as part of chain.
+  killSphere(pos, R, time, chain) {
+    const hand = chain?.hand || this.player.hands.right;
+    const power = Math.max(this.combos.right.power, this.combos.left.power, 2 * T.explosionScale);
+    this.waves?.spawn(pos, R, { time, amp: T.grenade.refract * 1.2, tint: 1 });
+    this.killWaves.push({ pos: pos.clone(), R, ground: false, power, chain, hand, g: null, kills: 0, t: 0, time });
+  }
+
+  // Everything within r of the ray shatters (the clap beam): crystals, critters, crawlers.
+  killAlongRay(o, dir, r, chain) {
+    const hand = chain?.hand || this.player.hands.right;
+    const power = Math.max(this.combos.right.power, this.combos.left.power, 2 * T.explosionScale);
+    const prev = this._ctx;
+    this._ctx = chain;
+    const list = this.crystals.list;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const c = list[i];
+      if (c.pending > 0 || !rayTouches(o, dir, c.pos, c.radius + r)) continue;
+      this.shatter(c, power * T.chainKeep, dir, true, chain);
+    }
+    for (const e of [...this.targetsForGrenade()]) {
+      if (!rayTouches(o, dir, e.pos, e.radius + r)) continue;
+      this._killTarget(e, dir, hand);
+      if (chain) chain.count++;
+    }
+    this._ctx = prev;
+  }
+
   // A critter / crawler shattered by a grenade, a clap or a wave (chain kills don't hurt them otherwise).
   _killTarget(target, dir, hand) {
     if (target.kind === 'critter') this.enemies.kill(target.ref, dir);
@@ -177,7 +208,7 @@ export class Game {
     for (let i = this.killWaves.length - 1; i >= 0; i--) {
       const k = this.killWaves[i];
       k.t += dt;
-      const f = Math.min(1, k.t / T.grenade.time);
+      const f = Math.min(1, k.t / (k.time || T.grenade.time));
       const front = k.R * (1 - Math.pow(1 - f, 2.2));
       if (k.chain) k.chain.last = this.now;
       const inside = (p, r) => {
@@ -351,6 +382,7 @@ export class Game {
     this.bulbs.clear();
     this.chains.clear();
     this.grenades.clear();
+    this.clap.clear();
     this.killWaves.length = 0;
     this.waves?.clear();
   }
@@ -365,6 +397,7 @@ export class Game {
     this.wells.list.length = 0;
     this.bulbs.clear();
     this.grenades.clear();
+    this.clap.clear();
     this.killWaves.length = 0;
     this.waves?.clear();
     for (const k in this.combos) { this.combos[k].reset(); this.combos[k].best = 0; }
@@ -377,6 +410,7 @@ export class Game {
     this.finale = false;
     this.nextSupernova = { right: T.supernovaCombo, left: T.supernovaCombo };
     this.pickupTimer = { gun: T.pickups.gunFirst, heart: T.pickups.heartEvery };
+    this.clap.charges = 0;
     this.stats = { shots: 0, hits: 0, chains: 0 };
     for (const g of this.guns) g.setLevel(0);
     this.onReset?.();
@@ -390,6 +424,12 @@ export class Game {
         this.pickups.spawn('heart');
         this.pickupTimer.heart = T.pickups.heartEvery * (0.75 + Math.random() * 0.5);
       }
+    }
+    // Clap power-up: now and then, while you have no claps left.
+    this.pickupTimer.clap = (this.pickupTimer.clap ?? T.clap.first) - dt;
+    if (this.pickupTimer.clap <= 0 && this.clap.charges === 0 && !this.pickups.list.some((p) => p.kind === 'clap')) {
+      this.pickups.spawn('clap');
+      this.pickupTimer.clap = T.clap.every * (0.75 + Math.random() * 0.5);
     }
     // Gun drops: one at a time, often. Some are a top weapon straight away (no working up through
     // double and triple first); the rest are a one-step upgrade. Either one refills the ammo.
@@ -551,7 +591,7 @@ export class Game {
       }
     }
 
-    if (!this.over) this.grenades.update(dt, t);
+    if (!this.over) { this.grenades.update(dt, t); this.clap.update(dt, t); }
     this._updateKillWaves(dt);
     if (this.waves) { this.player.camera.getWorldPosition(_v); this.waves.update(dt, _v); }
     this.shards.update(dt, this.crystals, this.onShardHit);

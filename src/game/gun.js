@@ -67,7 +67,7 @@ export function gunShape(body, glow) {
 
 // Beam: a camera-facing ribbon along the aim (reads from any angle, including
 // looking down it), tapered at the muzzle, with scrolling bands; colour follows the combo.
-const beamVert = /* glsl */ `
+export const beamVert = /* glsl */ `
 uniform float uLen;
 varying vec2 vUv;
 void main() {
@@ -77,7 +77,7 @@ void main() {
   p.x *= (smoothstep(0.0, 1.0 / uLen, uv.y) * 0.6 + 0.4) * (1.0 + uv.y * uLen / 12.0);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }`;
-const beamFrag = /* glsl */ `
+export const beamFrag = /* glsl */ `
 uniform float uTime; uniform float uAlpha; uniform vec3 uColor; uniform float uLen;
 varying vec2 vUv;
 void main() {

@@ -89,6 +89,18 @@ ffmpeg -loglevel error -y -i $src/fs110819.mp3 -i $src/fs881278.mp3 -filter_comp
 [a][b]amix=inputs=2:normalize=0" "$tmp/sw.wav"
 norm "$tmp/sw.wav" $out/shockwave.mp3
 
+# Clap: a sharp hand clap.
+ffmpeg -loglevel error -y -i $src/fs493717.mp3 -af "afade=t=out:st=0.3:d=0.2" "$tmp/cl.wav"
+norm "$tmp/cl.wav" $out/clap.mp3
+
+# Overhead clap blast: a huge explosion's shockwave.
+ffmpeg -loglevel error -y -i $src/fs366091.mp3 -af "afade=t=out:st=2.2:d=0.6" "$tmp/cb.wav"
+norm "$tmp/cb.wav" $out/clapblast.mp3
+
+# Clap beam: a 3.5 s slice of a large energy beam (cut to the beam time in game).
+ffmpeg -loglevel error -y -i $src/fs651108.mp3 -af "atrim=2:5.5,asetpts=PTS-STARTPTS,afade=t=in:d=0.05" "$tmp/cbm.wav"
+norm "$tmp/cbm.wav" $out/clapbeam.mp3
+
 # Warp entry: a drive spooling up.
 ffmpeg -loglevel error -y -i $src/fs630037.mp3 -af "afade=t=out:st=1.2:d=0.4" "$tmp/w.wav"
 norm "$tmp/w.wav" $out/warpin.mp3
