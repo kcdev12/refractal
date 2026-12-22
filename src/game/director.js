@@ -114,6 +114,7 @@ export class Director {
       g.finale = L.duration - this.t < L.finale;
       const enemiesOn = def.enemiesFrom >= 0 && p >= def.enemiesFrom;
       g.enemies.rate = enemiesOn ? lerp(L.enemyCalm, L.enemyPeak, r) * (def.enemyBoost || 1) * s : 0;
+      g.crawlers.rate = g.enemies.rate; // crawlers come in on the same levels as the critters
       if (this.t >= L.duration) this._clear();
     } else if (this.state === 'clear') {
       this.t += dt;
@@ -131,8 +132,9 @@ export class Director {
     this.t = 0;
     g.spawning = false;
     g.finale = false;
-    g.enemies.rate = 0;
+    g.enemies.rate = g.crawlers.rate = 0;
     for (const e of [...g.enemies.list]) g.enemies.kill(e, _cam.set(0, 1, 0));
+    for (const e of [...g.crawlers.list]) g.crawlers.kill(e, _cam.set(0, 1, 0));
     const list = g.crystals.list;
     g.player.camera.getWorldPosition(_cam);
     for (const c of list) {

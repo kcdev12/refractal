@@ -93,6 +93,7 @@ export function buildWarpDeck(scene) {
   return {
     group,
     sky: sky.uniforms,
+    crawlRadius: 8.5, // crawlers climb on at the deck's edge
     ambience: [{ name: 'shipdeck', pos: new THREE.Vector3(0, -1, 12), gain: 0.7, ref: 8, rolloff: 0.5 }],
     update(t) {
       sky.uniforms.uTime.value = t;

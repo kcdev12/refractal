@@ -9,10 +9,11 @@ import { audioCtx, sfxBus, getBuffer, registerSamples, audioRunning, unloadSampl
 const base = import.meta.env.BASE_URL;
 const TYPES = ['lightning', 'mandelbrot', 'paint', 'blackhole'];
 const TYPE_GAIN = { lightning: 0.55, mandelbrot: 0.7, paint: 0.45, blackhole: 0.8 };
-registerSamples(Object.fromEntries([...TYPES, 'critter'].map((n) => [`loop_${n}`, `${base}audio/loops/${n}.ogg`])));
+registerSamples(Object.fromEntries([...TYPES, 'critter', 'crawler'].map((n) => [`loop_${n}`, `${base}audio/loops/${n}.ogg`])));
 
 const CRYSTAL_VOICES = 8; // Quest budget: cheap equal-power panners
 const ENEMY_VOICES = 4; // HRTF, so they're easy to locate
+const CRAWLER_VOICES = 3; // HRTF too: you need to hear which side one is creeping up on
 const REFRESH = 0.15; // s between nearest-crystal reassignments
 const FADE = 0.12; // gain time constant (s)
 
@@ -25,6 +26,7 @@ export class Spatial {
     this.listener = null;
     this.crystalVoices = [];
     this.enemyVoices = [];
+    this.crawlerVoices = [];
     this.fixed = [];
     this.timer = 0;
   }
@@ -58,6 +60,12 @@ export class Spatial {
       v.a.setRefDistance(3);
       v.a.setRolloffFactor(1);
       this.enemyVoices.push(v);
+    }
+    for (let i = 0; i < CRAWLER_VOICES; i++) {
+      const v = voice(true);
+      v.a.setRefDistance(2);
+      v.a.setRolloffFactor(1.2);
+      this.crawlerVoices.push(v);
     }
     return true;
   }
@@ -176,6 +184,22 @@ export class Spatial {
       this._gain(v, T.spatial.critters * (0.5 + 1.0 * close));
     }
     for (const v of this.enemyVoices) {
+      if (v.off > 0 && (v.off -= dt) <= 0 && !v.on && v.a.isPlaying) v.a.stop();
+    }
+
+    // Crawlers: a creeping, skittering patter low on the ground, quicker as one closes in.
+    const crawl = quiet ? [] : game.crawlers.list;
+    for (let i = 0; i < this.crawlerVoices.length; i++) {
+      const v = this.crawlerVoices[i], e = crawl[i];
+      if (!e || T.spatial.crawlers <= 0) { this._release(v); continue; }
+      if (!v.on && !this._start(v, 'crawler')) continue;
+      v.a.position.copy(e.pos);
+      this.camera.getWorldPosition(_cam);
+      const close = 1 - Math.min(1, e.pos.distanceTo(_cam) / T.crawlers.spawnDist);
+      v.a.setPlaybackRate(0.9 + 0.3 * close);
+      this._gain(v, T.spatial.crawlers * (0.6 + 0.8 * close));
+    }
+    for (const v of this.crawlerVoices) {
       if (v.off > 0 && (v.off -= dt) <= 0 && !v.on && v.a.isPlaying) v.a.stop();
     }
   }

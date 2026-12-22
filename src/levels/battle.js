@@ -445,6 +445,7 @@ export function buildBattle(scene) {
   return {
     group,
     sky: sky.uniforms,
+    crawlRadius: 10, // crawlers climb on at the deck's edge
     ambience: [{ name: 'battle', pos: new THREE.Vector3(0, 10, -60), gain: 0.55, ref: 60, rolloff: 0.3 }],
     update(t) {
       const dt = Math.min(0.1, Math.max(0, t - last));

@@ -32,6 +32,8 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs470709.mp3 | [Futuristic Grenade Launcher](https://freesound.org/s/470709/) | PedroGuyman | grenade launcher shot |
 | fs110819.mp3 | [Shockwave.mp3](https://freesound.org/s/110819/) | TristanLuigi | grenade shockwave |
 | fs881278.mp3 | [EMP Blast](https://freesound.org/s/881278/) | Qvantor | grenade shockwave (tail) |
+| fs266014.mp3 | [Fast Crawling Bu](https://freesound.org/s/266014/) | dasrealized | crawler loop |
+| fs408572.mp3 | [43.Spider_steps.wav](https://freesound.org/s/408572/) | miguelab1998 | crawler loop (steps layer) |
 | fs577966.mp3 | [Paint splash](https://freesound.org/s/577966/) | colorsCrimsonTea | paint break (splat) |
 | fs807962.mp3 | [splash 1b](https://freesound.org/s/807962/) | Logicogonist | paint break (splash) |
 | fs667273.mp3 | [Bottle Slosh 2](https://freesound.org/s/667273/) | alegemaate | paint break (slosh) |

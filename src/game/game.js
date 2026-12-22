@@ -10,6 +10,7 @@ import { Wells } from '../fx/wells.js';
 import { Pickups } from './pickups.js';
 import { Enemies } from './enemies.js';
 import { Grenades } from './grenades.js';
+import { Crawlers } from './crawlers.js';
 import { Shockwaves } from '../fx/shockwave.js';
 import { playShatter, playSample } from '../core/audio.js';
 import { PAL } from './palette.js';
@@ -68,6 +69,7 @@ export class Game {
     this.waves = null; // Shockwaves, made once main.js hands over the refraction pass (initWaves)
     this.killWaves = []; // shockwaves that shatter what their front passes
     this.enemies = new Enemies(scene, particles, this.shards, player);
+    this.crawlers = new Crawlers(scene, particles, this.shards, player, this);
     this.guns = []; // set by main: upgrade levels decide whether gun pickups still spawn
     this.pickupTimer = { gun: T.pickups.gunFirst, heart: T.pickups.heartEvery };
     this.health = T.health.max;
@@ -77,7 +79,7 @@ export class Game {
     this.onDamage = null; // () => void
     this.onGameOver = null; // () => void
     // A critter reaching you hurts, resets both combos and strips both guns' power-ups.
-    this.enemies.onReach = () => {
+    this.enemies.onReach = this.crawlers.onReach = () => {
       this.damage(T.health.damage);
       for (const g of this.guns) g.setLevel(0);
     };
@@ -124,6 +126,7 @@ export class Game {
     const out = this._tg || (this._tg = []);
     out.length = 0;
     for (const e of this.enemies.list) out.push({ pos: e.pos, radius: this.enemies.radius, kind: 'critter', ref: e });
+    for (const e of this.crawlers.list) out.push({ pos: this.crawlers.centerOf(e), radius: this.crawlers.radius, kind: 'crawler', ref: e, kill: (d) => this.crawlers.kill(e, d) });
     return out;
   }
 
@@ -226,7 +229,7 @@ export class Game {
   // What an aim ray would hit first (no side effects): its distance, or null. For the sights.
   peek(o, d) {
     let t = Infinity;
-    for (const r of [this.crystals.raycast(o, d), this.pickups.raycast(o, d), this.enemies.raycast(o, d)]) if (r && r.t < t) t = r.t;
+    for (const r of [this.crystals.raycast(o, d), this.pickups.raycast(o, d), this.enemies.raycast(o, d), this.crawlers.raycast(o, d)]) if (r && r.t < t) t = r.t;
     return t < Infinity ? t : null;
   }
 
@@ -246,7 +249,14 @@ export class Game {
     const hc = this.crystals.raycast(origin, dir);
     const hp = this.pickups.raycast(origin, dir);
     const he = this.enemies.raycast(origin, dir);
-    const tc = hc ? hc.t : Infinity, tp = hp ? hp.t : Infinity, te = he ? he.t : Infinity;
+    const hw = this.crawlers.raycast(origin, dir);
+    const tc = hc ? hc.t : Infinity, tp = hp ? hp.t : Infinity, te = he ? he.t : Infinity, tw = hw ? hw.t : Infinity;
+    if (tw < tc && tw <= tp && tw <= te) {
+      this._directHit(hand, 80, hw.e.pos, chain);
+      this.crawlers.kill(hw.e, dir);
+      this.addKill(hand);
+      return tw;
+    }
     if (te < tc && te <= tp) {
       this._directHit(hand, 80, he.e.pos, chain);
       this.enemies.kill(he.e, dir);
@@ -280,6 +290,13 @@ export class Game {
       if (!rayTouches(origin, dir, e.pos, this.enemies.radius + radius)) continue;
       this._directHit(hand, 30, e.pos, chain);
       this.enemies.kill(e, dir);
+      this.addKill(hand);
+      n++;
+    }
+    for (const e of [...this.crawlers.list]) {
+      if (!rayTouches(origin, dir, this.crawlers.centerOf(e), this.crawlers.radius + radius)) continue;
+      this._directHit(hand, 30, e.pos, chain);
+      this.crawlers.kill(e, dir);
       this.addKill(hand);
       n++;
     }
@@ -328,6 +345,7 @@ export class Game {
     this.crystals.list.length = 0;
     this.pickups.clear();
     this.enemies.clear();
+    this.crawlers.clear();
     for (const w of this.wells.list) w.mesh.visible = false;
     this.wells.list.length = 0;
     this.bulbs.clear();
@@ -342,6 +360,7 @@ export class Game {
     this.crystals.list.length = 0;
     this.pickups.clear();
     this.enemies.clear();
+    this.crawlers.clear();
     for (const w of this.wells.list) w.mesh.visible = false;
     this.wells.list.length = 0;
     this.bulbs.clear();
@@ -543,7 +562,7 @@ export class Game {
     this.player.camera.getWorldPosition(_v);
     this.wells.lens(_v, this.skyUniforms, this.crystals);
     this._updatePickups(dt, t);
-    if (!this.over) this.enemies.update(dt, t);
+    if (!this.over) { this.enemies.update(dt, t); this.crawlers.update(dt, t); }
     this._checkTouches(t);
 
     // Every supernovaCombo (20, 40, 60...) on one gun detonates the whole sky,

@@ -5,7 +5,7 @@ export const T = {
   music: { xfade: 6 }, // seconds a track crossfades into the next (level changes fade across the warp)
   sfxVolume: 0.7,
   // Quiet looping 3D sounds: crystal hums (nearest few), critter pulse, level ambience (e.g. shoreline).
-  spatial: { crystals: 0.5, critters: 1.0, ambience: 0.8, range: 30 },
+  spatial: { crystals: 0.5, critters: 1.0, crawlers: 1.0, ambience: 0.8, range: 30 },
 
   // Floating / flight. Launch: bend your knees, then push up quickly.
   float: {
@@ -102,6 +102,10 @@ export const T = {
   pickups: { gunFirst: 10, gunEvery: 16, direct: 0.4, heartEvery: 30, stay: 14, flyTime: 0.55 },
   // Voxel critter enemies: hang in the air and lurch hopDist (m) toward you every hopEvery s.
   enemies: { first: 25, every: 20, max: 4, spawnDist: 28, hopEvery: 1.5, hopDist: 1.0, reachDist: 1.0 },
+  // Ground crawlers: creep along the ground toward you at speed m/s (stop-start), first after `first` s of
+  // a level that has critters, then about every `every` s, up to max at once. One reaching you (while
+  // you're on the ground) hurts like a critter. They spawn spawnDist m away (or at the level's deck edge).
+  crawlers: { first: 20, every: 18, max: 3, speed: 1.1, spawnDist: 16, reachDist: 0.9 },
   // Health: an enemy reaching you takes damage, resets both combos and strips both guns' power-ups;
   // hearts heal (capped at max).
   health: { max: 100, damage: 25, heal: 25 },
