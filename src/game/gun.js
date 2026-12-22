@@ -90,6 +90,21 @@ void main() {
 }`;
 
 const _white = new THREE.Color(1, 1, 1);
+const SIGHT_RED = new THREE.Color(1, 0.12, 0.1);
+
+function dotTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.18, 'rgba(255,90,80,1)');
+  grd.addColorStop(0.45, 'rgba(255,20,10,0.35)');
+  grd.addColorStop(1, 'rgba(255,0,0,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
 const _c = new THREE.Vector3();
@@ -156,6 +171,35 @@ export class Gun {
     scene.add(this.beamMesh);
     this.beamT = 0; // > 0 while the beam is firing
     this.beamHits = 0;
+
+    // Aim assists (settings, both off by default): a red-dot sight and a laser line.
+    // Sight: a small housing on top of the gun with a glowing lens dot, plus the collimated
+    // red dot itself, drawn where the shot would land (or far out), so it sits on the sight
+    // when you look down the gun. Laser: a thin glowing line from the muzzle along the shot path.
+    const sightMat = new THREE.MeshBasicMaterial({ color: 0x111118 });
+    this.sight = new THREE.Group();
+    const frame = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.003, 4, 12), sightMat);
+    frame.position.set(0, 0.045, -0.03);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.014, 0.01), sightMat);
+    post.position.set(0, 0.03, -0.03);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.004, 10), new THREE.MeshBasicMaterial({ color: SIGHT_RED }));
+    lens.position.set(0, 0.045, -0.029);
+    this.sight.add(frame, post, lens);
+    this.sight.visible = false;
+    this.model.add(this.sight);
+    this.dot = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: dotTexture(), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true,
+    }));
+    this.dot.renderOrder = 25;
+    this.dot.visible = false;
+    scene.add(this.dot);
+    this.laser = new THREE.Mesh(
+      new THREE.CylinderGeometry(1, 1, 1, 5, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5),
+      new THREE.MeshBasicMaterial({ color: SIGHT_RED, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 }),
+    );
+    this.laser.visible = false;
+    this.laser.frustumCulled = false;
+    scene.add(this.laser);
 
     this.since = 1;
     this.flashT = 0;
@@ -276,6 +320,27 @@ export class Gun {
         dir.x * 30, dir.y * 30, dir.z * 30, i % 2 ? c : _white, 0.08 + d * 0.01, 0.25, 0);
     }
     return true;
+  }
+
+  // Aim assists. origin/dir = the aim ray, dist = distance to what it would hit (or null).
+  updateSights(origin, dir, dist) {
+    const S = T.sights, far = dist ?? 25;
+    this.sight.visible = S.dot;
+    this.dot.visible = S.dot && this.beamT <= 0;
+    if (this.dot.visible) {
+      this.dot.position.copy(origin).addScaledVector(dir, far);
+      this.camera.getWorldPosition(_a);
+      this.dot.scale.setScalar(Math.max(0.05, this.dot.position.distanceTo(_a) * 0.012)); // ~0.7 deg, any distance
+    }
+    this.laser.visible = S.laser && this.beamT <= 0;
+    if (this.laser.visible) {
+      this.muzzle.getWorldPosition(this._muzzleWorld);
+      _b.copy(origin).addScaledVector(dir, dist ?? 60);
+      const len = this._muzzleWorld.distanceTo(_b);
+      this.laser.position.copy(this._muzzleWorld);
+      this.laser.lookAt(_b);
+      this.laser.scale.set(0.0025, 0.0025, len);
+    }
   }
 
   update(dt, t = 0) {

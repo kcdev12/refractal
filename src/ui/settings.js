@@ -53,6 +53,8 @@ export const SETTINGS = [
   { key: 'bullet.trailMax', label: 'Max trail length (m)', type: 'slider', min: 1, max: 30, step: 1 },
   { key: 'bullet.colorSpan', label: 'Combo to reach the top bullet colour', type: 'slider', min: 5, max: 100, step: 5 },
   { section: 'Aim' },
+  { key: 'sights.dot', label: 'Red dot sight', type: 'toggle' },
+  { key: 'sights.laser', label: 'Laser aiming line', type: 'toggle' },
   { key: 'aimAssist', label: 'Aim assist', type: 'slider', min: 0, max: 0.08, step: 0.005 },
   { section: 'Levels' },
   { key: 'level.duration', label: 'Level length (s)', type: 'slider', min: 30, max: 400, step: 10 },

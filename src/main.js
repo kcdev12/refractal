@@ -150,6 +150,10 @@ renderer.setAnimationLoop((time) => {
     if (!settings.open && !over && director.playing && gun.wantsFire(dt, hand.triggerPressed)) pull(hand, gun, t);
     if (gun.beamT > 0) beam(dt, t, hand, gun);
     gun.update(dt, t);
+    if (T.sights.dot || T.sights.laser) {
+      player.getAim(aimO, aimD, hand);
+      gun.updateSights(aimO, aimD, game.peek(aimO, aimD));
+    } else gun.updateSights(aimO, aimD, null);
   }
   bullets.update(dt);
   game.update(dt, t);

@@ -110,6 +110,13 @@ export class Game {
     return chain;
   }
 
+  // What an aim ray would hit first (no side effects): its distance, or null. For the sights.
+  peek(o, d) {
+    let t = Infinity;
+    for (const r of [this.crystals.raycast(o, d), this.pickups.raycast(o, d), this.enemies.raycast(o, d)]) if (r && r.t < t) t = r.t;
+    return t < Infinity ? t : null;
+  }
+
   // One trigger pull with a single ray (sims / tests). Returns the hit distance or null on a miss.
   shoot(origin, dir, hand) {
     this.stats.shots++;

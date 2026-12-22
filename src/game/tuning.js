@@ -46,6 +46,7 @@ export const T = {
   visitorChance: 0.12, // share of crystals that come down close to the player (touching one hurts)
   visitorHold: 5, // seconds a visitor hovers near the player
   aimAssist: 0.025, // extra hit radius per metre of distance
+  sights: { dot: false, laser: false }, // aim assists: red-dot sight, laser line from the barrel
   // A crystal touching your head or hands: small damage (not a hit, no combo), then it's knocked away.
   touch: { damage: 1, cooldown: 1.0, headRadius: 0.25, handRadius: 0.1, push: 5 },
 
