@@ -12,6 +12,7 @@ export const SETTINGS = [
   { key: 'chainCountsCombo', label: 'Chain kills count toward combo', type: 'toggle' },
   { key: 'callouts.combo', label: 'Combo callouts (5, 10, 15, 20, 30...)', type: 'toggle' },
   { key: 'callouts.chain', label: 'Chain reaction callouts', type: 'toggle' },
+  { key: 'callouts.level', label: '"Level clear / prepare for warp" voice', type: 'toggle' },
   { key: 'chainMin', label: 'Announce chain reactions from', type: 'slider', min: 5, max: 50, step: 5 },
   { key: 'comboWindow', label: 'Combo timeout (s, 0 = never)', type: 'slider', min: 0, max: 5, step: 0.1 },
   { key: 'supernovaCombo', label: 'Sky detonates every N combo', type: 'slider', min: 10, max: 60, step: 5 },

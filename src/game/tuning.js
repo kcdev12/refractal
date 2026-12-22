@@ -40,6 +40,9 @@ export const T = {
   level: {
     duration: 180, finale: 30, warp: 9, calmAlive: 6, peakAlive: 42, calmInterval: 0.9, peakInterval: 0.15,
     rampTime: 40, sparkEvery: 1.2, sparkPower: 1.6, enemyCalm: 0.6, enemyPeak: 1.6, loopScale: 1.25,
+    // Level clear: "Level N clear", then clearVoiceGap s later "Prepare for warp speed", then clearPause s
+    // after that line the warp launches.
+    clearVoiceGap: 2.1, clearPause: 1.1,
   },
   maxCrystals: 48, // hard cap (Quest perf)
   entrySpeed: 6, // extra m/s while flying in from the horizon / down to the player
@@ -61,7 +64,7 @@ export const T = {
   missKeep: 0.5, // a miss keeps this share of that gun's combo, rounded down (0.5: 20 -> 10, 7 -> 3; 0 = reset)
   chainCountsCombo: false, // chain-reaction kills add to the shooting gun's combo (OFF: they neither add nor reset)
   chainMin: 5, // smallest chain reaction that gets announced (at least 5)
-  callouts: { combo: true, chain: true }, // flying text + voice for combo tiers / chain reactions
+  callouts: { combo: true, chain: true, level: true }, // flying text + voice for combo tiers / chain reactions
   chainSettle: 1.0, // a chain counts as finished after this long with no new breaks (s)
   explosionScale: 0.8, // global multiplier on every explosion's power (size, reach, chain strength)
   lightningScale: 1, // lightning bolt size/reach uses this instead of explosionScale (kept at the old strength)

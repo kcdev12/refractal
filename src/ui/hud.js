@@ -71,7 +71,7 @@ export class Hud {
     const d = game.director;
     const left = d ? Math.max(0, Math.ceil(T.level.duration - d.t)) : 0;
     const clock = d?.state === 'boss' ? `BOSS ${game.boss.hp}/${T.boss.hp}` : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-    const where = d ? (d.state === 'warp' ? 'warp' : `level ${d.index + 1} ${d.def.name.toLowerCase()}  ${clock}`) : '';
+    const where = d ? (d.state === 'warp' ? 'warp' : `level ${d.index + 1} ${d.def.name.toLowerCase()}  ${d.state === 'ready' ? 'shoot START' : clock}`) : '';
     const key = `${where}|${this.fps}`;
     if (key === this.last) return;
     this.last = key;

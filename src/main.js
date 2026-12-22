@@ -146,6 +146,14 @@ const pellets = [];
 // One trigger pull: every pellet is its own ray; the pull is a miss only if none hit.
 function pull(hand, gun, t) {
   player.getAim(aimO, aimD, hand);
+  // Arriving in a level: only the start button can be shot (no score, no combo either way).
+  if (director.ready) {
+    const tb = director.button.raycast(aimO, aimD);
+    gun.bullet(aimO, aimD, tb, 0);
+    gun.fireFx(aimD, 0);
+    if (tb !== null) director.begin();
+    return;
+  }
   game.stats.shots++;
   const chain = game.beginShot(hand);
   const combo = game.comboOf(hand);
@@ -210,7 +218,7 @@ function frame(dt, t) {
   const over = gameOver.update(dt);
   for (let i = 0; i < 2; i++) {
     const hand = hands[i], gun = guns[i];
-    if (!settings.open && !over && director.playing && gun.wantsFire(dt, hand.triggerPressed)) pull(hand, gun, t);
+    if (!settings.open && !over && (director.playing || director.ready) && gun.wantsFire(dt, hand.triggerPressed)) pull(hand, gun, t);
     if (gun.beamT > 0) beam(dt, t, hand, gun);
     gun.update(dt, t);
     if (T.sights.dot || T.sights.laser) {

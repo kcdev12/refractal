@@ -5,6 +5,9 @@ import { registerSamples, playSample } from '../core/audio.js';
 // then "N chain reaction" for each CHAIN_CALLS entry.
 export const COMBO_CALLS = [5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200];
 export const CHAIN_CALLS = Array.from({ length: 20 }, (_, i) => (i + 1) * 5);
+// Then "Level N clear" for N = 1..20, a plain "Level clear" and "Prepare for warp speed".
+const LEVEL_SLOT = COMBO_CALLS.length + CHAIN_CALLS.length;
+const LEVEL_CLEAR_ANY = LEVEL_SLOT + 20, WARP_SLOT = LEVEL_SLOT + 21;
 const SLOT = 3;
 
 // Tempest-2000-style combo callout: big "COMBO 7" text flies at the player,
@@ -50,13 +53,13 @@ function makeTexture(text) {
   g.shadowBlur = 30;
   g.lineWidth = 10;
   g.strokeStyle = '#ff4ff0';
-  g.strokeText(text, 512, 132);
+  g.strokeText(text, 512, 132, 980);
   const grd = g.createLinearGradient(0, 40, 0, 220);
   grd.addColorStop(0, '#ffffff');
   grd.addColorStop(0.5, '#9ffcff');
   grd.addColorStop(1, '#ffe25a');
   g.fillStyle = grd;
-  g.fillText(text, 512, 132);
+  g.fillText(text, 512, 132, 980); // long lines squeeze to fit
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -107,6 +110,17 @@ export class Callout {
     this.chain.show(n, this.camera);
   }
 
+  // Level clear: "Level N clear", then "Prepare for warp speed" (these take over the voice queue).
+  levelClear(n) {
+    this.queue.length = 0;
+    this.queue.push({ slot: n >= 1 && n <= 20 ? LEVEL_SLOT + n - 1 : LEVEL_CLEAR_ANY, rank: 1e6, gap: 2.1 });
+    this.showText(`LEVEL ${n} CLEAR`);
+  }
+  prepareForWarp() {
+    this.queue.push({ slot: WARP_SLOT, rank: 1e6 - 1, gap: 2.2 });
+    this.showText('PREPARE FOR WARP SPEED');
+  }
+
   // Voices never talk over each other: one plays, the next waits (the queue keeps the two biggest).
   _say(slot, rank) {
     this.queue.push({ slot, rank });
@@ -117,7 +131,7 @@ export class Callout {
     this.voiceT -= dt;
     if (this.voiceT > 0 || !this.queue.length) return;
     const v = this.queue.shift();
-    if (playSample('callouts', { gain: 0.9, offset: v.slot * SLOT, duration: SLOT })) this.voiceT = 1.9;
+    if (playSample('callouts', { gain: 0.9, offset: v.slot * SLOT, duration: SLOT })) this.voiceT = v.gap || 1.9;
   }
 
   // Any flying text (no voice), e.g. "LEVEL CLEAR".

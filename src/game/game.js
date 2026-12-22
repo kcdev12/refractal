@@ -92,6 +92,7 @@ export class Game {
     this.skyUniforms = skyUniforms;
     // Spawning is driven by the level director (director.js): it ramps these from calm to chaos.
     this.spawning = false;
+    this.active = false; // a level is running (not waiting at the start button, clearing or warping)
     this.aliveTarget = 10; // the sky is kept topped up to this many crystals
     this.spawnInterval = 1; // s between top-up spawns
     this.finale = false; // last stretch of a level: clustered spawns and sparks setting off chains
@@ -459,7 +460,7 @@ export class Game {
   }
 
   _updatePickups(dt, t) {
-    if (this.over) { this.pickups.update(dt, t); return; }
+    if (this.over || !this.active) { this.pickups.update(dt, t); return; }
     if (this.health < T.health.max) {
       this.pickupTimer.heart -= dt;
       if (this.pickupTimer.heart <= 0 && !this.pickups.list.some((p) => p.kind === 'heart')) {
