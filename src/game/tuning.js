@@ -52,6 +52,7 @@ export const T = {
 
   // Combo = consecutive direct hits, per gun (callouts at 5, 10, 15, 20, then every 10).
   // Chain reaction = how many crystals one shot sets off (callouts every 5, from chainMin up to 100).
+  missKeep: 0.5, // a miss keeps this share of that gun's combo, rounded down (0.5: 20 -> 10, 7 -> 3; 0 = reset)
   chainCountsCombo: false, // chain-reaction kills add to the shooting gun's combo (OFF: they neither add nor reset)
   chainMin: 5, // smallest chain reaction that gets announced (at least 5)
   callouts: { combo: true, chain: true }, // flying text + voice for combo tiers / chain reactions

@@ -194,7 +194,7 @@ export class Game {
   damage(n, { light = false } = {}) {
     if (this.over || n <= 0) return;
     this.health = Math.max(0, this.health - n);
-    if (!light) for (const k in this.combos) this.combos[k].miss();
+    if (!light) for (const k in this.combos) this.combos[k].reset();
     for (const hand of Object.values(this.player.hands)) this.player.haptic(light ? 0.5 : 1.0, light ? 80 : 300, hand);
     playSample('hurt', { gain: light ? 0.35 : 1, rate: light ? 1.5 : 1 });
     this.onDamage?.(light);
@@ -225,7 +225,7 @@ export class Game {
     for (const w of this.wells.list) w.mesh.visible = false;
     this.wells.list.length = 0;
     this.bulbs.clear();
-    for (const k in this.combos) { this.combos[k].miss(); this.combos[k].best = 0; }
+    for (const k in this.combos) { this.combos[k].reset(); this.combos[k].best = 0; }
     this.chains.clear();
     this.levelBestChain = this.bestChain = 0;
     this.health = T.health.max;
@@ -419,7 +419,8 @@ export class Game {
     // rippling out from the last break; it all counts as that shot's chain.
     for (const hand of Object.values(this.player.hands)) {
       const st = this.comboOf(hand);
-      if (st.value === 0) this.nextSupernova[hand.name] = T.supernovaCombo;
+      // After a miss halves the combo, the next detonation is the next multiple above it.
+      if (st.value < this.nextSupernova[hand.name] - T.supernovaCombo) this.nextSupernova[hand.name] = (Math.floor(st.value / T.supernovaCombo) + 1) * T.supernovaCombo;
       if (st.value >= this.nextSupernova[hand.name] && list.length) {
         this.nextSupernova[hand.name] += T.supernovaCombo;
         this.detonating = true; // hold spawning so the sky really clears

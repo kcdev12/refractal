@@ -8,6 +8,7 @@ import { applyVolumes } from '../core/audio.js';
 // Changes persist in localStorage. Add an entry here for every new tunable feature.
 export const SETTINGS = [
   { section: 'Combo + chain reactions' },
+  { key: 'missKeep', label: 'Combo kept after a miss (0.5 = half)', type: 'slider', min: 0, max: 0.9, step: 0.05 },
   { key: 'chainCountsCombo', label: 'Chain kills count toward combo', type: 'toggle' },
   { key: 'callouts.combo', label: 'Combo callouts (5, 10, 15, 20, 30...)', type: 'toggle' },
   { key: 'callouts.chain', label: 'Chain reaction callouts', type: 'toggle' },
