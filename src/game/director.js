@@ -20,7 +20,7 @@ export const LEVELS = [
   { name: 'Alien desert', build: buildDesert, palette: 'desert', music: 'desert', accent: '#ffb060',
     allow: { lightning: 1, paint: 1, mandelbrot: 1 }, enemiesFrom: 0.5 },
   { name: 'Warp speed', build: buildWarpDeck, palette: 'warp', music: 'warp', accent: '#7fd4ff',
-    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 0.6 }, enemiesFrom: 0.3 },
+    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 0.6 }, enemiesFrom: 0.3, boss: true },
   { name: 'Fleet battle', build: buildBattle, palette: 'battle', music: 'battle', accent: '#ff4a3a',
     allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1 }, enemiesFrom: 0.15 },
   { name: 'Monochrome', build: buildMono, palette: 'mono', music: 'mono', accent: '#ffffff',
@@ -44,7 +44,7 @@ export class Director {
   get def() { return LEVELS[this.index % LEVELS.length]; }
   get loop() { return Math.floor(this.index / LEVELS.length); }
   get scale() { return Math.pow(T.level.loopScale, this.loop); }
-  get playing() { return this.state === 'play' || this.state === 'clear'; }
+  get playing() { return this.state === 'play' || this.state === 'clear' || this.state === 'boss'; }
 
   restart() {
     if (this.index !== 0) this._teardown(); // back to the beach
@@ -116,7 +116,10 @@ export class Director {
       const enemiesOn = def.enemiesFrom >= 0 && p >= def.enemiesFrom;
       g.enemies.rate = enemiesOn ? lerp(L.enemyCalm, L.enemyPeak, r) * (def.enemyBoost || 1) * s : 0;
       g.crawlers.rate = g.enemies.rate; // crawlers come in on the same levels as the critters
-      if (this.t >= L.duration) this._clear();
+      if (this.t >= L.duration) {
+        if (def.boss && T.boss.enabled) this._startBoss();
+        else this._clear();
+      }
     } else if (this.state === 'clear') {
       this.t += dt;
       // Level over: the sky detonates; once it's empty (or after a moment), warp.
@@ -124,6 +127,23 @@ export class Director {
     } else if (this.state === 'warp') {
       this._warp(dt);
     }
+  }
+
+  // The warp-speed level ends in a boss fight: the critters and crawlers go, a few crystals stay
+  // (to keep combos going), and the level only clears once the boss is down.
+  _startBoss() {
+    const g = this.game;
+    this.state = 'boss';
+    this.t = 0;
+    g.finale = false;
+    g.enemies.rate = g.crawlers.rate = 0;
+    for (const e of [...g.enemies.list]) g.enemies.kill(e, _cam.set(0, 1, 0));
+    for (const e of [...g.crawlers.list]) g.crawlers.kill(e, _cam.set(0, 1, 0));
+    g.aliveTarget = T.boss.crystals;
+    g.spawnInterval = 0.6;
+    g.boss.onDefeated = () => this._clear();
+    g.boss.start();
+    this.callout?.showText?.('BOSS');
   }
 
   // Time's up: stop spawning and set off everything still in the sky.

@@ -9,7 +9,7 @@ import { audioCtx, sfxBus, getBuffer, registerSamples, audioRunning, unloadSampl
 const base = import.meta.env.BASE_URL;
 const TYPES = ['lightning', 'mandelbrot', 'paint', 'blackhole'];
 const TYPE_GAIN = { lightning: 0.55, mandelbrot: 0.7, paint: 0.45, blackhole: 0.8 };
-registerSamples(Object.fromEntries([...TYPES, 'critter', 'crawler'].map((n) => [`loop_${n}`, `${base}audio/loops/${n}.ogg`])));
+registerSamples(Object.fromEntries([...TYPES, 'critter', 'crawler', 'boss'].map((n) => [`loop_${n}`, `${base}audio/loops/${n}.ogg`])));
 
 const CRYSTAL_VOICES = 8; // Quest budget: cheap equal-power panners
 const ENEMY_VOICES = 4; // HRTF, so they're easy to locate
@@ -27,6 +27,7 @@ export class Spatial {
     this.crystalVoices = [];
     this.enemyVoices = [];
     this.crawlerVoices = [];
+    this.bossVoice = null;
     this.fixed = [];
     this.timer = 0;
   }
@@ -61,6 +62,9 @@ export class Spatial {
       v.a.setRolloffFactor(1);
       this.enemyVoices.push(v);
     }
+    this.bossVoice = voice(true);
+    this.bossVoice.a.setRefDistance(6);
+    this.bossVoice.a.setRolloffFactor(0.8);
     for (let i = 0; i < CRAWLER_VOICES; i++) {
       const v = voice(true);
       v.a.setRefDistance(2);
@@ -186,6 +190,16 @@ export class Spatial {
     for (const v of this.enemyVoices) {
       if (v.off > 0 && (v.off -= dt) <= 0 && !v.on && v.a.isPlaying) v.a.stop();
     }
+
+    // The boss: a heavy servo grind from where it stands.
+    const bv = this.bossVoice;
+    if (!quiet && game.boss.active && T.spatial.critters > 0) {
+      if (bv.on || this._start(bv, 'boss')) {
+        bv.a.position.copy(game.boss.pos).setY(game.boss.pos.y + 2.5);
+        this._gain(bv, T.spatial.critters * 1.2);
+      }
+    } else this._release(bv);
+    if (bv.off > 0 && (bv.off -= dt) <= 0 && !bv.on && bv.a.isPlaying) bv.a.stop();
 
     // Crawlers: a creeping, skittering patter low on the ground, quicker as one closes in.
     const crawl = quiet ? [] : game.crawlers.list;

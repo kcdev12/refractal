@@ -111,6 +111,14 @@ export const T = {
   // a level that has critters, then about every `every` s, up to max at once. One reaching you (while
   // you're on the ground) hurts like a critter. They spawn spawnDist m away (or at the level's deck edge).
   crawlers: { first: 20, every: 18, max: 3, speed: 1.1, spawnDist: 16, reachDist: 0.9 },
+  // Boss (end of the warp-speed level): hp = weak-spot hits to kill. It warps in startDist m ahead, hovers
+  // toward you at speed m/s and stops stopDist m away; bends forward every ~bendEvery s for bendHold s
+  // (bendAngle rad) to show its head top; fires `volley` green shots every ~fireEvery s (shotSpeed m/s,
+  // shotDamage each); touching it costs touchDamage. weakRadius: size of the head-top target (m).
+  boss: {
+    enabled: true, hp: 20, startDist: 22, speed: 0.35, stopDist: 4.5, bendEvery: 7, bendHold: 2.5, bendAngle: 1.2,
+    fireEvery: 1.8, volley: 2, shotSpeed: 6, shotDamage: 1, shotHitRadius: 0.35, touchDamage: 5, weakRadius: 0.6, crystals: 12, deathTime: 2.4,
+  },
   // Health: an enemy reaching you takes damage, resets both combos and strips both guns' power-ups;
   // hearts heal (capped at max).
   health: { max: 100, damage: 25, heal: 25 },

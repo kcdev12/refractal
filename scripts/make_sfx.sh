@@ -101,6 +101,24 @@ norm "$tmp/cb.wav" $out/clapblast.mp3
 ffmpeg -loglevel error -y -i $src/fs651108.mp3 -af "atrim=2:5.5,asetpts=PTS-STARTPTS,afade=t=in:d=0.05" "$tmp/cbm.wav"
 norm "$tmp/cbm.wav" $out/clapbeam.mp3
 
+# Boss: arrival alarm, heavy robot step, green blaster shot, weak-spot hit (metal clang over a
+# boom), armour ping (the clang, short and high), and the huge final explosion.
+ffmpeg -loglevel error -y -i $src/fs559476.mp3 -af "atrim=0:3.2,afade=t=out:st=2.4:d=0.8" "$tmp/ba.wav"
+norm "$tmp/ba.wav" $out/bossalarm.mp3
+ffmpeg -loglevel error -y -i $src/fs813056.mp3 -af "afade=t=out:st=1.5:d=0.7" "$tmp/bs.wav"
+norm "$tmp/bs.wav" $out/bossstep.mp3
+ffmpeg -loglevel error -y -i $src/fs193427.mp3 -af "afade=t=out:st=0.4:d=0.25" "$tmp/bsh.wav"
+norm "$tmp/bsh.wav" $out/bossshot.mp3
+ffmpeg -loglevel error -y -i $src/fs406562.mp3 -i $src/fs813056.mp3 -filter_complex "\
+[0]aresample=44100,volume=1.0[a];\
+[1]aresample=44100,atrim=0:0.9,afade=t=out:st=0.5:d=0.4,volume=0.6[b];\
+[a][b]amix=inputs=2:normalize=0" "$tmp/bh.wav"
+norm "$tmp/bh.wav" $out/bosshit.mp3
+ffmpeg -loglevel error -y -i $src/fs406562.mp3 -af "asetrate=48000*1.5,aresample=44100,atrim=0:0.35,afade=t=out:st=0.15:d=0.2,highpass=f=800" "$tmp/bp.wav"
+norm "$tmp/bp.wav" $out/bossping.mp3
+ffmpeg -loglevel error -y -i $src/fs814057.mp3 -af "atrim=0:7,afade=t=out:st=5:d=2" "$tmp/bb.wav"
+norm "$tmp/bb.wav" $out/bossboom.mp3
+
 # Warp entry: a drive spooling up.
 ffmpeg -loglevel error -y -i $src/fs630037.mp3 -af "afade=t=out:st=1.2:d=0.4" "$tmp/w.wav"
 norm "$tmp/w.wav" $out/warpin.mp3

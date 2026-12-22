@@ -52,6 +52,10 @@ ffmpeg -loglevel error -y -i $src/fs266014.mp3 -i $src/fs408572.mp3 -filter_comp
 [a][b]amix=inputs=2:normalize=0,lowpass=f=5000" "$tmp/crawl.wav"
 loop "$tmp/crawl.wav" 0 2 0.3 "highpass=f=120" crawler
 
+# Boss: a looped robot walk (servo grind), pitched down for size.
+ffmpeg -loglevel error -y -i $src/fs729437.mp3 -af "aformat=channel_layouts=mono,asetrate=44100*0.8,aresample=44100,aloop=loop=3:size=55125,atrim=0:4.6" "$tmp/boss.wav"
+loop "$tmp/boss.wav" 0 4 0.4 "lowpass=f=6000" boss
+
 # Critter: a slow heartbeat pitched down, over a low-passed electronic pounding = a low menacing pulse.
 ffmpeg -loglevel error -y -i $src/fs877805.mp3 -i $src/fs232115.mp3 -filter_complex "\
 [0]aformat=channel_layouts=mono,atrim=0:1.8,asetrate=44100*0.8,aresample=44100,aloop=loop=1:size=99225,atrim=0:4.5[hb];\

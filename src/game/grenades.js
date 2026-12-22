@@ -54,6 +54,8 @@ export class Grenades {
       if (g.chain) g.chain.last = game.now; // keep the trigger pull's chain open while it flies
       // What did it touch on the way? Nearest along the segment wins.
       let best = 2, hit = null;
+      const bh = game.boss.segmentHit(g.prev, g.pos);
+      if (bh) { best = 0.5; hit = { boss: bh }; }
       for (const c of game.crystals.list) {
         if (c.pending > 0) continue;
         const f = segHit(g.prev, g.pos, c.pos, c.radius + 0.15);
@@ -66,7 +68,7 @@ export class Grenades {
       const gy = game.groundY(g.pos.x, g.pos.z);
       let ground = false;
       if (!hit && g.pos.y <= gy + 0.05) { ground = true; g.pos.y = gy + 0.05; }
-      if (hit) g.pos.lerpVectors(g.prev, g.pos, best);
+      if (hit && !hit.boss) g.pos.lerpVectors(g.prev, g.pos, best);
       if (hit || ground || g.age > G.fuse) {
         this.list.splice(i, 1);
         game.grenadeBurst(g, hit, ground);

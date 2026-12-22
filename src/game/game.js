@@ -12,6 +12,7 @@ import { Enemies } from './enemies.js';
 import { Grenades } from './grenades.js';
 import { Crawlers } from './crawlers.js';
 import { Clap } from './clap.js';
+import { Boss } from './boss.js';
 import { Shockwaves } from '../fx/shockwave.js';
 import { playShatter, playSample } from '../core/audio.js';
 import { PAL } from './palette.js';
@@ -68,6 +69,8 @@ export class Game {
     this.pickups = new Pickups(scene, particles, player);
     this.grenades = new Grenades(scene, particles, this);
     this.clap = new Clap(scene, particles, this);
+    this.boss = new Boss(scene, particles, this.shards, player, this);
+    this.bossBeamCd = 0;
     this.waves = null; // Shockwaves, made once main.js hands over the refraction pass (initWaves)
     this.killWaves = []; // shockwaves that shatter what their front passes
     this.enemies = new Enemies(scene, particles, this.shards, player);
@@ -140,6 +143,16 @@ export class Game {
     this._ctx = chain;
     g.direct = false;
     const st = g.style;
+    if (hit?.boss) { // a round on the boss: the head top hurts it, the armour just sets it off
+      if (hit.boss === 'weak') {
+        g.direct = true;
+        this.stats.hits++;
+        this._comboHit(hand, st.gain);
+        this.boss.hit();
+        this.addKill(hand);
+      }
+      hit = null;
+    }
     if (hit) {
       g.direct = true;
       this.stats.hits++;
@@ -188,6 +201,7 @@ export class Game {
       if (c.pending > 0 || !rayTouches(o, dir, c.pos, c.radius + r)) continue;
       this.shatter(c, power * T.chainKeep, dir, true, chain);
     }
+    if (this.boss.active) for (const s of this.boss.shots) if (rayTouches(o, dir, s.pos, 0.3 + r)) this.boss.popShot(s);
     for (const e of [...this.targetsForGrenade()]) {
       if (!rayTouches(o, dir, e.pos, e.radius + r)) continue;
       this._killTarget(e, dir, hand);
@@ -229,6 +243,7 @@ export class Game {
         this.shatter(c, k.power * T.chainKeep, _d, true, k.chain);
         k.kills++;
       }
+      if (this.boss.active) for (const s of this.boss.shots) if (inside(s.pos, 0.3)) this.boss.popShot(s);
       for (const e of [...this.targetsForGrenade()]) {
         if (!inside(e.pos, e.radius)) continue;
         _d.subVectors(e.pos, k.pos).normalize();
@@ -260,7 +275,7 @@ export class Game {
   // What an aim ray would hit first (no side effects): its distance, or null. For the sights.
   peek(o, d) {
     let t = Infinity;
-    for (const r of [this.crystals.raycast(o, d), this.pickups.raycast(o, d), this.enemies.raycast(o, d), this.crawlers.raycast(o, d)]) if (r && r.t < t) t = r.t;
+    for (const r of [this.crystals.raycast(o, d), this.pickups.raycast(o, d), this.enemies.raycast(o, d), this.crawlers.raycast(o, d), this.boss.raycast(o, d)]) if (r && r.t < t) t = r.t;
     return t < Infinity ? t : null;
   }
 
@@ -282,6 +297,20 @@ export class Game {
     const he = this.enemies.raycast(origin, dir);
     const hw = this.crawlers.raycast(origin, dir);
     const tc = hc ? hc.t : Infinity, tp = hp ? hp.t : Infinity, te = he ? he.t : Infinity, tw = hw ? hw.t : Infinity;
+    // Boss: only the red top of its head counts; the armour stops the shot (no hit, no miss).
+    // Its green projectiles can be shot down.
+    const hb = this.boss.raycast(origin, dir), hs = this.boss.active ? this.boss.raycastShots(origin, dir) : null;
+    const tb = hb ? hb.t : Infinity, ts = hs ? hs.t : Infinity;
+    if (Math.min(tb, ts) < Math.min(tc, tp, te, tw)) {
+      if (ts < tb) { this.boss.popShot(hs.s); return ts; }
+      _v.copy(origin).addScaledVector(dir, tb);
+      if (hb.weak) {
+        this._directHit(hand, 120, _v, chain);
+        this.boss.hit();
+        this.addKill(hand);
+      } else this.boss.ping(_v);
+      return tb;
+    }
     if (tw < tc && tw <= tp && tw <= te) {
       this._directHit(hand, 80, hw.e.pos, chain);
       this.crawlers.kill(hw.e, dir);
@@ -323,6 +352,17 @@ export class Game {
       this.enemies.kill(e, dir);
       this.addKill(hand);
       n++;
+    }
+    if (this.boss.active) {
+      for (const s of this.boss.shots) if (rayTouches(origin, dir, s.pos, 0.3 + radius)) this.boss.popShot(s);
+      if (this.bossBeamCd <= 0 && this.boss.state !== 'dying' && rayTouches(origin, dir, this.boss.weakWorld, T.boss.weakRadius + radius)
+        && -dir.dot(this.boss.weakNormal) > 0.15) {
+        this.bossBeamCd = 0.3; // a beam can't melt it in one sweep
+        this._directHit(hand, 120, this.boss.weakWorld, chain);
+        this.boss.hit();
+        this.addKill(hand);
+        n++;
+      }
     }
     for (const e of [...this.crawlers.list]) {
       if (!rayTouches(origin, dir, this.crawlers.centerOf(e), this.crawlers.radius + radius)) continue;
@@ -383,6 +423,7 @@ export class Game {
     this.chains.clear();
     this.grenades.clear();
     this.clap.clear();
+    this.boss.clear();
     this.killWaves.length = 0;
     this.waves?.clear();
   }
@@ -398,6 +439,7 @@ export class Game {
     this.bulbs.clear();
     this.grenades.clear();
     this.clap.clear();
+    this.boss.clear();
     this.killWaves.length = 0;
     this.waves?.clear();
     for (const k in this.combos) { this.combos[k].reset(); this.combos[k].best = 0; }
@@ -591,7 +633,8 @@ export class Game {
       }
     }
 
-    if (!this.over) { this.grenades.update(dt, t); this.clap.update(dt, t); }
+    if (!this.over) { this.grenades.update(dt, t); this.clap.update(dt, t); this.boss.update(dt, t); }
+    this.bossBeamCd = Math.max(0, this.bossBeamCd - dt);
     this._updateKillWaves(dt);
     if (this.waves) { this.player.camera.getWorldPosition(_v); this.waves.update(dt, _v); }
     this.shards.update(dt, this.crystals, this.onShardHit);

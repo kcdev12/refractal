@@ -100,6 +100,12 @@ registerSamples({
   grenade: `${base}audio/sfx/grenade.mp3`,
   shockwave: `${base}audio/sfx/shockwave.mp3`,
   clap: `${base}audio/sfx/clap.mp3`,
+  bossalarm: `${base}audio/sfx/bossalarm.mp3`,
+  bossstep: `${base}audio/sfx/bossstep.mp3`,
+  bossshot: `${base}audio/sfx/bossshot.mp3`,
+  bosshit: `${base}audio/sfx/bosshit.mp3`,
+  bossping: `${base}audio/sfx/bossping.mp3`,
+  bossboom: `${base}audio/sfx/bossboom.mp3`,
   clapblast: `${base}audio/sfx/clapblast.mp3`,
   clapbeam: `${base}audio/sfx/clapbeam.mp3`,
 });
