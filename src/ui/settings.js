@@ -55,6 +55,7 @@ export const SETTINGS = [
   { key: 'grenade.refract', label: 'Refraction strength', type: 'slider', min: 0, max: 0.2, step: 0.01 },
   { key: 'guns.beamHitRadius', label: 'Beam hit width (m)', type: 'slider', min: 0.2, max: 2, step: 0.1 },
   { section: 'Enemies + health' },
+  { key: 'enemySpeed', label: 'Enemy speed (×)', type: 'slider', min: 0.5, max: 2, step: 0.05 },
   { key: 'enemies.every', label: 'Critter every (s, 0 = none)', type: 'slider', min: 0, max: 120, step: 5 },
   { key: 'enemies.max', label: 'Max critters at once', type: 'slider', min: 1, max: 4, step: 1 },
   { key: 'enemies.hopDist', label: 'Critter hop distance (m)', type: 'slider', min: 0.1, max: 3, step: 0.1 },

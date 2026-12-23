@@ -116,6 +116,8 @@ export const T = {
   // a level that has critters, then about every `every` s, up to max at once. One reaching you (while
   // you're on the ground) hurts like a critter. They spawn spawnDist m away (or at the level's deck edge).
   crawlers: { first: 20, every: 18, max: 3, speed: 1.1, spawnDist: 16, reachDist: 0.9 },
+  // Enemy movement speed multiplier (critters' lurches, crawlers, the bosses): 1.2 = 20% faster.
+  enemySpeed: 1.2,
   // Black-and-white level: background asteroids; two crash together about every crashEvery s.
   mono: { asteroids: true, crashEvery: 9 },
   // Boss (end of the warp-speed level): hp = weak-spot hits to kill. It warps in startDist m ahead, hovers
