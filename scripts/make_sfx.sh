@@ -123,6 +123,10 @@ norm "$tmp/bb.wav" $out/bossboom.mp3
 ffmpeg -loglevel error -y -i $src/fs258142.mp3 -af "afade=t=out:st=2.8:d=0.7" "$tmp/sc.wav"
 norm "$tmp/sc.wav" $out/stageclear.mp3
 
+# Victory: bright achievement chimes.
+ffmpeg -loglevel error -y -i $src/fs635665.mp3 -af "afade=t=out:st=5.4:d=1" "$tmp/vic.wav"
+norm "$tmp/vic.wav" $out/victory.mp3
+
 # Warp entry: a drive spooling up.
 ffmpeg -loglevel error -y -i $src/fs630037.mp3 -af "afade=t=out:st=1.2:d=0.4" "$tmp/w.wav"
 norm "$tmp/w.wav" $out/warpin.mp3

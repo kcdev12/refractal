@@ -5,6 +5,7 @@
 #   slots 22..41: "N chain reaction" for N = 5, 10, 15, ... 100
 #   slot  42:     "Stage cleared"
 #   slot  43:     "Prepare for warp speed"
+#   slots 44..46: "Victory achieved", "Game over", "New high score"
 # (src/ui/callout.js has the same lists.)
 # TTS: Piper with the public-domain LJSpeech voice (en_US-ljspeech-high, from
 # huggingface.co/rhasspy/piper-voices). Set PIPER (piper binary) and VOICE (.onnx path).
@@ -32,6 +33,9 @@ for n in 5 10 15 20 $(seq 30 10 200); do lines+=("$(words "$n") combo."); done
 for n in $(seq 5 5 100); do lines+=("$(words "$n") chain reaction."); done
 lines+=("Stage cleared.")
 lines+=("Prepare for warp speed.")
+lines+=("Victory achieved.")
+lines+=("Game over.")
+lines+=("New high score!")
 list="$tmp/list.txt"
 : > "$list"
 i=0

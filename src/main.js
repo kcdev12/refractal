@@ -18,6 +18,7 @@ import { GameOver } from './ui/gameover.js';
 import { Spatial } from './core/spatial.js';
 import { Director } from './game/director.js';
 import { Tally } from './ui/tally.js';
+import { tableHTML } from './ui/highscores.js';
 import { styleOf } from './game/style.js';
 import { StyleTags } from './ui/styletags.js';
 
@@ -90,7 +91,7 @@ game.onStyle = (pos, st) => {
 // A collected gun pickup lands on the gun that shot it and upgrades it (or the other gun if that one is maxed).
 const status = new Status(camera, renderer);
 const spatial = new Spatial(scene, camera);
-const gameOver = new GameOver(scene, player, renderer, () => game.reset());
+const gameOver = new GameOver(scene, player, renderer, () => { game.reset(); startTable(); }, callout);
 const tally = new Tally(camera, renderer, scene);
 // Levels: environments, ramp to a chaotic finale, warp tunnel + score tally between levels.
 const director = new Director({ scene, game, player, spatial, tally, guns, callout });
@@ -101,10 +102,20 @@ director.onWarp = (next) => music.set(next.music, T.level.warp * 0.6);
 music.set(director.def.music);
 game.director = director;
 game.onDamage = (light) => status.damage(light);
-game.onGameOver = () => {
-  playSample('gameover', { gain: 0.9 });
-  gameOver.show(game.score, Math.max(game.combos.right.best, game.combos.left.best), game.bestChain, director.index + 1);
+// The end: dying, or VICTORY ACHIEVED after the desert. Final score, then the high score entry.
+const endGame = (victory) => {
+  if (!victory) playSample('gameover', { gain: 0.9 });
+  callout.say('gameOver');
+  gameOver.show({ score: game.score, bestCombo: Math.max(game.combos.right.best, game.combos.left.best), bestChain: game.bestChain, level: director.index + 1, victory });
 };
+game.onGameOver = () => endGame(false);
+director.onVictory = () => endGame(true);
+// The high score table on the start screen.
+function startTable() {
+  const el = document.getElementById('start-hs');
+  if (el) el.innerHTML = tableHTML();
+}
+startTable();
 game.pickups.onCollect = (p, hand) => {
   if (p.kind === 'heart') {
     game.heal(T.health.heal);

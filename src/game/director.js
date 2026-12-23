@@ -10,6 +10,7 @@ import { buildMono } from '../levels/mono.js';
 import { Tunnel } from '../levels/tunnel.js';
 import { StartButton } from '../ui/startbutton.js';
 import { Banner } from '../ui/banner.js';
+import { Board } from '../ui/highscores.js';
 
 // The level director. Each level lasts about 3 minutes: calm at first, ramping
 // to a chaotic finale where the sky clumps up and chain reactions go off on
@@ -40,6 +41,8 @@ export class Director {
     this.button = new StartButton(scene, game.particles);
     this.warpButton = new StartButton(scene, game.particles, 'WARP');
     this.banner = new Banner(scene, player.camera, game.particles);
+    this.board = new Board(scene);
+    this.onVictory = null; // () => void: the game over screen, as a win
     this.env = null;
     this.ambience = [];
     this.onLevel = null; // (level def, index) => void, e.g. music
@@ -92,10 +95,13 @@ export class Director {
     g.levelIndex = index;
     this.state = 'ready';
     this.t = 0;
-    this.button.show(this.player, (x, z) => g.groundY(x, z));
-    this._resetStats();
     this.player.rig.position.set(0, 0, 3);
     this.player.vy = 0;
+    this.player.rig.updateMatrixWorld(true);
+    this.button.show(this.player, (x, z) => g.groundY(x, z));
+    if (index === 0) this.board.show(this.button.group.position, this.player.camera.getWorldPosition(_cam)); // a fresh game
+    else this.board.hide();
+    this._resetStats();
     this.onLevel?.(this.def, index);
   }
 
@@ -117,6 +123,7 @@ export class Director {
     if (this.state !== 'ready') return;
     const g = this.game;
     this.button.burst();
+    this.board.hide();
     playSample('upgrade', { gain: 0.9, rate: 1.1 });
     this.state = 'play';
     this.t = 0;
@@ -172,6 +179,14 @@ export class Director {
       this.t += dt;
       // Stage cleared: the banner and the voice while the sky detonates; then the stats and the WARP pad.
       if (this.t >= T.level.statsAt && (g.crystals.count === 0 || this.t > T.level.statsAt + 3)) this._showStats();
+    } else if (this.state === 'victory') {
+      this.t += dt;
+      if (this.t >= T.level.victoryTime) {
+        this.state = 'over';
+        this._bonus(); // the last stage's clear bonus counts too
+        g.over = true;
+        this.onVictory?.();
+      }
     } else if (this.state === 'stage') {
       this.tally.update(dt); // look around; shoot WARP when you're ready
     } else if (this.state === 'warpcall') {
@@ -219,6 +234,13 @@ export class Director {
       c.pendingChain = null;
     }
     g.active = false;
+    if (this.index === LEVELS.length - 1) { // the desert: that's the game
+      this.state = 'victory';
+      this.banner.show('VICTORY ACHIEVED', { sub: 'ALL FIVE LEVELS CLEARED', hold: T.level.victoryTime - 0.9 });
+      playSample('victory', { gain: 1 });
+      if (T.callouts.level) this.callout?.say?.('victory');
+      return;
+    }
     this.banner.show('STAGE CLEARED', { sub: this.def.name.toUpperCase(), hold: T.level.statsAt - 0.6 });
     playSample('stageclear', { gain: 0.9 });
     if (T.callouts.level) this.callout?.say?.('stageCleared');
@@ -226,16 +248,22 @@ export class Director {
 
   // The stage's numbers stand in front of you, the score rolls up with the clear bonus, and a WARP
   // pad lights up on the floor.
+  // The clear bonus: chain, accuracy and best combo of the stage, added to the score.
+  _bonus() {
+    const g = this.game, st = this.stats;
+    const shots = g.stats.shots - st.shots, hits = g.stats.hits - st.hits;
+    const acc = shots ? Math.round((100 * hits) / shots) : 0;
+    const bonus = 50 * g.levelBestChain + 10 * acc + 20 * Math.max(st.best.left, st.best.right);
+    const from = g.score;
+    g.score += bonus;
+    return { acc, bonus, from };
+  }
+
   _showStats() {
     const g = this.game;
     this.state = 'stage';
     const st = this.stats;
-    const shots = g.stats.shots - st.shots, hits = g.stats.hits - st.hits;
-    const acc = shots ? Math.round((100 * hits) / shots) : 0;
-    const best = Math.max(st.best.left, st.best.right);
-    const bonus = 50 * g.levelBestChain + 10 * acc + 20 * best;
-    const from = g.score;
-    g.score += bonus;
+    const { acc, bonus, from } = this._bonus();
     const next = LEVELS[(this.index + 1) % LEVELS.length];
     this.tally.show({
       title: 'STAGE CLEARED',

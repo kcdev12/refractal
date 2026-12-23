@@ -7,7 +7,7 @@ export const COMBO_CALLS = [5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110,
 export const CHAIN_CALLS = Array.from({ length: 20 }, (_, i) => (i + 1) * 5);
 // Then the spoken lines (scripts/make_voice.sh has the same order).
 const LINE_SLOT = COMBO_CALLS.length + CHAIN_CALLS.length;
-export const LINES = { stageCleared: LINE_SLOT, prepareForWarp: LINE_SLOT + 1 };
+export const LINES = { stageCleared: LINE_SLOT, prepareForWarp: LINE_SLOT + 1, victory: LINE_SLOT + 2, gameOver: LINE_SLOT + 3, newHighScore: LINE_SLOT + 4 };
 const SLOT = 3;
 
 // Tempest-2000-style combo callout: big "COMBO 7" text flies at the player,
@@ -110,10 +110,11 @@ export class Callout {
     this.chain.show(n, this.camera);
   }
 
-  // A spoken line ("Stage cleared", "Prepare for warp speed"...): it cuts the queue.
-  say(line, gap = 2.2) {
-    this.queue.length = 0;
-    this.queue.push({ slot: LINES[line], rank: 1e6, gap });
+  // A spoken line ("Stage cleared", "Prepare for warp speed"...): it cuts the queue, unless `after`
+  // (then it waits for the line in front of it).
+  say(line, { gap = 2.2, after = false } = {}) {
+    if (!after) this.queue.length = 0;
+    this.queue.push({ slot: LINES[line], rank: 1e6 - this.queue.length, gap });
   }
   prepareForWarp() {
     this.say('prepareForWarp');

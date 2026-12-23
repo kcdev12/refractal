@@ -41,6 +41,7 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs406562.mp3 | [hit - metallic 01.wav](https://freesound.org/s/406562/) | Anthousai | boss weak-spot hit (clang), armour ping |
 | fs814057.mp3 | [World Ender Explosion](https://freesound.org/s/814057/) | qubodup | boss final explosion |
 | fs258142.mp3 | [Level win.wav](https://freesound.org/s/258142/) | Tuudurt | stage cleared sting |
+| fs635665.mp3 | [Achievment Chimes.wav](https://freesound.org/s/635665/) | LaurenPonder | victory chimes |
 | fs577966.mp3 | [Paint splash](https://freesound.org/s/577966/) | colorsCrimsonTea | paint break (splat) |
 | fs807962.mp3 | [splash 1b](https://freesound.org/s/807962/) | Logicogonist | paint break (splash) |
 | fs667273.mp3 | [Bottle Slosh 2](https://freesound.org/s/667273/) | alegemaate | paint break (slosh) |

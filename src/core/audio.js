@@ -100,6 +100,7 @@ registerSamples({
   grenade: `${base}audio/sfx/grenade.mp3`,
   shockwave: `${base}audio/sfx/shockwave.mp3`,
   clap: `${base}audio/sfx/clap.mp3`,
+  victory: `${base}audio/sfx/victory.mp3`,
   stageclear: `${base}audio/sfx/stageclear.mp3`,
   bossalarm: `${base}audio/sfx/bossalarm.mp3`,
   bossstep: `${base}audio/sfx/bossstep.mp3`,
