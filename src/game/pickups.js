@@ -145,6 +145,28 @@ KINDS.heart = {
   },
 };
 
+// Shield: a glowing hexagonal energy plate with a bright rim, labelled SHIELD.
+const SHIELDC = new THREE.Color(1.0, 0.85, 0.25);
+KINDS.shield = {
+  radius: 0.7,
+  color: SHIELDC,
+  build() {
+    const g = new THREE.Group();
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 6).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a2208 }));
+    const face = new THREE.Mesh(new THREE.CircleGeometry(0.5, 6).translate(0, 0, 0.035), haloMaterial(SHIELDC));
+    face.material.opacity = 0.55;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.035, 4, 6).rotateZ(Math.PI / 6), haloMaterial(SHIELDC));
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(0.75, 6), haloMaterial(SHIELDC));
+    glow.material.opacity = 0.25;
+    g.add(plate, face, rim, glow);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.03, 6, 40), haloMaterial(SHIELDC));
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.02, 6, 40), haloMaterial(new THREE.Color(1, 0.95, 0.7)));
+    g.add(ring, ring2, labelSprite('SHIELD', SHIELDC));
+    g.userData = { rings: [ring, ring2], pulse: [face, glow] };
+    return g;
+  },
+};
+
 export function registerPickupKind(name, def) { KINDS[name] = def; }
 
 export class Pickups {

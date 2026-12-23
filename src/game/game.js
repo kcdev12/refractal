@@ -14,6 +14,7 @@ import { Crawlers } from './crawlers.js';
 import { Clap } from './clap.js';
 import { Boss } from './boss.js';
 import { Serpent } from './serpent.js';
+import { Shield } from './shield.js';
 import { Shockwaves } from '../fx/shockwave.js';
 import { playShatter, playSample } from '../core/audio.js';
 import { PAL } from './palette.js';
@@ -72,6 +73,7 @@ export class Game {
     this.clap = new Clap(scene, particles, this);
     this.boss = new Boss(scene, particles, this.shards, player, this);
     this.serpent = new Serpent(scene, particles, this.shards, player, this);
+    this.shield = new Shield(scene, particles, player);
     this.bossBeamCd = 0;
     this.waves = null; // Shockwaves, made once main.js hands over the refraction pass (initWaves)
     this.killWaves = []; // shockwaves that shatter what their front passes
@@ -496,6 +498,7 @@ export class Game {
     this.clap.clear();
     this.boss.clear();
     this.serpent.clear();
+    this.shield.clear();
     this.killWaves.length = 0;
     this.waves?.clear();
   }
@@ -513,6 +516,7 @@ export class Game {
     this.clap.clear();
     this.boss.clear();
     this.serpent.clear();
+    this.shield.clear();
     this.killWaves.length = 0;
     this.waves?.clear();
     for (const k in this.combos) { this.combos[k].reset(); this.combos[k].best = 0; }
@@ -551,7 +555,13 @@ export class Game {
     if (this.pickupTimer.gun <= 0 && !this.pickups.list.some((p) => p.kind.startsWith('gun'))) {
       const yaw = this.player.yaw + (Math.random() - 0.5) * 1.2;
       const n = Math.max(1, Math.round(T.pickups.pair));
-      for (let i = 0; i < n; i++) this.pickups.spawn(`gun:${this.dropTier()}`, n > 1 ? (i / (n - 1) - 0.5) * 0.7 : 0, yaw);
+      let shields = 0;
+      for (let i = 0; i < n; i++) {
+        // the shield power-up comes in the same pairs (at most one per pair)
+        const kind = !shields && T.shield.enabled && Math.random() < T.shield.share ? 'shield' : `gun:${this.dropTier()}`;
+        if (kind === 'shield') shields++;
+        this.pickups.spawn(kind, n > 1 ? (i / (n - 1) - 0.5) * 0.7 : 0, yaw);
+      }
       this.pickupTimer.gun = T.pickups.gunEvery * (0.75 + Math.random() * 0.5);
     }
     this.pickups.update(dt, t);
@@ -583,6 +593,16 @@ export class Game {
     P.camera.getWorldPosition(_v);
     for (const c of this.crystals.list) {
       if (c.pending > 0 || (c.touchT ?? -1e9) + tc.cooldown > t) continue;
+      // A forearm shield in the way stops it: no damage.
+      const sh = this.shield.block(c.pos, c.radius);
+      if (sh) {
+        c.touchT = t;
+        _d.subVectors(c.pos, sh.pos).normalize();
+        c.vel.addScaledVector(_d, tc.push * 1.4);
+        c.visit = null; c.target = null;
+        this.shield.hit(sh, c.pos);
+        continue;
+      }
       let from = null;
       let r = c.radius + tc.headRadius;
       if (c.pos.distanceToSquared(_v) < r * r) from = _v;
@@ -724,6 +744,7 @@ export class Game {
     }
 
     if (!this.over) { this.grenades.update(dt, t); this.clap.update(dt, t); this.boss.update(dt, t); this.serpent.update(dt, t); }
+    this.shield.update(dt, t);
     this.bossBeamCd = Math.max(0, this.bossBeamCd - dt);
     this._updateKillWaves(dt);
     if (this.waves) { this.player.camera.getWorldPosition(_v); this.waves.update(dt, _v); }

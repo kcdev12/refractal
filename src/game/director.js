@@ -87,6 +87,7 @@ export class Director {
     const g = this.game;
     g.levelBestChain = 0;
     g.clap.charges = 0; // claps are per level
+    g.shield.clear(); // so are shields
     // Nothing spawns until you shoot the start button on the floor in front of you.
     g.spawning = false;
     g.active = false;

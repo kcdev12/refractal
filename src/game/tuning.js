@@ -126,6 +126,9 @@ export const T = {
   enemySpeed: 1.2,
   // Desert wind strength (1 = the original): blowing-sand speed and amount, and the wind volume.
   desert: { wind: 0.5 },
+  // Shield power-up: `share` of each pickup pair slot is a shield instead of a gun (at most one per
+  // pair). Shields sit on both forearms for the rest of the level; radius m around the forearm blocks.
+  shield: { enabled: true, share: 0.35, radius: 0.12 },
   // Black-and-white level: background asteroids; two crash together about every crashEvery s.
   mono: { asteroids: true, crashEvery: 9 },
   // Boss (end of the warp-speed level): hp = weak-spot hits to kill. It warps in startDist m ahead, hovers
