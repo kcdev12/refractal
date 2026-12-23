@@ -17,8 +17,8 @@ Bend your knees and push up fast to launch; flap your arms to climb, arms out gl
 Y or B opens the settings menu in front of you: point with the right controller and pull the trigger to flip
 toggles and drag sliders. After game over, pull a trigger to restart.
 
-Five ~3-minute levels (alien beach, alien desert, warp deck, fleet battle, monochrome) linked by a warp tunnel that tallies the score.
-Each level waits until you shoot the glowing START pad on the floor in front of you. The warp deck ends in a boss fight
+Five ~3-minute levels (alien beach, warp speed, space battle, black and white, alien desert) linked by a warp tunnel that tallies the score.
+Each level waits until you shoot the glowing START pad on the floor in front of you. The warp-speed level ends in a boss fight
 (shoot the red top of its head). Clap power-up on desktop: C = clap in front (beam), V = clap overhead (blast).
 
 Asset build scripts: `scripts/make_sfx.sh`, `scripts/make_loops.sh`, `scripts/make_music.sh`, `scripts/make_voice.sh`,

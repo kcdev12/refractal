@@ -88,6 +88,8 @@ export const SETTINGS = [
   { key: 'sights.laser', label: 'Laser aiming line', type: 'toggle' },
   { key: 'aimAssist', label: 'Aim assist', type: 'slider', min: 0, max: 0.08, step: 0.005 },
   { section: 'Levels' },
+  { key: 'mono.asteroids', label: 'Black-and-white level: asteroids', type: 'toggle' },
+  { key: 'mono.crashEvery', label: 'Asteroid crash every (s)', type: 'slider', min: 3, max: 30, step: 1 },
   { key: 'level.duration', label: 'Level length (s)', type: 'slider', min: 30, max: 400, step: 10 },
   { key: 'level.finale', label: 'Chaotic finale (s)', type: 'slider', min: 0, max: 90, step: 5 },
   { key: 'level.calmAlive', label: 'Crystals in the sky at the start', type: 'slider', min: 2, max: 30, step: 1 },

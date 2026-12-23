@@ -18,13 +18,13 @@ import { StartButton } from '../ui/startbutton.js';
 export const LEVELS = [
   { name: 'Alien beach', build: buildBeach, palette: 'beach', music: 'beach', accent: '#ff8a5c',
     allow: { lightning: 1, paint: 1 }, enemiesFrom: -1 },
-  { name: 'Alien desert', build: buildDesert, palette: 'desert', music: 'desert', accent: '#ffb060',
-    allow: { lightning: 1, paint: 1, mandelbrot: 1 }, enemiesFrom: 0.5 },
   { name: 'Warp speed', build: buildWarpDeck, palette: 'warp', music: 'warp', accent: '#7fd4ff',
-    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 0.6 }, enemiesFrom: 0.3, boss: true },
-  { name: 'Fleet battle', build: buildBattle, palette: 'battle', music: 'battle', accent: '#ff4a3a',
+    allow: { lightning: 1, paint: 1, mandelbrot: 1 }, enemiesFrom: 0.5, boss: true },
+  { name: 'Space battle', build: buildBattle, palette: 'battle', music: 'battle', accent: '#ff4a3a',
+    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 0.6 }, enemiesFrom: 0.3 },
+  { name: 'Black and white', build: buildMono, palette: 'mono', music: 'mono', accent: '#ffffff',
     allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1 }, enemiesFrom: 0.15 },
-  { name: 'Monochrome', build: buildMono, palette: 'mono', music: 'mono', accent: '#ffffff',
+  { name: 'Alien desert', build: buildDesert, palette: 'desert', music: 'desert', accent: '#ffb060',
     allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1.4 }, enemiesFrom: 0, enemyBoost: 1.3 },
 ];
 const lerp = (a, b, t) => a + (b - a) * t;
