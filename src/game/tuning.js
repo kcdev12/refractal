@@ -134,6 +134,18 @@ export const T = {
     enabled: true, hp: 20, startDist: 22, speed: 0.35, stopDist: 4.5, bendEvery: 7, bendHold: 2.5, bendAngle: 1.2,
     fireEvery: 1.8, volley: 2, shotSpeed: 6, shotDamage: 1, shotHitRadius: 0.35, touchDamage: 5, weakRadius: 0.6, crystals: 12, deathTime: 2.4,
   },
+  // Final boss (end of the desert): the crystal sand serpent. hp = core hits to kill. It rumbles under
+  // the sand for underTime s (positional), breaches breachDist m from you in breachTime s, rears up
+  // height m over the dunes with its jaws open (jawOpen rad) for openTime s (the core, coreRadius m,
+  // is the weak spot), then dives (diveTime s). Body: 22 segments spacing m apart (size m), which
+  // shatter and chain along the body (chainDelay s per hop, blastReach m into nearby crystals) and
+  // regrow after regrow s. Below rageAt of its health it spits spitCount crystals every spitEvery s
+  // while open. Touching it costs touchDamage. crystals: how many stay in the sky during the fight.
+  serpent: {
+    enabled: true, hp: 25, underTime: 3.2, breachTime: 1.1, openTime: 3.4, diveTime: 1.4, breachDist: 14, height: 8, jawOpen: 0.75,
+    coreRadius: 0.8, headScale: 1.7, spacing: 1.8, size: 1.9, headGap: 2.6, chainDelay: 0.09, blastReach: 3, regrow: 6, rageAt: 0.3, spitEvery: 0.45, spitCount: 2,
+    touchDamage: 5, crystals: 14, deathTime: 2.6, refraction: true,
+  },
   // Health: an enemy reaching you takes damage, resets both combos and strips both guns' power-ups;
   // hearts heal (capped at max).
   health: { max: 100, damage: 25, heal: 25 },

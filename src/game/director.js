@@ -21,13 +21,13 @@ export const LEVELS = [
   { name: 'Alien beach', build: buildBeach, palette: 'beach', music: 'beach', accent: '#ff8a5c',
     allow: { lightning: 1, paint: 1 }, enemiesFrom: -1 },
   { name: 'Warp speed', build: buildWarpDeck, palette: 'warp', music: 'warp', accent: '#7fd4ff',
-    allow: { lightning: 1, paint: 1, mandelbrot: 1 }, enemiesFrom: 0.5, boss: true },
+    allow: { lightning: 1, paint: 1, mandelbrot: 1 }, enemiesFrom: 0.5, boss: 'robot' },
   { name: 'Space battle', build: buildBattle, palette: 'battle', music: 'battle', accent: '#ff4a3a',
     allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 0.6 }, enemiesFrom: 0.3 },
   { name: 'Black and white', build: buildMono, palette: 'mono', music: 'mono', accent: '#ffffff',
     allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1 }, enemiesFrom: 0.15 },
   { name: 'Alien desert', build: buildDesert, palette: 'desert', music: 'desert', accent: '#ffb060',
-    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1.4 }, enemiesFrom: 0, enemyBoost: 1.3 },
+    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1.4 }, enemiesFrom: 0, enemyBoost: 1.3, boss: 'serpent' },
 ];
 const lerp = (a, b, t) => a + (b - a) * t;
 const _cam = new THREE.Vector3();
@@ -172,7 +172,7 @@ export class Director {
       g.enemies.rate = enemiesOn ? lerp(L.enemyCalm, L.enemyPeak, r) * (def.enemyBoost || 1) * s : 0;
       g.crawlers.rate = g.enemies.rate; // crawlers come in on the same levels as the critters
       if (this.t >= L.duration) {
-        if (def.boss && T.boss.enabled) this._startBoss();
+        if ((def.boss === 'robot' && T.boss.enabled) || (def.boss === 'serpent' && T.serpent.enabled)) this._startBoss(def.boss);
         else this._clear();
       }
     } else if (this.state === 'clear') {
@@ -201,7 +201,7 @@ export class Director {
 
   // The warp-speed level ends in a boss fight: the critters and crawlers go, a few crystals stay
   // (to keep combos going), and the level only clears once the boss is down.
-  _startBoss() {
+  _startBoss(which) {
     const g = this.game;
     this.state = 'boss';
     this.t = 0;
@@ -209,11 +209,12 @@ export class Director {
     g.enemies.rate = g.crawlers.rate = 0;
     for (const e of [...g.enemies.list]) g.enemies.kill(e, _cam.set(0, 1, 0));
     for (const e of [...g.crawlers.list]) g.crawlers.kill(e, _cam.set(0, 1, 0));
-    g.aliveTarget = T.boss.crystals;
+    g.aliveTarget = which === 'serpent' ? T.serpent.crystals : T.boss.crystals;
     g.spawnInterval = 0.6;
-    g.boss.onDefeated = () => this._clear();
-    g.boss.start();
-    this.callout?.showText?.('BOSS');
+    const b = which === 'serpent' ? g.serpent : g.boss;
+    b.onDefeated = () => this._clear();
+    b.start();
+    this.callout?.showText?.(which === 'serpent' ? 'CRYSTAL SERPENT' : 'BOSS');
   }
 
   // Time's up: stop spawning and set off everything still in the sky.

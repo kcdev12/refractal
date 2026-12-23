@@ -47,8 +47,9 @@ const hud = new Hud(hands, guns);
 const comboHud = new ComboHud(scene, camera);
 // Boss health bar along the bottom of the combo HUD while the boss is up.
 comboHud.extras.push((g, W) => {
-  if (!game.boss.active) return;
-  const f = game.boss.hp / T.boss.hp, x = 60, w = W - 120, y = 196;
+  const bar = game.bossBar();
+  if (!bar) return;
+  const f = bar.hp / bar.max, x = 60, w = W - 120, y = 196;
   g.fillStyle = 'rgba(0,20,6,0.7)';
   g.beginPath(); g.roundRect(x - 6, y - 6, w + 12, 44, 12); g.fill();
   g.fillStyle = '#ff3a2a';
@@ -58,7 +59,7 @@ comboHud.extras.push((g, W) => {
   g.strokeStyle = '#5aff70'; g.lineWidth = 3;
   g.strokeRect(x, y, w, 32);
   g.fillStyle = '#d8ffd8'; g.font = 'bold 24px system-ui'; g.textAlign = 'center';
-  g.fillText('BOSS', W / 2, y + 25);
+  g.fillText(bar.label, W / 2, y + 25);
 });
 // Clap charges: small glowing hand icons between the two combos.
 comboHud.extras.push((g, W) => {
@@ -243,7 +244,7 @@ function frame(dt, t) {
   bullets.update(dt);
   game.update(dt, t);
   hud.update(dt, game);
-  comboHud.update(dt, [game.combos.left, game.combos.right], `${game.clap.charges}|${game.boss.active ? game.boss.hp : -1}`);
+  comboHud.update(dt, [game.combos.left, game.combos.right], `${game.clap.charges}|${game.bossBar()?.hp ?? -1}`);
   game.pixelScale = renderer.xr.isPresenting ? 800 // Quest 2 eye buffer
     : renderer.domElement.height / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
   status.update(dt, game, t);

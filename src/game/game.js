@@ -13,6 +13,7 @@ import { Grenades } from './grenades.js';
 import { Crawlers } from './crawlers.js';
 import { Clap } from './clap.js';
 import { Boss } from './boss.js';
+import { Serpent } from './serpent.js';
 import { Shockwaves } from '../fx/shockwave.js';
 import { playShatter, playSample } from '../core/audio.js';
 import { PAL } from './palette.js';
@@ -70,6 +71,7 @@ export class Game {
     this.grenades = new Grenades(scene, particles, this);
     this.clap = new Clap(scene, particles, this);
     this.boss = new Boss(scene, particles, this.shards, player, this);
+    this.serpent = new Serpent(scene, particles, this.shards, player, this);
     this.bossBeamCd = 0;
     this.waves = null; // Shockwaves, made once main.js hands over the refraction pass (initWaves)
     this.killWaves = []; // shockwaves that shatter what their front passes
@@ -122,7 +124,32 @@ export class Game {
 
   comboOf(hand) { return this.combos[hand.name]; }
 
-  initWaves(refraction) { this.waves = new Shockwaves(this.scene, refraction); }
+  initWaves(refraction) {
+    this.waves = new Shockwaves(this.scene, refraction);
+    this.serpent.useRefraction(refraction);
+  }
+
+  // The boss health bar, if a boss is up: { hp, max, label }.
+  bossBar() {
+    if (this.boss.active) return { hp: this.boss.hp, max: T.boss.hp, label: 'BOSS' };
+    if (this.serpent.active) return { hp: this.serpent.hp, max: T.serpent.hp, label: 'SERPENT' };
+    return null;
+  }
+
+  // A serpent body segment shatters (shot, wave, clap or the chain running along the body): it scores
+  // as a chain kill, sets off crystals near it, and the shatter carries on to its neighbours.
+  serpentSegmentBreak(s, power, chain, score = true) {
+    if (!this.serpent.breakSegment(s)) return;
+    const hand = chain?.hand;
+    if (chain) { chain.count++; chain.last = this.now; }
+    if (score) this.addKill(hand);
+    playShatter('mandelbrot', hand ? this.comboOf(hand).tier : 0, true);
+    const prev = this._ctx;
+    this._ctx = chain;
+    this.blast({ pos: s.pos }, T.serpent.blastReach * Math.sqrt(Math.max(0.5, power)), Math.max(power, 1), 14);
+    this._ctx = prev;
+    this.serpent.scheduleNeighbours(s, power, chain);
+  }
 
   // Ground height under (x, z): the level's own terrain if it has one, else 0.
   groundY(x, z) { return this.director?.env?.ground?.(x, z) ?? 0; }
@@ -133,6 +160,9 @@ export class Game {
     out.length = 0;
     for (const e of this.enemies.list) out.push({ pos: e.pos, radius: this.enemies.radius, kind: 'critter', ref: e });
     for (const e of this.crawlers.list) out.push({ pos: this.crawlers.centerOf(e), radius: this.crawlers.radius, kind: 'crawler', ref: e, kill: (d) => this.crawlers.kill(e, d) });
+    const n = out.length;
+    this.serpent.targets(out);
+    for (let i = n; i < out.length; i++) { const s = out[i].ref; out[i].kill = () => this.serpentSegmentBreak(s, 1.5, this._ctx, false); }
     return out;
   }
 
@@ -144,6 +174,13 @@ export class Game {
     this._ctx = chain;
     g.direct = false;
     const st = g.style;
+    if (hit?.serpent) { // the serpent: the core hurts it, a body segment shatters
+      g.direct = true;
+      this.stats.hits++;
+      this._comboHit(hand, st.gain);
+      if (hit.serpent === 'weak') { this.serpent.hit(); this.addKill(hand); } else this.serpentSegmentBreak(hit.serpent, this.comboOf(hand).power, chain);
+      hit = null;
+    }
     if (hit?.boss) { // a round on the boss: the head top hurts it, the armour just sets it off
       if (hit.boss === 'weak') {
         g.direct = true;
@@ -276,7 +313,7 @@ export class Game {
   // What an aim ray would hit first (no side effects): its distance, or null. For the sights.
   peek(o, d) {
     let t = Infinity;
-    for (const r of [this.crystals.raycast(o, d), this.pickups.raycast(o, d), this.enemies.raycast(o, d), this.crawlers.raycast(o, d), this.boss.raycast(o, d)]) if (r && r.t < t) t = r.t;
+    for (const r of [this.crystals.raycast(o, d), this.pickups.raycast(o, d), this.enemies.raycast(o, d), this.crawlers.raycast(o, d), this.boss.raycast(o, d), this.serpent.raycast(o, d)]) if (r && r.t < t) t = r.t;
     return t < Infinity ? t : null;
   }
 
@@ -311,6 +348,20 @@ export class Game {
         this.addKill(hand);
       } else this.boss.ping(_v);
       return tb;
+    }
+    // Serpent: the core (jaws open) hurts it; a body segment shatters and chains; the skull blocks.
+    const hz = this.serpent.raycast(origin, dir), tz = hz ? hz.t : Infinity;
+    if (tz < Math.min(tc, tp, te, tw)) {
+      _v.copy(origin).addScaledVector(dir, tz);
+      if (hz.weak) {
+        this._directHit(hand, 120, _v, chain);
+        this.serpent.hit();
+        this.addKill(hand);
+      } else if (hz.seg) {
+        this._directHit(hand, 60, _v, chain);
+        this.serpentSegmentBreak(hz.seg, this.comboOf(hand).power, chain);
+      } else this.boss.ping(_v);
+      return tz;
     }
     if (tw < tc && tw <= tp && tw <= te) {
       this._directHit(hand, 80, hw.e.pos, chain);
@@ -362,6 +413,24 @@ export class Game {
         this._directHit(hand, 120, this.boss.weakWorld, chain);
         this.boss.hit();
         this.addKill(hand);
+        n++;
+      }
+    }
+    if (this.serpent.active) {
+      const S = this.serpent;
+      if (this.bossBeamCd <= 0 && S.open > 0.5 && S.state !== 'dying' && rayTouches(origin, dir, S.coreWorld, T.serpent.coreRadius + radius)) {
+        this.bossBeamCd = 0.3;
+        this._directHit(hand, 120, S.coreWorld, chain);
+        S.hit();
+        this.addKill(hand);
+        n++;
+      }
+      const segs = [];
+      S.targets(segs);
+      for (const e of segs) {
+        if (!rayTouches(origin, dir, e.pos, e.radius + radius)) continue;
+        this._directHit(hand, 30, e.pos, chain);
+        this.serpentSegmentBreak(e.ref, this.comboOf(hand).power, chain);
         n++;
       }
     }
@@ -426,6 +495,7 @@ export class Game {
     this.grenades.clear();
     this.clap.clear();
     this.boss.clear();
+    this.serpent.clear();
     this.killWaves.length = 0;
     this.waves?.clear();
   }
@@ -442,6 +512,7 @@ export class Game {
     this.grenades.clear();
     this.clap.clear();
     this.boss.clear();
+    this.serpent.clear();
     this.killWaves.length = 0;
     this.waves?.clear();
     for (const k in this.combos) { this.combos[k].reset(); this.combos[k].best = 0; }
@@ -652,7 +723,7 @@ export class Game {
       }
     }
 
-    if (!this.over) { this.grenades.update(dt, t); this.clap.update(dt, t); this.boss.update(dt, t); }
+    if (!this.over) { this.grenades.update(dt, t); this.clap.update(dt, t); this.boss.update(dt, t); this.serpent.update(dt, t); }
     this.bossBeamCd = Math.max(0, this.bossBeamCd - dt);
     this._updateKillWaves(dt);
     if (this.waves) { this.player.camera.getWorldPosition(_v); this.waves.update(dt, _v); }

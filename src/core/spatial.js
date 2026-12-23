@@ -9,7 +9,7 @@ import { audioCtx, sfxBus, getBuffer, registerSamples, audioRunning, unloadSampl
 const base = import.meta.env.BASE_URL;
 const TYPES = ['lightning', 'mandelbrot', 'paint', 'blackhole'];
 const TYPE_GAIN = { lightning: 0.55, mandelbrot: 0.7, paint: 0.45, blackhole: 0.8 };
-registerSamples(Object.fromEntries([...TYPES, 'critter', 'crawler', 'boss'].map((n) => [`loop_${n}`, `${base}audio/loops/${n}.ogg`])));
+registerSamples(Object.fromEntries([...TYPES, 'critter', 'crawler', 'boss', 'serpent'].map((n) => [`loop_${n}`, `${base}audio/loops/${n}.ogg`])));
 
 const CRYSTAL_VOICES = 8; // Quest budget: cheap equal-power panners
 const ENEMY_VOICES = 4; // HRTF, so they're easy to locate
@@ -28,6 +28,7 @@ export class Spatial {
     this.enemyVoices = [];
     this.crawlerVoices = [];
     this.bossVoice = null;
+    this.serpentVoice = null;
     this.fixed = [];
     this.timer = 0;
   }
@@ -62,6 +63,9 @@ export class Spatial {
       v.a.setRolloffFactor(1);
       this.enemyVoices.push(v);
     }
+    this.serpentVoice = voice(true); // the serpent rumbling under the sand where it will surface
+    this.serpentVoice.a.setRefDistance(5);
+    this.serpentVoice.a.setRolloffFactor(0.7);
     this.bossVoice = voice(true);
     this.bossVoice.a.setRefDistance(6);
     this.bossVoice.a.setRolloffFactor(0.8);
@@ -200,6 +204,16 @@ export class Spatial {
       }
     } else this._release(bv);
     if (bv.off > 0 && (bv.off -= dt) <= 0 && !bv.on && bv.a.isPlaying) bv.a.stop();
+
+    // The serpent: a deep rumble under the sand where it is about to surface.
+    const sv = this.serpentVoice, S = game.serpent;
+    if (!quiet && S.active && S.soundGain > 0.02 && T.spatial.critters > 0) {
+      if (sv.on || this._start(sv, 'serpent')) {
+        sv.a.position.copy(S.soundPos);
+        this._gain(sv, T.spatial.critters * 1.6 * S.soundGain);
+      }
+    } else this._release(sv);
+    if (sv.off > 0 && (sv.off -= dt) <= 0 && !sv.on && sv.a.isPlaying) sv.a.stop();
 
     // Crawlers: a creeping, skittering patter low on the ground, quicker as one closes in.
     const crawl = quiet ? [] : game.crawlers.list;
