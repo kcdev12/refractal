@@ -4,7 +4,7 @@ import { PAL, gradient } from '../game/palette.js';
 // The start button: a glowing pad on the floor in front of you when you arrive in a level
 // (nothing spawns until you shoot it, so you can look around first). A soft light column
 // rises from it so it's easy to find; it pulses, and bursts when shot.
-function labelTexture() {
+function labelTexture(label) {
   const c = document.createElement('canvas');
   c.width = c.height = 512;
   const g = c.getContext('2d');
@@ -18,9 +18,9 @@ function labelTexture() {
   g.fillRect(0, 0, 512, 512);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.font = 'italic 900 118px system-ui, sans-serif';
+  g.font = `italic 900 ${label.length > 5 ? 100 : 118}px system-ui, sans-serif`;
   g.fillStyle = 'rgba(10,0,30,0.9)';
-  g.fillText('START', 256, 262);
+  g.fillText(label, 256, 262, 380);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -42,11 +42,11 @@ const _c = new THREE.Color();
 const R = 0.45;
 
 export class StartButton {
-  constructor(scene, particles) {
+  constructor(scene, particles, label = 'START') {
     this.particles = particles;
     this.group = new THREE.Group();
     this.pad = new THREE.Mesh(new THREE.CircleGeometry(R, 40).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ map: labelTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      new THREE.MeshBasicMaterial({ map: labelTexture(label), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     this.ring = new THREE.Mesh(new THREE.RingGeometry(R * 1.1, R * 1.22, 48).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     this.column = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.95, R, 4, 24, 1, true).translate(0, 2, 0),

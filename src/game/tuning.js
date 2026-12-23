@@ -43,6 +43,7 @@ export const T = {
     // Level clear: "Level N clear", then clearVoiceGap s later "Prepare for warp speed", then clearPause s
     // after that line the warp launches.
     clearVoiceGap: 2.1, clearPause: 1.1,
+    statsAt: 3.8, // s after STAGE CLEARED before the stats and the WARP pad appear
   },
   maxCrystals: 48, // hard cap (Quest perf)
   entrySpeed: 6, // extra m/s while flying in from the horizon / down to the player

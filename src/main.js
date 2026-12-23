@@ -91,7 +91,7 @@ game.onStyle = (pos, st) => {
 const status = new Status(camera, renderer);
 const spatial = new Spatial(scene, camera);
 const gameOver = new GameOver(scene, player, renderer, () => game.reset());
-const tally = new Tally(camera, renderer);
+const tally = new Tally(camera, renderer, scene);
 // Levels: environments, ramp to a chaotic finale, warp tunnel + score tally between levels.
 const director = new Director({ scene, game, player, spatial, tally, guns, callout });
 game.onReset = () => director.restart();
@@ -148,10 +148,10 @@ function pull(hand, gun, t) {
   player.getAim(aimO, aimD, hand);
   // Arriving in a level: only the start button can be shot (no score, no combo either way).
   if (director.ready) {
-    const tb = director.button.raycast(aimO, aimD);
+    const tb = director.pad.raycast(aimO, aimD);
     gun.bullet(aimO, aimD, tb, 0);
     gun.fireFx(aimD, 0);
-    if (tb !== null) director.begin();
+    if (tb !== null) director.padHit();
     return;
   }
   game.stats.shots++;

@@ -79,7 +79,7 @@ export class Game {
     this.pickupTimer = { gun: T.pickups.gunFirst, heart: T.pickups.heartEvery };
     this.health = T.health.max;
     this.score = 0;
-    this.stats = { shots: 0, hits: 0, chains: 0 };
+    this.stats = { shots: 0, hits: 0, chains: 0, style: 0 };
     this.over = false;
     this.onDamage = null; // () => void
     this.onGameOver = null; // () => void
@@ -390,6 +390,7 @@ export class Game {
     this.stats.hits++;
     const st = this.shotStyle[hand.name];
     this._comboHit(hand, st.gain);
+    if (st.gain > 1) this.stats.style++;
     if (st.gain > 1 && pos && chain && !chain.styled) { chain.styled = true; this.onStyle?.(pos, st); }
     this.sinceHit = 0;
     this.player.haptic(1.0, ms, hand);
@@ -454,7 +455,7 @@ export class Game {
     this.nextSupernova = { right: T.supernovaCombo, left: T.supernovaCombo };
     this.pickupTimer = { gun: T.pickups.gunFirst, heart: T.pickups.heartEvery };
     this.clap.charges = 0;
-    this.stats = { shots: 0, hits: 0, chains: 0 };
+    this.stats = { shots: 0, hits: 0, chains: 0, style: 0 };
     for (const g of this.guns) g.setLevel(0);
     this.onReset?.();
   }
