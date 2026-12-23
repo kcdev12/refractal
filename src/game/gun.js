@@ -10,7 +10,8 @@ const FLASH_TIME = 0.045;
 const MAX_RANGE = 120;
 
 // Upgrade levels, in pickup order.
-export const LEVELS = ['single', 'double', 'triple', 'scatter', 'beam', 'grenade'];
+// The power-up tiers, lowest to highest.
+export const LEVELS = ['single', 'double', 'triple', 'scatter', 'grenade', 'beam'];
 export const MAX_LEVEL = LEVELS.length - 1;
 
 function flashTexture() {
@@ -139,6 +140,7 @@ export class Gun {
         new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.045, 12).rotateZ(Math.PI / 2).translate(0, -0.035, -0.04), b),
         new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.006, 4, 16).rotateY(Math.PI / 2).translate(0, -0.035, -0.04), gl)),
     ];
+    [this.parts[4], this.parts[5]] = [this.parts[5], this.parts[4]]; // built beam-then-grenade; tiers are grenade, beam
     this.level = 0;
 
     // Power-up glow around the gun (fades as its ammo runs down).
@@ -255,7 +257,7 @@ export class Gun {
       case 'double': add(-d * 0.5, 0); add(d * 0.5, 0); break;
       case 'triple': add(-d, 0); add(0, 0); add(d, 0); break;
       case 'scatter': {
-        add(0, 0);
+        add(0, 0); // always one pellet dead straight along the aim line, so scatter never costs an aimed hit
         const cone = THREE.MathUtils.degToRad(T.guns.scatterDeg);
         for (let i = 1; i < T.guns.scatterPellets; i++) {
           const r = cone * Math.sqrt(Math.random()), a = Math.random() * Math.PI * 2;

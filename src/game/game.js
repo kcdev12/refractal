@@ -3,7 +3,7 @@ import { T } from './tuning.js';
 import { Crystals } from './crystals.js';
 import { Shards } from './shards.js';
 import { Combo } from './combo.js';
-const DIRECT = ['scatter', 'beam', 'grenade']; // weapons that can drop directly
+import { LEVELS as TIERS } from './gun.js';
 import { Bolts } from '../fx/bolts.js';
 import { Bulbs } from '../fx/bulbs.js';
 import { Wells } from '../fx/wells.js';
@@ -475,16 +475,33 @@ export class Game {
       this.pickups.spawn('clap');
       this.pickupTimer.clap = T.clap.every * (0.75 + Math.random() * 0.5);
     }
-    // Gun drops: one at a time, often. Some are a top weapon straight away (no working up through
-    // double and triple first); the rest are a one-step upgrade. Either one refills the ammo.
+    // Gun drops come in pairs, often. Each is a named tier; they mostly follow the progression.
     this.pickupTimer.gun -= dt;
     if (this.pickupTimer.gun <= 0 && !this.pickups.list.some((p) => p.kind.startsWith('gun'))) {
-      const direct = DIRECT.filter((w) => this.pickups.has(`gun:${w}`));
-      const kind = direct.length && Math.random() < T.pickups.direct ? `gun:${direct[Math.floor(Math.random() * direct.length)]}` : 'gun';
-      this.pickups.spawn(kind);
+      const yaw = this.player.yaw + (Math.random() - 0.5) * 1.2;
+      const n = Math.max(1, Math.round(T.pickups.pair));
+      for (let i = 0; i < n; i++) this.pickups.spawn(`gun:${this.dropTier()}`, n > 1 ? (i / (n - 1) - 0.5) * 0.7 : 0, yaw);
       this.pickupTimer.gun = T.pickups.gunEvery * (0.75 + Math.random() * 0.5);
     }
     this.pickups.update(dt, t);
+  }
+
+  // Which tier drops next. Base weights per tier (lower tiers common, grenade and beam rare), times a
+  // falloff for each step above the next tier your weaker gun needs, so drops follow the
+  // progression; tiers neither gun can use are rare (they'd only give bonus points).
+  dropTier() {
+    const W = T.pickups.weights;
+    const lo = Math.min(...this.guns.map((g) => g.level));
+    const opts = [];
+    for (let i = 1; i < TIERS.length; i++) {
+      let w = W[TIERS[i]] ?? 0;
+      if (i <= lo) w *= 0.03; // an upgrade for neither gun
+      else w *= Math.pow(T.pickups.falloff, Math.max(0, i - (lo + 1)));
+      opts.push([TIERS[i], w]);
+    }
+    let r = Math.random() * opts.reduce((a, o) => a + o[1], 0);
+    for (const [k, w] of opts) if ((r -= w) <= 0) return k;
+    return opts[0][0];
   }
 
   // Crystals touching your head or hands sting a little (not a hit: no combo, no

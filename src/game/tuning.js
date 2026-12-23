@@ -101,10 +101,16 @@ export const T = {
   // refraction: bend the scene through the wave (an extra low-res render per eye while a wave is alive);
   // refractRes: that render's size vs the eye; refract: how hard it bends.
   grenade: { speed: 24, gravity: 5, fuse: 2.2, radius: 6, time: 0.9, groundScale: 1.6, groundHeight: 1.5, refraction: true, refractRes: 0.5, refract: 0.13 },
-  // Floating pickups: first gun pickup after gunFirst s, then about every gunEvery s; hearts about every
-  // heartEvery s while you're hurt. They hover for stay s.
-  // direct: share of gun drops that are a top weapon (scatter, beam, grenade) instead of a one-step upgrade.
-  pickups: { gunFirst: 10, gunEvery: 16, direct: 0.4, heartEvery: 30, stay: 14, flyTime: 0.55 },
+  // Floating pickups: the first pair of gun pickups after gunFirst s, then a pair (`pair` at a time) about
+  // every gunEvery s; hearts about every heartEvery s while you're hurt. They hover for stay s.
+  // Gun drops are named tiers (single < double < triple < scatter < grenade < beam): `weights` per tier,
+  // times falloff for each step above the next tier your weaker gun needs. A pickup goes to the gun that
+  // shot it if it's an upgrade there, else to the other gun if it's an upgrade there, else it's ignored
+  // and gives `dupBonus` points.
+  pickups: {
+    gunFirst: 10, gunEvery: 16, pair: 2, heartEvery: 30, stay: 14, flyTime: 0.55,
+    weights: { double: 1, triple: 0.9, scatter: 0.7, grenade: 0.22, beam: 0.32 }, falloff: 0.55, dupBonus: 50,
+  },
   // Voxel critter enemies: hang in the air and lurch hopDist (m) toward you every hopEvery s.
   enemies: { first: 25, every: 20, max: 4, spawnDist: 28, hopEvery: 1.5, hopDist: 1.0, reachDist: 1.0 },
   // Hand clap power-up: a pickup gives `charges` claps for this level (first after `first` s, then about

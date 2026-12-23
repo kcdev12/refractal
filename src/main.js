@@ -130,15 +130,18 @@ game.pickups.onCollect = (p, hand) => {
     return;
   }
   if (!p.kind.startsWith('gun')) return;
-  // 'gun': one step up the order (or onto the other gun if this one is maxed); 'gun:<weapon>': that
-  // weapon straight away. Either way the ammo refills.
+  // 'gun:<tier>': goes to the gun that shot it if it's an upgrade there, else to the other gun if it's
+  // an upgrade there (no downgrades), else it's ignored for a few bonus points.
   let i = hands.indexOf(hand);
-  const direct = p.kind.split(':')[1];
-  if (direct) guns[i].setLevel(LEVELS.indexOf(direct));
-  else {
-    if (guns[i].level >= MAX_LEVEL) i = 1 - i;
-    guns[i].setLevel(guns[i].level + 1);
+  const tier = LEVELS.indexOf(p.kind.split(':')[1]);
+  if (tier <= guns[i].level) i = 1 - i;
+  if (tier <= guns[i].level) {
+    game.score += T.pickups.dupBonus;
+    styleTags.showText(p.pos, `+${T.pickups.dupBonus} BONUS`, 0.2);
+    playSample('style', { gain: 0.6, rate: 1.1 });
+    return;
   }
+  guns[i].setLevel(tier);
   guns[i].recoil = 1.5;
   player.haptic(1.0, 200, hands[i]);
   playSample('upgrade', { gain: 0.8 });
