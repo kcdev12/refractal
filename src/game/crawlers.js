@@ -99,6 +99,8 @@ const _q = new THREE.Quaternion();
 const _c = new THREE.Color();
 const _up = new THREE.Vector3(0, 1, 0);
 const _s = new THREE.Vector3(1, 1, 1);
+const _p = new THREE.Vector3();
+const _g = new THREE.Vector3();
 
 export class Crawlers {
   constructor(scene, particles, shards, player, game) {
@@ -165,6 +167,14 @@ export class Crawlers {
 
   clear() { this.list.length = 0; this.mesh.count = 0; this.timer = T.crawlers.first; }
 
+  // Ran into a sky wedge: turn away and register the hit.
+  bumped(e, h, t) {
+    e.heading = Math.atan2(h.n.x, h.n.z) + (Math.random() - 0.5);
+    e.charge = 0;
+    e.pos.x += h.n.x * 0.8; e.pos.z += h.n.z * 0.8; // knocked back
+    if ((e.wedgeT ?? -1e9) + 0.5 < t) { e.wedgeT = t; this.game.wedges.hit(h.w, e.pos); }
+  }
+
   update(dt, t) {
     const C = T.crawlers;
     this.material.uniforms.uTime.value = t;
@@ -184,6 +194,30 @@ export class Crawlers {
       let want = Math.atan2(_a.x, _a.z) + Math.sin(t * 0.9 + e.weave) * 0.35;
       let speed = C.speed * T.enemySpeed * (0.8 + 0.4 * Math.max(0, Math.sin(t * 2.2 + e.phase))); // stop-start skitter
       if (!grounded && d < 2.5) { want += Math.PI / 2; speed *= 0.6; }
+      // A sky wedge in the way: about half wind up (back off, shaking and glowing) and ram it, again and
+      // again; the rest scuttle round to its nearer edge looking for the gap.
+      const W = this.game.wedges;
+      if (e.charge > 0) {
+        e.charge -= dt;
+        want = Math.atan2(e.windAt.x - e.pos.x, e.windAt.z - e.pos.z);
+        speed = C.speed * T.enemySpeed * 3.2;
+      } else if (e.wind > 0) {
+        e.wind -= dt * T.enemySpeed;
+        speed = -0.35;
+        want = Math.atan2(e.windAt.x - e.pos.x, e.windAt.z - e.pos.z); // turns to face it while backing off
+        e.heading += Math.atan2(Math.sin(want - e.heading), Math.cos(want - e.heading)) * Math.min(1, dt * 6);
+        e.flash = Math.max(e.flash, 0.55 + 0.45 * Math.sin(t * 40));
+        if (e.wind <= 0) e.charge = 1.6;
+      } else if (W.list.length) {
+        _g.set(_head.x, e.pos.y, _head.z);
+        const w = W.blocking(e.pos, _g, _p);
+        if (w && W.rammer(e)) {
+          if (e.pos.distanceTo(_p) < 3) { e.wind = T.wedge.windup; e.windAt = (e.windAt || new THREE.Vector3()).copy(_p); }
+        } else if (w) {
+          W.around(w, e.pos, _p);
+          want = Math.atan2(_p.x - e.pos.x, _p.z - e.pos.z);
+        }
+      }
       let dh = want - e.heading;
       dh = Math.atan2(Math.sin(dh), Math.cos(dh));
       e.heading += Math.max(-2.5 * dt, Math.min(2.5 * dt, dh));
@@ -196,7 +230,9 @@ export class Crawlers {
         continue;
       }
       _q.setFromAxisAngle(_up, e.heading);
-      this.mesh.setMatrixAt(n, _m.compose(e.pos, _q, _s));
+      _p.copy(e.pos);
+      if (e.wind > 0) _p.x += (Math.random() - 0.5) * 0.08, _p.z += (Math.random() - 0.5) * 0.08;
+      this.mesh.setMatrixAt(n, _m.compose(_p, _q, _s));
       e.flash = Math.max(0, e.flash - dt * 4);
       this.mesh.setColorAt(n, _c.setRGB(e.flash, e.phase, speed / C.speed));
       // A low red glow and a little dust kicked up.

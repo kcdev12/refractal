@@ -126,6 +126,14 @@ export const T = {
   enemySpeed: 1.2,
   // Desert wind strength (1 = the original): blowing-sand speed and amount, and the wind volume.
   desert: { wind: 0.5 },
+  // Shield power-up: `share` of each pickup pair slot is a shield instead of a gun (at most one per
+  // pair). Shields sit on both forearms for the rest of the level; radius m around the forearm blocks.
+  shield: { enabled: true, share: 0.35, radius: 0.12 },
+  // Sky wedges (with the shield): perShield each pickup, at most max standing; a slice width degrees
+  // wide of a dome radius m around you. raise: the hand must be above head height minus this (m).
+  wedge: { perShield: 3, max: 4, width: 15, radius: 9, raise: 0.25, hp: 20, ramShare: 0.5, windup: 0.9 },
+  // START pad: shooting it launches you up at this speed (m/s; 7.8 is about 3x a normal jump, ~9 m up).
+  start: { launch: 7.8 },
   // Black-and-white level: background asteroids; two crash together about every crashEvery s.
   mono: { asteroids: true, crashEvery: 9 },
   // Boss (end of the warp-speed level): hp = weak-spot hits to kill. It warps in startDist m ahead, hovers

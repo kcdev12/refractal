@@ -124,6 +124,13 @@ game.pickups.onCollect = (p, hand) => {
     playSample('upgrade', { gain: 0.6, rate: 1.25 });
     return;
   }
+  if (p.kind === 'shield') { // energy shields on both forearms
+    game.shield.give();
+    game.wedges.give();
+    for (const h of hands) player.haptic(0.8, 150, h);
+    playSample('upgrade', { gain: 0.8, rate: 0.9 });
+    return;
+  }
   if (p.kind === 'clap') { // claps for this level (icons in the combo HUD)
     game.clap.give();
     for (const h of hands) player.haptic(0.8, 150, h);

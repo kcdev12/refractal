@@ -37,6 +37,10 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs651108.mp3 | [Large energy beam 3](https://freesound.org/s/651108/) | LPHypeR | clap beam |
 | fs449696.mp3 | [808 Sub Boom in C](https://freesound.org/s/449696/) | Simonaudiosuite | clap beam whoomp pulses |
 | fs214039.mp3 | [Low Bass Throb](https://freesound.org/s/214039/) | infinitelaughter | clap beam bass bed |
+| fs883854.mp3 | [Force Field Hum Loop](https://freesound.org/s/883854/) | Qvantor | shield coming on |
+| fs812750.mp3 | [Sound Design Elements Impact SFX PS 084](https://freesound.org/s/812750/) | AudioPapkin | shield block |
+| fs646831.mp3 | [Sci-Fi Impact](https://freesound.org/s/646831/) | Kierham | sky wedge going up |
+| fs861044.mp3 | [Hard Glass Break 3](https://freesound.org/s/861044/) | ElevatorFan2020 | sky wedge shattering |
 | fs559476.mp3 | [Sci-Fi Alarm](https://freesound.org/s/559476/) | Daleonfire | boss arrival alarm |
 | fs813056.mp3 | [Big robot footstep](https://freesound.org/s/813056/) | AudioPapkin | boss steps, weak-spot hit (thud layer) |
 | fs193427.mp3 | [Projectile Shoot](https://freesound.org/s/193427/) | unfa | boss blaster shot |

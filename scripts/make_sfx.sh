@@ -150,6 +150,20 @@ norm "$tmp/sh.wav" $out/serpenthit.mp3
 ffmpeg -loglevel error -y -i $src/fs701710.mp3 -af "afade=t=out:st=3.4:d=0.9" "$tmp/sd.wav"
 norm "$tmp/sd.wav" $out/serpentdeath.mp3
 
+# Shield: a force-field swell when it comes on, an energy impact when it blocks.
+ffmpeg -loglevel error -y -i $src/fs883854.mp3 -af "atrim=0:1.4,afade=t=in:d=0.15,afade=t=out:st=0.8:d=0.6" "$tmp/son.wav"
+norm "$tmp/son.wav" $out/shieldon.mp3
+ffmpeg -loglevel error -y -i $src/fs812750.mp3 -af "atrim=0:1.0,afade=t=out:st=0.5:d=0.5" "$tmp/sht.wav"
+norm "$tmp/sht.wav" $out/shieldhit.mp3
+
+# Sky wedge going up: a sci-fi impact.
+ffmpeg -loglevel error -y -i $src/fs646831.mp3 -af "atrim=0:1.6,afade=t=out:st=0.9:d=0.7" "$tmp/wp.wav"
+norm "$tmp/wp.wav" $out/wedgeplace.mp3
+
+# Sky wedge shattering: hard glass breaking.
+ffmpeg -loglevel error -y -i $src/fs861044.mp3 -af "afade=t=out:st=0.6:d=0.25" "$tmp/wb.wav"
+norm "$tmp/wb.wav" $out/wedgebreak.mp3
+
 # Warp entry: a drive spooling up.
 ffmpeg -loglevel error -y -i $src/fs630037.mp3 -af "afade=t=out:st=1.2:d=0.4" "$tmp/w.wav"
 norm "$tmp/w.wav" $out/warpin.mp3

@@ -73,7 +73,8 @@ export class Banner {
   get active() { return this.mesh.visible; }
 
   // Show text (and an optional smaller line) for `hold` s, `dist` m ahead of where you look.
-  show(text, { sub = '', hold = 3.2, dist = 3.2 } = {}) {
+  // follow: the banner rides along with your head (e.g. while you're launched into the air).
+  show(text, { sub = '', hold = 3.2, dist = 3.2, follow = false } = {}) {
     const b = PAL.cur.bullet;
     const hex = (c) => `#${c.getHexString()}`;
     draw(this.g, text, sub, [hex(gradient(b, 0.3, _c)), hex(gradient(b, 1, _c))]);
@@ -87,6 +88,7 @@ export class Banner {
     this.mesh.position.copy(this.base);
     this.mesh.lookAt(_p.x, this.base.y, _p.z);
     this.mesh.visible = true;
+    this.follow = follow ? this.base.clone().sub(this.camera.getWorldPosition(_p)) : null;
     this.t = 0;
     this.hold = hold;
     // A ring of sparkles bursting out around the banner.
@@ -111,6 +113,7 @@ export class Banner {
     const pop = k < 1 ? 0.25 + 0.75 * (1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2)) : 1 + 0.025 * Math.sin(t * 3);
     const out = Math.max(0, (t - this.hold) / 0.9);
     this.mesh.scale.setScalar(pop * (1 + out * 0.15));
+    if (this.follow) this.base.copy(this.camera.getWorldPosition(_p)).add(this.follow);
     this.mesh.position.copy(this.base).setY(this.base.y + out * out * 0.8);
     u.uAlpha.value = Math.min(1, t / 0.2) * (1 - Math.min(1, out));
     if (out >= 1) this.mesh.visible = false;

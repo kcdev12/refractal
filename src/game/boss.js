@@ -450,6 +450,10 @@ export class Boss {
       s.life -= dt;
       s.pos.addScaledVector(s.vel, dt);
       if (s.life <= 0 || s.pos.y < -2) { this.shots.splice(i, 1); continue; }
+      const wh = this.game.wedges.collide(s.pos, 0.2); // so does a sky wedge
+      if (wh) { this.shots.splice(i, 1); this.game.wedges.hit(wh.w, s.pos); continue; }
+      const sh = this.game.shield.block(s.pos, 0.15); // a forearm shield stops it
+      if (sh) { this.shots.splice(i, 1); this.game.shield.hit(sh, s.pos); continue; }
       if (s.pos.distanceTo(_head) < T.boss.shotHitRadius) {
         this.shots.splice(i, 1);
         this.game.damage(T.boss.shotDamage, { light: true });

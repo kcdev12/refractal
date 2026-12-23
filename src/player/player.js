@@ -3,7 +3,8 @@ import { T } from '../game/tuning.js';
 
 // Walkable cove: a circle on the sand. Head position is clamped inside it.
 export const WALK_CENTER = new THREE.Vector2(0, 1);
-export const WALK_RADIUS = 7;
+// How far from WALK_CENTER you can walk; a level can widen it (env.walkRadius, set by the director).
+export const WALK = { radius: 7 };
 
 const MOVE_SPEED = 2.5; // m/s
 const SNAP_ANGLE = Math.PI / 6;
@@ -183,6 +184,11 @@ export class Player {
       const down = this.inXR ? !!h.entry?.source?.gamepad?.buttons[0]?.pressed : this._mouse[h.name];
       h.triggerPressed = down && !h.triggerDown;
       h.triggerDown = down;
+      // Grip (the button under the middle finger; desktop: hold G for the right hand) places wedges.
+      const grip = this.inXR ? !!h.entry?.source?.gamepad?.buttons[1]?.pressed : h.name === 'right' && this.keys.has('KeyG');
+      h.gripPressed = grip && !h.gripDown;
+      h.gripReleased = !grip && h.gripDown;
+      h.gripDown = grip;
       // Hand velocity.
       h.anchor.getWorldPosition(_v);
       if (h.hasPrev && dt > 0) h.vel.subVectors(_v, h.pos).divideScalar(dt);
@@ -413,8 +419,8 @@ export class Player {
     this.camera.getWorldPosition(_v);
     const dx = _v.x - WALK_CENTER.x, dz = _v.z - WALK_CENTER.y;
     const d = Math.hypot(dx, dz);
-    if (d > WALK_RADIUS) {
-      const k = (d - WALK_RADIUS) / d;
+    if (d > WALK.radius) {
+      const k = (d - WALK.radius) / d;
       this.rig.position.x -= dx * k;
       this.rig.position.z -= dz * k;
     }
@@ -428,6 +434,9 @@ function makeHand(name) {
     entry: null,
     triggerDown: false,
     triggerPressed: false,
+    gripDown: false,
+    gripPressed: false,
+    gripReleased: false,
     pos: new THREE.Vector3(),
     vel: new THREE.Vector3(),
     hasPrev: false,
@@ -437,8 +446,8 @@ function makeHand(name) {
 function clampXZ(p) {
   const dx = p.x - WALK_CENTER.x, dz = p.z - WALK_CENTER.y;
   const d = Math.hypot(dx, dz);
-  if (d > WALK_RADIUS) {
-    p.x = WALK_CENTER.x + (dx / d) * WALK_RADIUS;
-    p.z = WALK_CENTER.y + (dz / d) * WALK_RADIUS;
+  if (d > WALK.radius) {
+    p.x = WALK_CENTER.x + (dx / d) * WALK.radius;
+    p.z = WALK_CENTER.y + (dz / d) * WALK.radius;
   }
 }

@@ -8,6 +8,7 @@ import { buildWarpDeck } from '../levels/warpdeck.js';
 import { buildBattle } from '../levels/battle.js';
 import { buildMono } from '../levels/mono.js';
 import { Tunnel } from '../levels/tunnel.js';
+import { WALK } from '../player/player.js';
 import { StartButton } from '../ui/startbutton.js';
 import { Banner } from '../ui/banner.js';
 import { Board } from '../ui/highscores.js';
@@ -87,6 +88,8 @@ export class Director {
     const g = this.game;
     g.levelBestChain = 0;
     g.clap.charges = 0; // claps are per level
+    g.shield.clear(); // so are shields
+    g.wedges.clear(); // and the sky wedges
     // Nothing spawns until you shoot the start button on the floor in front of you.
     g.spawning = false;
     g.active = false;
@@ -110,6 +113,7 @@ export class Director {
     const def = this.def;
     setPalette(def.palette);
     this.env = def.build(this.scene);
+    WALK.radius = this.env.walkRadius ?? 7;
     this.game.skyUniforms = this.env.sky;
     this.game.crystals.allow = def.allow;
     this.game.bulbs.load(); // fractal clouds (small) - Mandelbrot shows up from level 2
@@ -131,6 +135,12 @@ export class Director {
     g.active = true;
     g.spawnTimer = 0;
     this._resetStats();
+    // The START pad launches you high into the air (about 3x a jump), then tells you how to fly.
+    if (T.start.launch > 0) {
+      this.player._launch(T.start.launch);
+      this.player.vy = T.start.launch; // past the normal jump cap
+      this.hintT = 0.9;
+    }
   }
 
   _resetStats() {
@@ -156,6 +166,12 @@ export class Director {
     this.button.update(dt, t);
     this.warpButton.update(dt, t);
     this.banner.update(dt);
+    if (this.hintT > 0 && (this.hintT -= dt) <= 0) {
+      this.banner.show('SPREAD YOUR WINGS', {
+        sub: this.player.inXR ? 'arms out straight: glide down slowly   ·   flap: stay up' : 'press Space to flap',
+        hold: 4.5, dist: 3.4, follow: true,
+      });
+    }
     if (g.over) return;
     for (const k in g.combos) this.stats.best[k] = Math.max(this.stats.best[k] || 0, g.combos[k].value);
 

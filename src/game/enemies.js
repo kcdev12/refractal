@@ -81,6 +81,7 @@ const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3();
 const _c = new THREE.Color();
 const _up = new THREE.Vector3(0, 1, 0);
+const _p = new THREE.Vector3();
 
 export class Enemies {
   constructor(scene, particles, shards, player) {
@@ -142,6 +143,15 @@ export class Enemies {
     this.particles.emit(e.pos.x, e.pos.y, e.pos.z, 0, 0, 0, _c.setRGB(1, 0.2, 0.1), 3, 0.25);
   }
 
+  // Ran into a sky wedge (game._wedgeCollide pushed it back out): stop the hop and bounce back a little.
+  bumped(e, h, t) {
+    e.from.copy(e.pos);
+    e.to.copy(e.pos).addScaledVector(h.n, e.fast ? 2 : 0.6); // a ram bounces it well back
+    e.hopT = 0.5;
+    e.fast = 0;
+    if ((e.wedgeT ?? -1e9) + 0.5 < t) { e.wedgeT = t; this.game?.wedges.hit(h.w, e.pos); }
+  }
+
   clear() { this.list.length = 0; this.mesh.count = 0; this.timer = T.enemies.first; }
 
   update(dt, t) {
@@ -158,16 +168,39 @@ export class Enemies {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i];
       // Lurch: pause, then a quick hop of hopDist toward the player's head.
-      if (e.hopT < 1) {
-        e.hopT = Math.min(1, e.hopT + (dt * T.enemySpeed) / 0.35);
+      const W = this.game?.wedges;
+      if (e.wind > 0) {
+        // Winding up to ram a sky wedge: backs off a little, shaking and glowing, then charges.
+        e.wind -= dt * T.enemySpeed;
+        e.pos.addScaledVector(e.windDir, -0.5 * dt);
+        e.flash = Math.max(e.flash, 0.55 + 0.45 * Math.sin(t * 40));
+        if (e.wind <= 0) {
+          e.from.copy(e.pos);
+          e.to.copy(e.windAt).addScaledVector(e.windDir, 1.5);
+          e.hopT = 0;
+          e.fast = 2.6;
+        }
+      } else if (e.hopT < 1) {
+        e.hopT = Math.min(1, e.hopT + (dt * T.enemySpeed * (e.fast || 1)) / 0.35);
+        if (e.hopT >= 1) e.fast = 0;
         const k = e.hopT * e.hopT * (3 - 2 * e.hopT);
         e.pos.lerpVectors(e.from, e.to, k);
       } else if ((e.wait -= dt * T.enemySpeed) <= 0) {
         e.wait = T.enemies.hopEvery * (0.7 + Math.random() * 0.6);
         e.from.copy(e.pos);
-        _a.subVectors(_head, e.pos);
-        e.to.copy(e.pos).addScaledVector(_a.normalize(), Math.min(T.enemies.hopDist, e.pos.distanceTo(_head)));
-        e.hopT = 0;
+        const w = W?.list.length ? W.blocking(e.pos, _head, _p) : null;
+        if (w && W.rammer(e)) { // a wedge in the way: wind up and ram it
+          e.wind = T.wedge.windup;
+          e.windAt = (e.windAt || new THREE.Vector3()).copy(_p);
+          e.windDir = (e.windDir || new THREE.Vector3()).subVectors(_p, e.pos).normalize();
+          e.wait = T.enemies.hopEvery * 0.5;
+        } else {
+          if (w) W.around(w, e.pos, _a).sub(e.pos); // or look for the gap: head past its edge
+          else _a.subVectors(_head, e.pos);
+          const dist = w ? _a.length() : e.pos.distanceTo(_head);
+          e.to.copy(e.pos).addScaledVector(_a.normalize(), Math.min(T.enemies.hopDist, dist));
+          e.hopT = 0;
+        }
         if (Math.random() < 0.6) {
           const p = e.pos;
           for (let k = 0; k < 6; k++) this.particles.emit(p.x, p.y - 0.4, p.z, (Math.random() - 0.5), -1 - Math.random(), (Math.random() - 0.5), _c.setRGB(1, 0.15, 0.05), 0.12, 0.6, 0);
@@ -185,6 +218,7 @@ export class Enemies {
       const squash = 1 + 0.18 * Math.sin(e.hopT * Math.PI);
       _s.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash));
       _a.copy(e.pos).addScaledVector(_up, bob);
+      if (e.wind > 0) _a.x += (Math.random() - 0.5) * 0.12, _a.y += (Math.random() - 0.5) * 0.12, _s.multiplyScalar(1.12);
       this.mesh.setMatrixAt(n, _m.compose(_a, _q, _s));
       // Menacing red glow around it (one soft additive particle per frame).
       const glow = 0.5 + 0.2 * Math.sin(t * 5 + e.phase);
