@@ -97,8 +97,14 @@ norm "$tmp/cl.wav" $out/clap.mp3
 ffmpeg -loglevel error -y -i $src/fs366091.mp3 -af "afade=t=out:st=2.2:d=0.6" "$tmp/cb.wav"
 norm "$tmp/cb.wav" $out/clapblast.mp3
 
-# Clap beam: a 3.5 s slice of a large energy beam (cut to the beam time in game).
-ffmpeg -loglevel error -y -i $src/fs651108.mp3 -af "atrim=2:5.5,asetpts=PTS-STARTPTS,afade=t=in:d=0.05" "$tmp/cbm.wav"
+# Clap beam: a deep, loud whoomp-whoomp-whoomp: an 808 sub boom repeated every 0.36 s over a low
+# bass throb, with a little of a large energy beam on top (5 s; cut to the beam time in game).
+ffmpeg -loglevel error -y -i $src/fs449696.mp3 -af "aformat=channel_layouts=mono,aresample=44100,atrim=0:0.36,asetpts=PTS-STARTPTS,afade=t=in:d=0.035,afade=t=out:st=0.1:d=0.22,aloop=loop=14:size=15876,atrim=0:5" "$tmp/whoomp.wav"
+ffmpeg -loglevel error -y -i "$tmp/whoomp.wav" -i $src/fs214039.mp3 -i $src/fs651108.mp3 -filter_complex "\
+[0]aresample=44100,volume=1.6,lowpass=f=300[a];\
+[1]aformat=channel_layouts=mono,aresample=44100,atrim=1:6,asetpts=PTS-STARTPTS,lowpass=f=180,volume=0.1[b];\
+[2]aformat=channel_layouts=mono,aresample=44100,atrim=2:7,asetpts=PTS-STARTPTS,volume=0.14[c];\
+[a][b][c]amix=inputs=3:normalize=0,afade=t=in:d=0.03,afade=t=out:st=4.6:d=0.4" "$tmp/cbm.wav"
 norm "$tmp/cbm.wav" $out/clapbeam.mp3
 
 # Boss: arrival alarm, heavy robot step, green blaster shot, weak-spot hit (metal clang over a

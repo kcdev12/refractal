@@ -35,6 +35,8 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs493717.mp3 | [HandClap14.wav](https://freesound.org/s/493717/) | bastianpusch | hand clap |
 | fs366091.mp3 | [Huge Explosion Part 1 - Shockwave](https://freesound.org/s/366091/) | bevibeldesign | overhead clap blast |
 | fs651108.mp3 | [Large energy beam 3](https://freesound.org/s/651108/) | LPHypeR | clap beam |
+| fs449696.mp3 | [808 Sub Boom in C](https://freesound.org/s/449696/) | Simonaudiosuite | clap beam whoomp pulses |
+| fs214039.mp3 | [Low Bass Throb](https://freesound.org/s/214039/) | infinitelaughter | clap beam bass bed |
 | fs559476.mp3 | [Sci-Fi Alarm](https://freesound.org/s/559476/) | Daleonfire | boss arrival alarm |
 | fs813056.mp3 | [Big robot footstep](https://freesound.org/s/813056/) | AudioPapkin | boss steps, weak-spot hit (thud layer) |
 | fs193427.mp3 | [Projectile Shoot](https://freesound.org/s/193427/) | unfa | boss blaster shot |

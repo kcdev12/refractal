@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { T } from './tuning.js';
 import { PAL, gradient } from './palette.js';
-import { beamVert, beamFrag } from './gun.js';
 import { playSample, playFor } from '../core/audio.js';
 
 // Hand clap power-up (not a gun). A clap pickup gives T.clap.charges charges for this level
 // (shown as hand icons in the combo HUD). A clap = the two controllers coming together fast.
-//   Above your head: an explosion sphere blooms out around you and shatters everything in range.
-//   In front of you: a huge beam (~3 ft wide) for 3 s, aimed by pointing your hands together;
-//   everything it touches shatters.
+//   Above your head: a bright nova and a ring race out around you, and an explosion sphere blooms out
+//   and shatters everything in range.
+//   In front of you: a huge straight 3D beam (2 m wide) for 4.5 s with a deep whoomp-whoomp bass,
+//   aimed by pointing your hands together; everything it touches shatters.
 // Kills are chain kills (they count toward the chain reaction, not the combo).
 // Desktop: C = clap in front (beam along the view), V = clap overhead.
 const _a = new THREE.Vector3();
@@ -16,8 +16,48 @@ const _b = new THREE.Vector3();
 const _c = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _head = new THREE.Vector3();
+const _v = new THREE.Vector3();
+const _w = new THREE.Vector3();
 const WHITE = new THREE.Color(1, 1, 1);
 const RANGE = 120;
+
+// The front clap's beam: a big, solid-looking 3D tube of light (an open cylinder along +y, scaled to
+// the beam's radius and range). Brightest through its middle, like a glowing rod seen from any side;
+// it waves a little, swells with each bass "whoomp" (PULSE Hz, in step with the sound), and rings of
+// light run down it. Two layers: a soft outer glow and a white-hot core.
+const PULSE = 1 / 0.36;
+const tubeVert = /* glsl */ `
+uniform float uTime; uniform float uLen; uniform float uCore;
+varying float vY; varying vec3 vN; varying vec3 vV;
+void main() {
+  vec3 p = position;
+  float along = p.y * uLen;
+  float swell = 1.0 + 0.16 * pow(max(0.0, sin(uTime * ${(PULSE * Math.PI).toFixed(4)})), 6.0);
+  float taper = mix(0.1, 1.0, smoothstep(0.0, 6.0, along)); // narrow at your hands (your head stays outside it)
+  p.xz *= swell * taper;
+  p.x += sin(along * 0.12 - uTime * 6.0) * 0.12 * (1.0 - uCore * 0.5);
+  p.z += cos(along * 0.09 - uTime * 4.5) * 0.12 * (1.0 - uCore * 0.5);
+  vY = p.y;
+  vec4 w = modelMatrix * vec4(p, 1.0);
+  vN = normalize(mat3(modelMatrix) * vec3(position.x, 0.0, position.z));
+  vV = normalize(cameraPosition - w.xyz);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const tubeFrag = /* glsl */ `
+uniform float uTime; uniform float uAlpha; uniform vec3 uColor; uniform float uLen; uniform float uCore;
+varying float vY; varying vec3 vN; varying vec3 vV;
+void main() {
+  float facing = abs(dot(normalize(vN), normalize(vV)));
+  float along = vY * uLen;
+  float rings = pow(0.5 + 0.5 * sin(along * 0.45 - uTime * 30.0), 8.0);
+  float pulse = pow(max(0.0, sin(uTime * ${(PULSE * Math.PI).toFixed(4)})), 4.0);
+  float far = 1.0 - smoothstep(uLen * 0.6, uLen, along);
+  vec3 c;
+  float a;
+  if (uCore > 0.5) { a = pow(facing, 1.2) * 0.8; c = mix(uColor, vec3(1.0), 0.55) * (1.0 + 0.5 * pulse); }
+  else { a = pow(facing, 1.3) * 0.9; c = uColor * (0.7 + 0.7 * pulse + 0.8 * rings); }
+  gl_FragColor = vec4(c * a * uAlpha * far, 1.0);
+}`;
 
 export class Clap {
   constructor(scene, particles, game) {
@@ -31,18 +71,32 @@ export class Clap {
     this.chain = null;
     this.origin = new THREE.Vector3();
     this.dir = new THREE.Vector3(0, 0, -1);
-    this.mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(1, 1, 1, 12).translate(0, 0.5, 0),
-      new THREE.ShaderMaterial({
-        uniforms: { uTime: { value: 0 }, uAlpha: { value: 0 }, uColor: { value: new THREE.Color() }, uLen: { value: RANGE } },
-        vertexShader: beamVert, fragmentShader: beamFrag,
-        blending: THREE.AdditiveBlending, depthWrite: false, transparent: true,
-      }),
-    );
-    this.mesh.visible = false;
-    this.mesh.frustumCulled = false;
-    this.mesh.matrixAutoUpdate = false;
-    scene.add(this.mesh);
+    const tube = new THREE.CylinderGeometry(1, 1, 1, 28, 60, true).translate(0, 0.5, 0);
+    const color = new THREE.Color();
+    const layer = (core) => {
+      const m = new THREE.Mesh(tube, new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uAlpha: { value: 0 }, uColor: { value: color }, uLen: { value: RANGE }, uCore: { value: core } },
+        vertexShader: tubeVert, fragmentShader: tubeFrag,
+        blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, side: THREE.DoubleSide,
+      }));
+      m.visible = false;
+      m.frustumCulled = false;
+      m.matrixAutoUpdate = false;
+      scene.add(m);
+      return m;
+    };
+    this.mesh = layer(0); // outer glow
+    this.coreMesh = layer(1); // white-hot core
+    // Overhead clap: a bright nova bursting out around you and a ring racing out to the blast radius,
+    // so you can see it went off.
+    this.nova = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 3), new THREE.MeshBasicMaterial({
+      color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide }));
+    this.ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.025, 6, 96).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({
+      color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.nova.visible = this.ring.visible = false;
+    this.novaT = -1;
+    this.novaPos = new THREE.Vector3();
+    scene.add(this.nova, this.ring);
     this._keys = { front: false, up: false };
     document.addEventListener('keydown', (e) => {
       if (e.repeat) return;
@@ -68,7 +122,7 @@ export class Clap {
     } else {
       P.camera.getWorldPosition(origin);
       P.camera.getWorldDirection(dir);
-      origin.y -= 0.25;
+      origin.y -= 0.45;
     }
   }
 
@@ -111,6 +165,23 @@ export class Clap {
       else this._startBeam();
     }
     if (this.beamT > 0) this._updateBeam(dt, t);
+    this._updateNova(dt);
+  }
+
+  _updateNova(dt) {
+    if (this.novaT < 0) return;
+    this.novaT += dt;
+    const k = this.novaT / 0.6, kr = this.novaT / T.clap.blastTime;
+    const p = this.novaPos;
+    this.nova.visible = k < 1;
+    this.nova.position.copy(p);
+    this.nova.scale.setScalar(0.4 + 3.2 * (1 - Math.pow(1 - Math.min(1, k), 2)));
+    this.nova.material.opacity = 0.5 * Math.pow(Math.max(0, 1 - k), 1.5);
+    this.ring.visible = kr < 1;
+    this.ring.position.copy(p).setY(p.y - 0.4);
+    this.ring.scale.setScalar(0.5 + T.clap.radius * (1 - Math.pow(1 - Math.min(1, kr), 2.2)));
+    this.ring.material.opacity = Math.max(0, 1 - kr);
+    if (k >= 1 && kr >= 1) this.novaT = -1;
   }
 
   // Overhead: an explosion sphere blooms out around you, shattering everything within range.
@@ -120,6 +191,10 @@ export class Clap {
     g.killSphere(_head, T.clap.radius, T.clap.blastTime, this.chain);
     playSample('clapblast', { gain: 1 });
     const col = gradient(PAL.cur.bullet, 1, new THREE.Color());
+    this.novaT = 0;
+    this.novaPos.copy(_head);
+    this.nova.material.color.copy(col).lerp(WHITE, 0.4);
+    this.ring.material.color.copy(col).lerp(WHITE, 0.6);
     this.particles.emit(_head.x, _head.y + 0.6, _head.z, 0, 0, 0, WHITE, 3, 0.2);
     for (let i = 0; i < 60; i++) {
       _a.set(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).normalize();
@@ -129,32 +204,42 @@ export class Clap {
 
   _startBeam() {
     this.beamT = T.clap.beamTime;
-    this.snd = playFor('clapbeam', T.clap.beamTime, { gain: 1, fade: 0.4 });
+    this.t0 = null; // the beam's own clock starts on its first frame (pulses in step with the sound)
+    this.snd = playFor('clapbeam', T.clap.beamTime, { gain: 1.3, fade: 0.4 });
   }
 
   _updateBeam(dt, t) {
     const g = this.game;
     this.beamT -= dt;
-    const m = this.mesh;
-    if (this.beamT <= 0) { m.visible = false; return; }
+    const m = this.mesh, mc = this.coreMesh;
+    if (this.beamT <= 0) { m.visible = mc.visible = false; return; }
     this._aim(this.origin, this.dir);
-    const o = this.origin, dir = this.dir;
+    const o = this.origin.addScaledVector(this.dir, 0.35), dir = this.dir;
     // Everything it touches shatters.
     g.killAlongRay(o, dir, T.clap.width / 2 + 0.15, this.chain);
-    // The ribbon: camera-facing along the beam, ~3 ft wide.
+    // The tube: radius = half the beam's width, out to RANGE; it grows in and fades out.
     const life = 1 - this.beamT / T.clap.beamTime;
-    const env = Math.min(1, life * 10) * Math.min(1, this.beamT * 3);
-    g.player.camera.getWorldPosition(_a).sub(o);
-    _b.crossVectors(dir, _a).normalize();
-    _a.crossVectors(_b, dir);
-    m.matrix.makeBasis(_b.multiplyScalar(T.clap.width * env * (0.9 + 0.1 * Math.sin(t * 50))), _c.copy(dir).multiplyScalar(RANGE), _a);
-    m.matrix.setPosition(o);
-    m.matrixWorldNeedsUpdate = true;
+    const env = Math.min(1, life * 8) * Math.min(1, this.beamT * 2.5);
+    const R = (T.clap.width / 2) * (0.35 + 0.65 * Math.min(1, life * 6));
+    _b.set(0, 1, 0);
+    if (Math.abs(dir.y) > 0.95) _b.set(1, 0, 0);
+    _a.crossVectors(dir, _b).normalize();
+    _b.crossVectors(_a, dir).normalize();
+    if (this.t0 == null) this.t0 = t;
+    const time = t - this.t0;
+    for (const [mesh, r] of [[m, R], [mc, R * 0.28]]) {
+      mesh.matrix.makeBasis(_c.copy(_a).multiplyScalar(r), _v.copy(dir).multiplyScalar(RANGE), _w.copy(_b).multiplyScalar(r));
+      mesh.matrix.setPosition(o);
+      mesh.matrixWorldNeedsUpdate = true;
+      const u = mesh.material.uniforms;
+      u.uTime.value = time;
+      u.uAlpha.value = env;
+      mesh.visible = true;
+    }
     const u = m.material.uniforms;
-    u.uTime.value = t;
-    u.uAlpha.value = env;
     gradient(PAL.cur.bullet, 0.5 + 0.5 * Math.sin(t * 2), u.uColor.value);
-    m.visible = true;
+    // a blazing flare where it leaves your hands
+    this.particles.emit(o.x, o.y, o.z, 0, 0, 0, u.uColor.value, T.clap.width * 0.9, 0.08);
     for (const h of Object.values(g.player.hands)) if (Math.random() < 0.5) g.player.haptic(0.7, 20, h);
     const c = u.uColor.value;
     for (let i = 0; i < 8; i++) {
@@ -165,5 +250,11 @@ export class Clap {
     if (this.chain) this.chain.last = g.now;
   }
 
-  clear() { this.beamT = 0; this.mesh.visible = false; this.snd?.stop?.(); }
+  clear() {
+    this.beamT = 0;
+    this.mesh.visible = this.coreMesh.visible = false;
+    this.nova.visible = this.ring.visible = false;
+    this.novaT = -1;
+    this.snd?.stop?.();
+  }
 }
