@@ -42,6 +42,7 @@ export const SETTINGS = [
   { section: 'Guns + pickups' },
   { key: 'pickups.gunEvery', label: 'Gun pickup every (s)', type: 'slider', min: 5, max: 180, step: 1 },
   { key: 'guns.ammo', label: 'Power-up ammo (shots)', type: 'slider', min: 5, max: 100, step: 1 },
+  { key: 'start.launch', label: 'START launch speed (0 = off)', type: 'slider', min: 0, max: 12, step: 0.2 },
   { key: 'shield.enabled', label: 'Shield power-up', type: 'toggle' },
   { key: 'shield.share', label: 'Shield share of pickup drops', type: 'slider', min: 0, max: 1, step: 0.05 },
   { key: 'shield.radius', label: 'Shield block size (m)', type: 'slider', min: 0.05, max: 0.3, step: 0.01 },

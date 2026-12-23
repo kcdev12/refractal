@@ -40,6 +40,7 @@ void main() {
 const _p = new THREE.Vector3();
 const _c = new THREE.Color();
 const R = 0.45;
+const COL = 0.75; // the light column's radius (wider than the pad)
 
 export class StartButton {
   constructor(scene, particles, label = 'START') {
@@ -49,7 +50,7 @@ export class StartButton {
       new THREE.MeshBasicMaterial({ map: labelTexture(label), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     this.ring = new THREE.Mesh(new THREE.RingGeometry(R * 1.1, R * 1.22, 48).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    this.column = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.95, R, 4, 24, 1, true).translate(0, 2, 0),
+    this.column = new THREE.Mesh(new THREE.CylinderGeometry(COL * 0.95, COL, 5.5, 24, 1, true).translate(0, 2.75, 0),
       new THREE.ShaderMaterial({
         uniforms: { uColor: { value: new THREE.Color() }, uTime: { value: 0 }, uAlpha: { value: 1 } },
         vertexShader: colVert, fragmentShader: colFrag,
@@ -89,10 +90,12 @@ export class StartButton {
         if (Math.hypot(_p.x - c.x, _p.z - c.z) < R * 1.4) return t;
       }
     }
-    // Or a sphere hovering just over it.
-    _p.set(c.x, c.y + 0.5, c.z).sub(o);
-    const t = _p.dot(d);
-    if (t > 0 && _p.lengthSq() - t * t < (R * 1.1) ** 2) return t;
+    // Or the lower part of the light column (a vertical capsule over the pad).
+    for (const h of [0.5, 1.4, 2.3]) {
+      _p.set(c.x, c.y + h, c.z).sub(o);
+      const t = _p.dot(d);
+      if (t > 0 && _p.lengthSq() - t * t < COL * COL) return t;
+    }
     return null;
   }
 

@@ -133,6 +133,12 @@ export class Director {
     g.active = true;
     g.spawnTimer = 0;
     this._resetStats();
+    // The START pad launches you high into the air (about 3x a jump), then tells you how to fly.
+    if (T.start.launch > 0) {
+      this.player._launch(T.start.launch);
+      this.player.vy = T.start.launch; // past the normal jump cap
+      this.hintT = 0.9;
+    }
   }
 
   _resetStats() {
@@ -158,6 +164,12 @@ export class Director {
     this.button.update(dt, t);
     this.warpButton.update(dt, t);
     this.banner.update(dt);
+    if (this.hintT > 0 && (this.hintT -= dt) <= 0) {
+      this.banner.show('SPREAD YOUR WINGS', {
+        sub: this.player.inXR ? 'arms out straight: glide down slowly   ·   flap: stay up' : 'press Space to flap',
+        hold: 4.5, dist: 3.4, follow: true,
+      });
+    }
     if (g.over) return;
     for (const k in g.combos) this.stats.best[k] = Math.max(this.stats.best[k] || 0, g.combos[k].value);
 
