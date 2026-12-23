@@ -8,6 +8,7 @@ import { buildWarpDeck } from '../levels/warpdeck.js';
 import { buildBattle } from '../levels/battle.js';
 import { buildMono } from '../levels/mono.js';
 import { Tunnel } from '../levels/tunnel.js';
+import { WALK } from '../player/player.js';
 import { StartButton } from '../ui/startbutton.js';
 import { Banner } from '../ui/banner.js';
 import { Board } from '../ui/highscores.js';
@@ -112,6 +113,7 @@ export class Director {
     const def = this.def;
     setPalette(def.palette);
     this.env = def.build(this.scene);
+    WALK.radius = this.env.walkRadius ?? 7;
     this.game.skyUniforms = this.env.sky;
     this.game.crystals.allow = def.allow;
     this.game.bulbs.load(); // fractal clouds (small) - Mandelbrot shows up from level 2
