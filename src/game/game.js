@@ -598,9 +598,15 @@ export class Game {
   _wedgeCollide(t) {
     const W = this.wedges;
     if (!W.list.length) return;
+    // where each was last frame, for the swept test (a fast mover can't jump straight through)
+    const last = (o) => {
+      if (!o.wedgeLast) { o.wedgeLast = o.pos.clone(); return null; }
+      return o.wedgeLast;
+    };
     for (const c of this.crystals.list) {
       if (c.pending > 0) continue;
-      const h = W.collide(c.pos, c.radius);
+      const h = W.collide(c.pos, c.radius, last(c));
+      c.wedgeLast.copy(c.pos);
       if (!h) continue;
       const vn = c.vel.dot(h.n);
       if (vn < 0) c.vel.addScaledVector(h.n, -1.6 * vn);
@@ -609,8 +615,16 @@ export class Game {
       c.target = null; c.visit = null;
       if ((c.wedgeT ?? -1e9) + 0.6 < t) { c.wedgeT = t; W.hit(h.w, c.pos); }
     }
-    for (const e of this.enemies.list) { const h = W.collide(e.pos, this.enemies.radius); if (h) this.enemies.bumped(e, h, t); }
-    for (const e of this.crawlers.list) { const h = W.collide(e.pos, 0.5); if (h) this.crawlers.bumped(e, h, t); }
+    for (const e of this.enemies.list) {
+      const h = W.collide(e.pos, this.enemies.radius, last(e));
+      if (h) this.enemies.bumped(e, h, t);
+      e.wedgeLast.copy(e.pos);
+    }
+    for (const e of this.crawlers.list) {
+      const h = W.collide(e.pos, 0.5, last(e));
+      if (h) this.crawlers.bumped(e, h, t);
+      e.wedgeLast.copy(e.pos);
+    }
   }
 
   _checkTouches(t) {

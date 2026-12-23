@@ -52,14 +52,14 @@ void main() {
 
 const D2R = Math.PI / 180;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _o = new THREE.Vector3(), _d = new THREE.Vector3();
-const _head = new THREE.Vector3(), _q = new THREE.Quaternion();
+const _head = new THREE.Vector3(), _q = new THREE.Quaternion(), _x = new THREE.Vector3();
 const YELLOW = new THREE.Color(1.0, 0.82, 0.18), RED = new THREE.Color(1.0, 0.18, 0.1);
 
 // A unit slice (radius 1) centred on -z, `width` degrees wide, from the horizon up to near overhead.
 function sliceGeometry(width) {
   const W = 10, H = 24, w = width * D2R, pos = [], uv = [], idx = [];
   for (let j = 0; j <= H; j++) {
-    const v = j / H, el = v * 89 * D2R;
+    const v = j / H, el = (-12 + v * 101) * D2R; // a little below the horizon too, into sloping ground
     for (let i = 0; i <= W; i++) {
       const u = i / W, az = (u - 0.5) * w;
       pos.push(-Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
@@ -211,14 +211,24 @@ export class Wedges {
 
   // The wedge (if any) whose surface a thing at pos (radius r) is touching. Pushes pos back out to the
   // side it came from and returns { w, n }: n points from the wedge toward that side.
-  collide(pos, r) {
+  // prev (optional): where it was last frame; a fast mover that jumped right through the surface
+  // since then is caught too and put back on the side it came from.
+  collide(pos, r, prev = null) {
+    if (prev && this.blocking(prev, pos, _x)) {
+      const w = this._hitW;
+      _a.subVectors(prev, w.c);
+      const side = _a.length() >= w.R ? 1 : -1;
+      _a.subVectors(_x, w.c).normalize();
+      pos.copy(w.c).addScaledVector(_a, w.R + side * (r + 0.2));
+      return { w, n: _b.copy(_a).multiplyScalar(side) };
+    }
     for (const w of this.list) {
       _a.subVectors(pos, w.c);
       const d = _a.length();
       const gap = d - w.R;
       if (Math.abs(gap) > r + 0.2 || d < 0.01) continue;
       const flat = Math.hypot(_a.x, _a.z);
-      if (_a.y < -0.6 || flat < 0.05) continue;
+      if (flat < 0.05) continue;
       let az = Math.atan2(-_a.x, -_a.z) - w.yaw;
       az = Math.atan2(Math.sin(az), Math.cos(az));
       if (Math.abs(az) > w.half + r / flat) continue;
@@ -239,11 +249,30 @@ export class Wedges {
       _o.lerpVectors(a, b, k).sub(w.c);
       let az = Math.atan2(-_o.x, -_o.z) - w.yaw;
       az = Math.atan2(Math.sin(az), Math.cos(az));
-      if (Math.abs(az) > w.half + 0.05 || _o.y < -0.6) continue;
+      if (Math.abs(az) > w.half + 0.05) continue;
       out?.copy(_o).add(w.c);
+      this._hitW = w;
       return w;
     }
     return null;
+  }
+
+  // Where to go to get around a wedge w that blocks the way from pos: a point just past its nearer
+  // side edge, at pos's distance from the dome centre (+ a little) and height.
+  around(w, pos, out) {
+    _a.subVectors(pos, w.c);
+    let az = Math.atan2(-_a.x, -_a.z) - w.yaw;
+    az = Math.atan2(Math.sin(az), Math.cos(az));
+    const flat = Math.max(1, Math.hypot(_a.x, _a.z));
+    const side = az >= 0 ? 1 : -1;
+    const ang = w.yaw + side * (w.half + 1.6 / flat);
+    return out.set(w.c.x - Math.sin(ang) * flat, pos.y, w.c.z - Math.cos(ang) * flat);
+  }
+
+  // Enemies split: about `wedge.ramShare` of them ram a wedge in their way, the rest go around it.
+  rammer(e) {
+    if (e.ram === undefined) e.ram = Math.random() < T.wedge.ramShare;
+    return e.ram;
   }
 
   // A wedge was hit at pos (a crystal or an enemy ran into it): it wears down by n (`wedge.hp` hits

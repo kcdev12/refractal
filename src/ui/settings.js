@@ -49,6 +49,7 @@ export const SETTINGS = [
   { key: 'wedge.max', label: 'Sky wedges standing at once', type: 'slider', min: 1, max: 8, step: 1 },
   { key: 'wedge.width', label: 'Sky wedge width (degrees)', type: 'slider', min: 5, max: 45, step: 1 },
   { key: 'wedge.hp', label: 'Sky wedge hits to break', type: 'slider', min: 2, max: 60, step: 1 },
+  { key: 'wedge.ramShare', label: 'Enemies that ram wedges (share)', type: 'slider', min: 0, max: 1, step: 0.05 },
   { key: 'wedge.radius', label: 'Sky wedge distance (m)', type: 'slider', min: 4, max: 16, step: 0.5 },
   { key: 'pickups.pair', label: 'Gun pickups per drop', type: 'slider', min: 1, max: 3, step: 1 },
   { key: 'pickups.weights.grenade', label: 'Grenade launcher drop weight', type: 'slider', min: 0, max: 1, step: 0.02 },
