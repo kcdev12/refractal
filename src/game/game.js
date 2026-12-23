@@ -15,6 +15,7 @@ import { Clap } from './clap.js';
 import { Boss } from './boss.js';
 import { Serpent } from './serpent.js';
 import { Shield } from './shield.js';
+import { Wedges } from './wedges.js';
 import { Shockwaves } from '../fx/shockwave.js';
 import { playShatter, playSample } from '../core/audio.js';
 import { PAL } from './palette.js';
@@ -74,10 +75,13 @@ export class Game {
     this.boss = new Boss(scene, particles, this.shards, player, this);
     this.serpent = new Serpent(scene, particles, this.shards, player, this);
     this.shield = new Shield(scene, particles, player);
+    this.wedges = new Wedges(scene, particles, this.shards, player, this);
+    this.wedges.onCount = () => this.shield.setCount(this.wedges.charges, this.wedges.list.length);
     this.bossBeamCd = 0;
     this.waves = null; // Shockwaves, made once main.js hands over the refraction pass (initWaves)
     this.killWaves = []; // shockwaves that shatter what their front passes
     this.enemies = new Enemies(scene, particles, this.shards, player);
+    this.enemies.game = this;
     this.crawlers = new Crawlers(scene, particles, this.shards, player, this);
     this.guns = []; // set by main: upgrade levels decide whether gun pickups still spawn
     this.pickupTimer = { gun: T.pickups.gunFirst, heart: T.pickups.heartEvery };
@@ -499,6 +503,7 @@ export class Game {
     this.boss.clear();
     this.serpent.clear();
     this.shield.clear();
+    this.wedges.clear();
     this.killWaves.length = 0;
     this.waves?.clear();
   }
@@ -517,6 +522,7 @@ export class Game {
     this.boss.clear();
     this.serpent.clear();
     this.shield.clear();
+    this.wedges.clear();
     this.killWaves.length = 0;
     this.waves?.clear();
     for (const k in this.combos) { this.combos[k].reset(); this.combos[k].best = 0; }
@@ -587,6 +593,26 @@ export class Game {
 
   // Crystals touching your head or hands sting a little (not a hit: no combo, no
   // score) and get knocked away. Each crystal can only sting once per cooldown.
+  // Crystals and enemies can't pass through the sky wedges; a crystal drifting into one bounces off
+  // (and wears it down, with a per-crystal cooldown).
+  _wedgeCollide(t) {
+    const W = this.wedges;
+    if (!W.list.length) return;
+    for (const c of this.crystals.list) {
+      if (c.pending > 0) continue;
+      const h = W.collide(c.pos, c.radius);
+      if (!h) continue;
+      const vn = c.vel.dot(h.n);
+      if (vn < 0) c.vel.addScaledVector(h.n, -1.6 * vn);
+      const hn = c.heading.dot(h.n);
+      if (hn < 0) c.heading.addScaledVector(h.n, -2 * hn).normalize();
+      c.target = null; c.visit = null;
+      if ((c.wedgeT ?? -1e9) + 0.6 < t) { c.wedgeT = t; W.hit(h.w, c.pos); }
+    }
+    for (const e of this.enemies.list) { const h = W.collide(e.pos, this.enemies.radius); if (h) this.enemies.bumped(e, h, t); }
+    for (const e of this.crawlers.list) { const h = W.collide(e.pos, 0.5); if (h) this.crawlers.bumped(e, h, t); }
+  }
+
   _checkTouches(t) {
     if (this.over) return;
     const P = this.player, tc = T.touch;
@@ -757,6 +783,8 @@ export class Game {
     this.wells.lens(_v, this.skyUniforms, this.crystals);
     this._updatePickups(dt, t);
     if (!this.over) { this.enemies.update(dt, t); this.crawlers.update(dt, t); }
+    this.wedges.update(dt, t);
+    this._wedgeCollide(t);
     this._checkTouches(t);
 
     // Every supernovaCombo (20, 40, 60...) on one gun detonates the whole sky,

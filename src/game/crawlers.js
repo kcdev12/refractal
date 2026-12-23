@@ -165,6 +165,12 @@ export class Crawlers {
 
   clear() { this.list.length = 0; this.mesh.count = 0; this.timer = T.crawlers.first; }
 
+  // Ran into a sky wedge: turn away and register the hit.
+  bumped(e, h, t) {
+    e.heading = Math.atan2(h.n.x, h.n.z) + (Math.random() - 0.5);
+    if ((e.wedgeT ?? -1e9) + 0.5 < t) { e.wedgeT = t; this.game.wedges.hit(h.w, e.pos); }
+  }
+
   update(dt, t) {
     const C = T.crawlers;
     this.material.uniforms.uTime.value = t;

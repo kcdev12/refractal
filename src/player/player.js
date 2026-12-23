@@ -183,6 +183,11 @@ export class Player {
       const down = this.inXR ? !!h.entry?.source?.gamepad?.buttons[0]?.pressed : this._mouse[h.name];
       h.triggerPressed = down && !h.triggerDown;
       h.triggerDown = down;
+      // Grip (the button under the middle finger; desktop: hold G for the right hand) places wedges.
+      const grip = this.inXR ? !!h.entry?.source?.gamepad?.buttons[1]?.pressed : h.name === 'right' && this.keys.has('KeyG');
+      h.gripPressed = grip && !h.gripDown;
+      h.gripReleased = !grip && h.gripDown;
+      h.gripDown = grip;
       // Hand velocity.
       h.anchor.getWorldPosition(_v);
       if (h.hasPrev && dt > 0) h.vel.subVectors(_v, h.pos).divideScalar(dt);
@@ -428,6 +433,9 @@ function makeHand(name) {
     entry: null,
     triggerDown: false,
     triggerPressed: false,
+    gripDown: false,
+    gripPressed: false,
+    gripReleased: false,
     pos: new THREE.Vector3(),
     vel: new THREE.Vector3(),
     hasPrev: false,

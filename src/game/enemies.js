@@ -142,6 +142,14 @@ export class Enemies {
     this.particles.emit(e.pos.x, e.pos.y, e.pos.z, 0, 0, 0, _c.setRGB(1, 0.2, 0.1), 3, 0.25);
   }
 
+  // Ran into a sky wedge (game._wedgeCollide pushed it back out): stop the hop and bounce back a little.
+  bumped(e, h, t) {
+    e.from.copy(e.pos);
+    e.to.copy(e.pos).addScaledVector(h.n, 0.6);
+    e.hopT = 0.5;
+    if ((e.wedgeT ?? -1e9) + 0.5 < t) { e.wedgeT = t; this.game?.wedges.hit(h.w, e.pos); }
+  }
+
   clear() { this.list.length = 0; this.mesh.count = 0; this.timer = T.enemies.first; }
 
   update(dt, t) {

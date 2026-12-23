@@ -156,6 +156,10 @@ norm "$tmp/son.wav" $out/shieldon.mp3
 ffmpeg -loglevel error -y -i $src/fs812750.mp3 -af "atrim=0:1.0,afade=t=out:st=0.5:d=0.5" "$tmp/sht.wav"
 norm "$tmp/sht.wav" $out/shieldhit.mp3
 
+# Sky wedge going up: a sci-fi impact.
+ffmpeg -loglevel error -y -i $src/fs646831.mp3 -af "atrim=0:1.6,afade=t=out:st=0.9:d=0.7" "$tmp/wp.wav"
+norm "$tmp/wp.wav" $out/wedgeplace.mp3
+
 # Warp entry: a drive spooling up.
 ffmpeg -loglevel error -y -i $src/fs630037.mp3 -af "afade=t=out:st=1.2:d=0.4" "$tmp/w.wav"
 norm "$tmp/w.wav" $out/warpin.mp3

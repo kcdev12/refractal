@@ -126,6 +126,7 @@ game.pickups.onCollect = (p, hand) => {
   }
   if (p.kind === 'shield') { // energy shields on both forearms
     game.shield.give();
+    game.wedges.give();
     for (const h of hands) player.haptic(0.8, 150, h);
     playSample('upgrade', { gain: 0.8, rate: 0.9 });
     return;

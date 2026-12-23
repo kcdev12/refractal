@@ -33,7 +33,7 @@ void main() {
   float rim = smoothstep(0.82, 0.98, r);
   float sweep = pow(0.5 + 0.5 * sin(vUv.x * 9.0 - uTime * 3.0), 6.0);
   float a = (0.12 + grid * (0.45 + 0.35 * sweep) + rim * 0.9) * uOn + uFlash * (1.0 - r * 0.5);
-  vec4 lab = texture2D(uLabel, vUv);
+  vec4 lab = texture2D(uLabel, gl_FrontFacing ? vUv : vec2(1.0 - vUv.x, vUv.y)); // readable from either side
   vec3 col = uColor * a + lab.rgb * lab.a * uOn;
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -68,6 +68,21 @@ export class Shield {
       hand.anchor.add(m);
       this.plates[hand.name] = { m, mat, flash: 0, hand };
     }
+  }
+
+  // The wedge count on both shields: "WEDGES 3" and how many stand ("2/4 up").
+  setCount(charges, placed) {
+    const g = this.label.getContext('2d');
+    g.clearRect(0, 0, 128, 96);
+    g.textAlign = 'center';
+    g.fillStyle = '#ffe070';
+    g.font = 'bold 18px sans-serif';
+    g.fillText('WEDGES', 64, 30);
+    g.font = 'bold 40px sans-serif';
+    g.fillText(String(charges), 64, 70);
+    g.font = 'bold 14px sans-serif';
+    g.fillText(`${placed}/${T.wedge.max} up`, 64, 90);
+    this.labelTex.needsUpdate = true;
   }
 
   give() {

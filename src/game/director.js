@@ -88,6 +88,7 @@ export class Director {
     g.levelBestChain = 0;
     g.clap.charges = 0; // claps are per level
     g.shield.clear(); // so are shields
+    g.wedges.clear(); // and the sky wedges
     // Nothing spawns until you shoot the start button on the floor in front of you.
     g.spawning = false;
     g.active = false;
