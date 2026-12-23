@@ -99,6 +99,7 @@ export const SETTINGS = [
   { key: 'sights.laser', label: 'Laser aiming line', type: 'toggle' },
   { key: 'aimAssist', label: 'Aim assist', type: 'slider', min: 0, max: 0.08, step: 0.005 },
   { section: 'Levels' },
+  { key: 'desert.wind', label: 'Desert wind (sand + sound)', type: 'slider', min: 0, max: 1.5, step: 0.05 },
   { key: 'mono.asteroids', label: 'Black-and-white level: asteroids', type: 'toggle' },
   { key: 'mono.crashEvery', label: 'Asteroid crash every (s)', type: 'slider', min: 3, max: 30, step: 1 },
   { key: 'level.duration', label: 'Level length (s)', type: 'slider', min: 30, max: 400, step: 10 },
