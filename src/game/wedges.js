@@ -15,6 +15,21 @@ void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(
 const frag = /* glsl */ `
 uniform vec3 uColor; uniform float uTime; uniform float uFlash; uniform float uAlpha; uniform float uPreview;
 uniform vec2 uSize; // the wedge's size in metres (base arc width, height arc)
+uniform float uDmg; // wear, in 10% steps (0 = fresh, 0.9 = about to break)
+uniform vec2 uHit; // where it was first hit (metres across from the centre line, metres up)
+vec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+// Voronoi cell edges: small where two cells meet (fracture lines); also the distance of the cell's
+// seed from the first hit, so the cracks spread outward from it.
+vec2 cracks(vec2 p, vec2 hit) {
+  vec2 i = floor(p), f = fract(p);
+  float d1 = 9.0, d2 = 9.0; vec2 seed = vec2(0.0);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 g = vec2(float(x), float(y)), o = hash2(i + g), r = g + o - f;
+    float d = dot(r, r);
+    if (d < d1) { d2 = d1; d1 = d; seed = i + g + o; } else if (d < d2) d2 = d;
+  }
+  return vec2(sqrt(d2) - sqrt(d1), length(seed - hit));
+}
 varying vec2 vUv;
 float line(float x, float w) { float d = abs(fract(x) - 0.5); return smoothstep(0.5 - w, 0.5, d); }
 void main() {
@@ -24,7 +39,12 @@ void main() {
   float cells = max(line(m.x / 0.6, 0.06), line(m.y / 0.6, 0.06));
   float edge = max(1.0 - smoothstep(0.0, 0.1, (0.5 - abs(vUv.x - 0.5)) * across), 1.0 - smoothstep(0.0, 0.15, vUv.y * uSize.y));
   float scan = pow(0.5 + 0.5 * sin(m.y * 0.8 - uTime * 2.5), 10.0);
-  float a = 0.035 + cells * 0.55 + edge * 0.9 + scan * 0.12;
+  float fade = 1.0 - 0.8 * uDmg; // the grid gets fainter as it wears
+  float a = (0.035 + cells * 0.55 + scan * 0.12) * fade + edge * (0.9 - 0.5 * uDmg);
+  vec2 cr = cracks(m / 0.9, uHit / 0.9);
+  float reach = uDmg * 12.0;
+  float crack = (1.0 - smoothstep(0.0, 0.07, cr.x)) * (1.0 - smoothstep(reach - 0.6, reach, cr.y * 0.9)) * step(0.05, uDmg);
+  a += crack * 1.1;
   if (uPreview > 0.5) a = (0.05 + cells * 0.25 + edge * 0.6) * (0.65 + 0.35 * sin(uTime * 8.0));
   a = a * uAlpha + uFlash * (0.25 + cells);
   gl_FragColor = vec4(uColor * a, 1.0);
@@ -77,7 +97,7 @@ export class Wedges {
     const m = new THREE.Mesh(this._geo(T.wedge.width), new THREE.ShaderMaterial({
       uniforms: {
         uColor: { value: YELLOW.clone() }, uTime: { value: 0 }, uFlash: { value: 0 }, uAlpha: { value: 1 },
-        uPreview: { value: preview ? 1 : 0 }, uSize: { value: new THREE.Vector2() },
+        uPreview: { value: preview ? 1 : 0 }, uSize: { value: new THREE.Vector2() }, uDmg: { value: 0 }, uHit: { value: new THREE.Vector2() },
       },
       vertexShader: vert, fragmentShader: frag,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -173,7 +193,7 @@ export class Wedges {
     if (this.list.length >= T.wedge.max) { this.player.haptic(0.2, 40, hand); return; }
     const mesh = this._mesh(false);
     const c = this._c.clone();
-    const w = { mesh, c, yaw: this._yaw, R: T.wedge.radius, half: (T.wedge.width / 2) * D2R, width: T.wedge.width, flash: 1, grow: 0 };
+    const w = { mesh, c, yaw: this._yaw, R: T.wedge.radius, half: (T.wedge.width / 2) * D2R, width: T.wedge.width, flash: 1, grow: 0, hp: T.wedge.hp, hits: 0 };
     this._lay(mesh, c, w.yaw, w.R, w.width);
     mesh.visible = true;
     this.list.push(w);
@@ -226,13 +246,44 @@ export class Wedges {
     return null;
   }
 
-  // A wedge was hit at pos (a crystal or an enemy ran into it).
+  // A wedge was hit at pos (a crystal or an enemy ran into it): it wears down by n (`wedge.hp` hits
+  // break it). The damage shows in 10% steps (fainter grid, cracks spreading from the first hit).
   hit(w, pos, n = 1) {
+    if (!this.list.includes(w)) return 0;
     w.flash = Math.min(1, w.flash + 0.6);
+    const u = w.mesh.material.uniforms;
+    if (w.hits++ === 0) { // the cracks start here
+      _a.subVectors(pos, w.c);
+      const el = Math.asin(THREE.MathUtils.clamp(_a.y / _a.length(), -1, 1));
+      let az = Math.atan2(-_a.x, -_a.z) - w.yaw;
+      az = Math.atan2(Math.sin(az), Math.cos(az));
+      u.uHit.value.set(az * w.R * Math.cos(el), Math.max(0, el) * w.R);
+    }
+    w.hp -= n;
+    u.uDmg.value = Math.min(0.9, Math.floor((1 - Math.max(0, w.hp) / T.wedge.hp) * 10) / 10);
+    if (w.hp <= 0) { this._shatter(w); return n; }
     playSample('shieldhit', { gain: 0.35, rate: 0.6 + Math.random() * 0.15 });
     for (let i = 0; i < 6; i++) {
       this.particles.emit(pos.x, pos.y, pos.z, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, YELLOW, 0.1, 0.4, 2);
     }
     return n;
+  }
+
+  // Worn through: it shatters into glowing shards with a glassy break.
+  _shatter(w) {
+    this.list.splice(this.list.indexOf(w), 1);
+    this.scene.remove(w.mesh);
+    w.mesh.material.dispose();
+    this.onCount?.();
+    playSample('wedgebreak', { gain: 1 });
+    for (let i = 0; i < 90; i++) {
+      const el = Math.random() * 1.5, az = w.yaw + (Math.random() - 0.5) * 2 * w.half;
+      _d.set(-Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
+      _a.copy(_d).multiplyScalar(w.R).add(w.c);
+      const sp = 1 + Math.random() * 3;
+      _b.copy(_d).multiplyScalar((Math.random() - 0.3) * sp).add(_o.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(2));
+      this.shards.emit(_a.x, _a.y, _a.z, _b.x, _b.y, _b.z, YELLOW, 0, 0.9 + Math.random() * 0.6, 0.08 + Math.random() * 0.08);
+      if (i % 3 === 0) this.particles.emit(_a.x, _a.y, _a.z, _b.x * 0.3, _b.y * 0.3, _b.z * 0.3, YELLOW, 0.5, 0.5);
+    }
   }
 }

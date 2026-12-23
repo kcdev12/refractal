@@ -131,7 +131,7 @@ export const T = {
   shield: { enabled: true, share: 0.35, radius: 0.12 },
   // Sky wedges (with the shield): perShield each pickup, at most max standing; a slice width degrees
   // wide of a dome radius m around you. raise: the hand must be above head height minus this (m).
-  wedge: { perShield: 3, max: 4, width: 15, radius: 9, raise: 0.25 },
+  wedge: { perShield: 3, max: 4, width: 15, radius: 9, raise: 0.25, hp: 20 },
   // Black-and-white level: background asteroids; two crash together about every crashEvery s.
   mono: { asteroids: true, crashEvery: 9 },
   // Boss (end of the warp-speed level): hp = weak-spot hits to kill. It warps in startDist m ahead, hovers
