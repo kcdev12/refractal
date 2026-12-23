@@ -31,6 +31,14 @@
                padding: 22px 34px; color: #fff; font: 22px/1.6 system-ui, sans-serif; text-align: center;
                background: #000a; border: 1px solid #fff4; border-radius: 18px; pointer-events: none; }
       #tally.hidden { display: none; }
+      .hs { margin: 10px auto; min-width: 280px; font: 20px/1.5 ui-monospace, monospace; text-align: left; }
+      .hs b { display: block; text-align: center; color: #ffe36b; font: bold 22px system-ui, sans-serif; margin-bottom: 4px; }
+      .hs div { display: flex; gap: 14px; } .hs div span:last-child { margin-left: auto; }
+      .hs div.me { color: #ffe36b; background: #ffe36b33; border-radius: 6px; }
+      #gameover h2.victory { font: italic 900 46px system-ui, sans-serif; color: #ffe36b; text-shadow: 0 0 20px #ffd23a; margin: 0; }
+      #gameover .newhs { color: #ffe36b; font-weight: bold; font-size: 28px; }
+      #gameover input { font: bold 44px ui-monospace, monospace; width: 4.2ch; text-align: center; text-transform: uppercase;
+                        background: #2a0a40; color: #fff; border: 2px solid #ffe36b; border-radius: 12px; padding: 4px 8px; }
       #tally h2 { margin: 0 0 6px; font: italic 900 36px system-ui, sans-serif; letter-spacing: 2px; }
       #tally .total { font-size: 40px; font-weight: bold; margin-top: 8px; }
     </style>
@@ -40,7 +48,8 @@
     <div id="crosshair" class="hidden"></div>
     <div id="start">
       <div><h1 style="letter-spacing:.3em">REFRACTAL</h1>
-      Click to play on desktop (mouse look, click shoot, WASD)<br />or use Enter VR below.</div>
+      Click to play on desktop (mouse look, click shoot, WASD)<br />or use Enter VR below.
+      <div id="start-hs"></div></div>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>

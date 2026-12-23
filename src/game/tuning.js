@@ -43,6 +43,8 @@ export const T = {
     // Level clear: "Level N clear", then clearVoiceGap s later "Prepare for warp speed", then clearPause s
     // after that line the warp launches.
     clearVoiceGap: 2.1, clearPause: 1.1,
+    statsAt: 3.8, // s after STAGE CLEARED before the stats and the WARP pad appear
+    victoryTime: 5, // s of VICTORY ACHIEVED after the last level before the game over screen
   },
   maxCrystals: 48, // hard cap (Quest perf)
   entrySpeed: 6, // extra m/s while flying in from the horizon / down to the player
@@ -99,21 +101,33 @@ export const T = {
   // refraction: bend the scene through the wave (an extra low-res render per eye while a wave is alive);
   // refractRes: that render's size vs the eye; refract: how hard it bends.
   grenade: { speed: 24, gravity: 5, fuse: 2.2, radius: 6, time: 0.9, groundScale: 1.6, groundHeight: 1.5, refraction: true, refractRes: 0.5, refract: 0.13 },
-  // Floating pickups: first gun pickup after gunFirst s, then about every gunEvery s; hearts about every
-  // heartEvery s while you're hurt. They hover for stay s.
-  // direct: share of gun drops that are a top weapon (scatter, beam, grenade) instead of a one-step upgrade.
-  pickups: { gunFirst: 10, gunEvery: 16, direct: 0.4, heartEvery: 30, stay: 14, flyTime: 0.55 },
+  // Floating pickups: the first pair of gun pickups after gunFirst s, then a pair (`pair` at a time) about
+  // every gunEvery s; hearts about every heartEvery s while you're hurt. They hover for stay s.
+  // Gun drops are named tiers (single < double < triple < scatter < grenade < beam): `weights` per tier,
+  // times falloff for each step above the next tier your weaker gun needs. A pickup goes to the gun that
+  // shot it if it's an upgrade there, else to the other gun if it's an upgrade there, else it's ignored
+  // and gives `dupBonus` points.
+  pickups: {
+    gunFirst: 10, gunEvery: 16, pair: 2, heartEvery: 30, stay: 14, flyTime: 0.55,
+    weights: { double: 1, triple: 0.9, scatter: 0.7, grenade: 0.22, beam: 0.32 }, falloff: 0.55, dupBonus: 50,
+  },
   // Voxel critter enemies: hang in the air and lurch hopDist (m) toward you every hopEvery s.
   enemies: { first: 25, every: 20, max: 4, spawnDist: 28, hopEvery: 1.5, hopDist: 1.0, reachDist: 1.0 },
   // Hand clap power-up: a pickup gives `charges` claps for this level (first after `first` s, then about
   // every `every` s while you have none). A clap = the controllers coming together (within dist m) at
   // speed m/s or faster. Above your head (hands > overhead m above the eyes): an explosion sphere out to
   // radius m over blastTime s. In front: a beam `width` m wide for beamTime s, aimed by pointing both hands.
-  clap: { charges: 2, first: 35, every: 50, dist: 0.16, speed: 1.2, overhead: 0.05, radius: 14, blastTime: 1.0, width: 0.9, beamTime: 3 },
+  clap: { charges: 2, first: 35, every: 50, dist: 0.16, speed: 1.2, overhead: 0.05, radius: 14, blastTime: 1.0, width: 2.0, beamTime: 4.5 },
   // Ground crawlers: creep along the ground toward you at speed m/s (stop-start), first after `first` s of
   // a level that has critters, then about every `every` s, up to max at once. One reaching you (while
   // you're on the ground) hurts like a critter. They spawn spawnDist m away (or at the level's deck edge).
   crawlers: { first: 20, every: 18, max: 3, speed: 1.1, spawnDist: 16, reachDist: 0.9 },
+  // Enemy movement speed multiplier (critters' lurches, crawlers, the bosses): 1.2 = 20% faster.
+  enemySpeed: 1.2,
+  // Desert wind strength (1 = the original): blowing-sand speed and amount, and the wind volume.
+  desert: { wind: 0.5 },
+  // Black-and-white level: background asteroids; two crash together about every crashEvery s.
+  mono: { asteroids: true, crashEvery: 9 },
   // Boss (end of the warp-speed level): hp = weak-spot hits to kill. It warps in startDist m ahead, hovers
   // toward you at speed m/s and stops stopDist m away; bends forward every ~bendEvery s for bendHold s
   // (bendAngle rad) to show its head top; fires `volley` green shots every ~fireEvery s (shotSpeed m/s,
@@ -121,6 +135,18 @@ export const T = {
   boss: {
     enabled: true, hp: 20, startDist: 22, speed: 0.35, stopDist: 4.5, bendEvery: 7, bendHold: 2.5, bendAngle: 1.2,
     fireEvery: 1.8, volley: 2, shotSpeed: 6, shotDamage: 1, shotHitRadius: 0.35, touchDamage: 5, weakRadius: 0.6, crystals: 12, deathTime: 2.4,
+  },
+  // Final boss (end of the desert): the crystal sand serpent. hp = core hits to kill. It rumbles under
+  // the sand for underTime s (positional), breaches breachDist m from you in breachTime s, rears up
+  // height m over the dunes with its jaws open (jawOpen rad) for openTime s (the core, coreRadius m,
+  // is the weak spot), then dives (diveTime s). Body: 22 segments spacing m apart (size m), which
+  // shatter and chain along the body (chainDelay s per hop, blastReach m into nearby crystals) and
+  // regrow after regrow s. Below rageAt of its health it spits spitCount crystals every spitEvery s
+  // while open. Touching it costs touchDamage. crystals: how many stay in the sky during the fight.
+  serpent: {
+    enabled: true, hp: 25, underTime: 3.2, breachTime: 1.1, openTime: 3.4, diveTime: 1.4, breachDist: 14, height: 8, jawOpen: 0.75,
+    coreRadius: 0.8, headScale: 1.7, spacing: 1.8, size: 1.9, headGap: 2.6, chainDelay: 0.09, blastReach: 3, regrow: 6, rageAt: 0.3, spitEvery: 0.45, spitCount: 2,
+    touchDamage: 5, crystals: 14, deathTime: 2.6, refraction: true,
   },
   // Health: an enemy reaching you takes damage, resets both combos and strips both guns' power-ups;
   // hearts heal (capped at max).

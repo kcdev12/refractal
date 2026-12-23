@@ -30,6 +30,7 @@ export class Refraction {
     };
     this.hide = []; // objects hidden during the pass (the shells themselves)
     this.active = false; // set each frame by whoever owns visible shells
+    this.extra = false; // another user this frame (the serpent's open jaws)
   }
 
   _fit(rt, w, h) {
@@ -39,7 +40,7 @@ export class Refraction {
 
   prepass(camera) {
     const u = this.uniforms;
-    const on = this.active && T.grenade.refraction;
+    const on = (this.active || this.extra) && T.grenade.refraction;
     u.uRefract.value = on ? 1 : 0;
     if (!on) return;
     const r = this.renderer, xr = r.xr, s = T.grenade.refractRes;

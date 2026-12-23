@@ -9,6 +9,8 @@ import { buildBattle } from '../levels/battle.js';
 import { buildMono } from '../levels/mono.js';
 import { Tunnel } from '../levels/tunnel.js';
 import { StartButton } from '../ui/startbutton.js';
+import { Banner } from '../ui/banner.js';
+import { Board } from '../ui/highscores.js';
 
 // The level director. Each level lasts about 3 minutes: calm at first, ramping
 // to a chaotic finale where the sky clumps up and chain reactions go off on
@@ -18,14 +20,14 @@ import { StartButton } from '../ui/startbutton.js';
 export const LEVELS = [
   { name: 'Alien beach', build: buildBeach, palette: 'beach', music: 'beach', accent: '#ff8a5c',
     allow: { lightning: 1, paint: 1 }, enemiesFrom: -1 },
-  { name: 'Alien desert', build: buildDesert, palette: 'desert', music: 'desert', accent: '#ffb060',
-    allow: { lightning: 1, paint: 1, mandelbrot: 1 }, enemiesFrom: 0.5 },
   { name: 'Warp speed', build: buildWarpDeck, palette: 'warp', music: 'warp', accent: '#7fd4ff',
-    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 0.6 }, enemiesFrom: 0.3, boss: true },
-  { name: 'Fleet battle', build: buildBattle, palette: 'battle', music: 'battle', accent: '#ff4a3a',
+    allow: { lightning: 1, paint: 1, mandelbrot: 1 }, enemiesFrom: 0.5, boss: 'robot' },
+  { name: 'Space battle', build: buildBattle, palette: 'battle', music: 'battle', accent: '#ff4a3a',
+    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 0.6 }, enemiesFrom: 0.3 },
+  { name: 'Black and white', build: buildMono, palette: 'mono', music: 'mono', accent: '#ffffff',
     allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1 }, enemiesFrom: 0.15 },
-  { name: 'Monochrome', build: buildMono, palette: 'mono', music: 'mono', accent: '#ffffff',
-    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1.4 }, enemiesFrom: 0, enemyBoost: 1.3 },
+  { name: 'Alien desert', build: buildDesert, palette: 'desert', music: 'desert', accent: '#ffb060',
+    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1.4 }, enemiesFrom: 0, enemyBoost: 1.3, boss: 'serpent' },
 ];
 const lerp = (a, b, t) => a + (b - a) * t;
 const _cam = new THREE.Vector3();
@@ -37,6 +39,10 @@ export class Director {
     Object.assign(this, { scene, game, player, spatial, tally, guns, callout });
     this.tunnel = new Tunnel(scene);
     this.button = new StartButton(scene, game.particles);
+    this.warpButton = new StartButton(scene, game.particles, 'WARP');
+    this.banner = new Banner(scene, player.camera, game.particles);
+    this.board = new Board(scene);
+    this.onVictory = null; // () => void: the game over screen, as a win
     this.env = null;
     this.ambience = [];
     this.onLevel = null; // (level def, index) => void, e.g. music
@@ -47,7 +53,21 @@ export class Director {
   get loop() { return Math.floor(this.index / LEVELS.length); }
   get scale() { return Math.pow(T.level.loopScale, this.loop); }
   get playing() { return this.state === 'play' || this.state === 'clear' || this.state === 'boss'; }
-  get ready() { return this.state === 'ready'; }
+  get ready() { return this.state === 'ready' || this.state === 'stage'; }
+  // The pad you can shoot right now (START on arrival, WARP after a stage clear), or null.
+  get pad() { return this.state === 'ready' ? this.button : this.state === 'stage' ? this.warpButton : null; }
+
+  // A shot hit the pad.
+  padHit() {
+    if (this.state === 'ready') this.begin();
+    else if (this.state === 'stage') {
+      this.warpButton.burst();
+      playSample('upgrade', { gain: 0.9, rate: 0.8 });
+      this.state = 'warpcall';
+      this.t = 0;
+      this.callout?.prepareForWarp?.();
+    }
+  }
 
   restart() {
     if (this.index !== 0) this._teardown(); // back to the beach
@@ -55,6 +75,8 @@ export class Director {
     this.tunnel.show(false);
     this.tunnel.setFlash(0);
     this.tally.hide();
+    this.banner.hide();
+    this.warpButton.hide();
     this._enter(0);
   }
 
@@ -73,10 +95,13 @@ export class Director {
     g.levelIndex = index;
     this.state = 'ready';
     this.t = 0;
-    this.button.show(this.player, (x, z) => g.groundY(x, z));
-    this.stats = { score: g.score, shots: g.stats.shots, hits: g.stats.hits, combo: 0 };
     this.player.rig.position.set(0, 0, 3);
     this.player.vy = 0;
+    this.player.rig.updateMatrixWorld(true);
+    this.button.show(this.player, (x, z) => g.groundY(x, z));
+    if (index === 0) this.board.show(this.button.group.position, this.player.camera.getWorldPosition(_cam)); // a fresh game
+    else this.board.hide();
+    this._resetStats();
     this.onLevel?.(this.def, index);
   }
 
@@ -98,13 +123,19 @@ export class Director {
     if (this.state !== 'ready') return;
     const g = this.game;
     this.button.burst();
+    this.board.hide();
     playSample('upgrade', { gain: 0.9, rate: 1.1 });
     this.state = 'play';
     this.t = 0;
     g.spawning = true;
     g.active = true;
     g.spawnTimer = 0;
-    this.stats = { score: g.score, shots: g.stats.shots, hits: g.stats.hits, combo: 0 };
+    this._resetStats();
+  }
+
+  _resetStats() {
+    const g = this.game;
+    this.stats = { score: g.score, shots: g.stats.shots, hits: g.stats.hits, style: g.stats.style, best: { left: 0, right: 0 } };
   }
 
   _teardown() {
@@ -123,8 +154,10 @@ export class Director {
       this.env.follow(this.player.rig.position, this.game.pixelScale);
     }
     this.button.update(dt, t);
+    this.warpButton.update(dt, t);
+    this.banner.update(dt);
     if (g.over) return;
-    for (const k in g.combos) this.stats.combo = Math.max(this.stats.combo, g.combos[k].value);
+    for (const k in g.combos) this.stats.best[k] = Math.max(this.stats.best[k] || 0, g.combos[k].value);
 
     if (this.state === 'play') {
       this.t += dt;
@@ -139,18 +172,28 @@ export class Director {
       g.enemies.rate = enemiesOn ? lerp(L.enemyCalm, L.enemyPeak, r) * (def.enemyBoost || 1) * s : 0;
       g.crawlers.rate = g.enemies.rate; // crawlers come in on the same levels as the critters
       if (this.t >= L.duration) {
-        if (def.boss && T.boss.enabled) this._startBoss();
+        if ((def.boss === 'robot' && T.boss.enabled) || (def.boss === 'serpent' && T.serpent.enabled)) this._startBoss(def.boss);
         else this._clear();
       }
     } else if (this.state === 'clear') {
       this.t += dt;
-      // Level over: the sky detonates while the voice says "Level N clear" ... "Prepare for warp
-      // speed"; a beat after that, the warp launches.
-      if (!this.saidWarp && this.t >= T.level.clearVoiceGap) {
-        this.saidWarp = true;
-        if (T.callouts.level) this.callout?.prepareForWarp?.();
+      // Stage cleared: the banner and the voice while the sky detonates; then the stats and the WARP pad.
+      if (this.t >= T.level.statsAt && (g.crystals.count === 0 || this.t > T.level.statsAt + 3)) this._showStats();
+    } else if (this.state === 'victory') {
+      this.t += dt;
+      if (this.t >= T.level.victoryTime) {
+        this.state = 'over';
+        this._bonus(); // the last stage's clear bonus counts too
+        g.over = true;
+        this.onVictory?.();
       }
-      if (this.t >= T.level.clearVoiceGap * 2 + T.level.clearPause && (g.crystals.count === 0 || this.t > 8)) this._startWarp();
+    } else if (this.state === 'stage') {
+      this.tally.update(dt); // look around; shoot WARP when you're ready
+    } else if (this.state === 'warpcall') {
+      this.t += dt;
+      this.tally.update(dt);
+      // "Prepare for warp speed", a beat, then the warp.
+      if (this.t >= T.level.clearVoiceGap + T.level.clearPause) this._startWarp();
     } else if (this.state === 'warp') {
       this._warp(dt);
     }
@@ -158,7 +201,7 @@ export class Director {
 
   // The warp-speed level ends in a boss fight: the critters and crawlers go, a few crystals stay
   // (to keep combos going), and the level only clears once the boss is down.
-  _startBoss() {
+  _startBoss(which) {
     const g = this.game;
     this.state = 'boss';
     this.t = 0;
@@ -166,11 +209,12 @@ export class Director {
     g.enemies.rate = g.crawlers.rate = 0;
     for (const e of [...g.enemies.list]) g.enemies.kill(e, _cam.set(0, 1, 0));
     for (const e of [...g.crawlers.list]) g.crawlers.kill(e, _cam.set(0, 1, 0));
-    g.aliveTarget = T.boss.crystals;
+    g.aliveTarget = which === 'serpent' ? T.serpent.crystals : T.boss.crystals;
     g.spawnInterval = 0.6;
-    g.boss.onDefeated = () => this._clear();
-    g.boss.start();
-    this.callout?.showText?.('BOSS');
+    const b = which === 'serpent' ? g.serpent : g.boss;
+    b.onDefeated = () => this._clear();
+    b.start();
+    this.callout?.showText?.(which === 'serpent' ? 'CRYSTAL SERPENT' : 'BOSS');
   }
 
   // Time's up: stop spawning and set off everything still in the sky.
@@ -190,10 +234,53 @@ export class Director {
       c.pendingEnergy = 2 * T.explosionScale;
       c.pendingChain = null;
     }
-    this.saidWarp = false;
-    if (T.callouts.level) this.callout?.levelClear?.(this.index + 1);
-    else this.callout?.showText?.('LEVEL CLEAR');
     g.active = false;
+    if (this.index === LEVELS.length - 1) { // the desert: that's the game
+      this.state = 'victory';
+      this.banner.show('VICTORY ACHIEVED', { sub: 'ALL FIVE LEVELS CLEARED', hold: T.level.victoryTime - 0.9 });
+      playSample('victory', { gain: 1 });
+      if (T.callouts.level) this.callout?.say?.('victory');
+      return;
+    }
+    this.banner.show('STAGE CLEARED', { sub: this.def.name.toUpperCase(), hold: T.level.statsAt - 0.6 });
+    playSample('stageclear', { gain: 0.9 });
+    if (T.callouts.level) this.callout?.say?.('stageCleared');
+  }
+
+  // The stage's numbers stand in front of you, the score rolls up with the clear bonus, and a WARP
+  // pad lights up on the floor.
+  // The clear bonus: chain, accuracy and best combo of the stage, added to the score.
+  _bonus() {
+    const g = this.game, st = this.stats;
+    const shots = g.stats.shots - st.shots, hits = g.stats.hits - st.hits;
+    const acc = shots ? Math.round((100 * hits) / shots) : 0;
+    const bonus = 50 * g.levelBestChain + 10 * acc + 20 * Math.max(st.best.left, st.best.right);
+    const from = g.score;
+    g.score += bonus;
+    return { acc, bonus, from };
+  }
+
+  _showStats() {
+    const g = this.game;
+    this.state = 'stage';
+    const st = this.stats;
+    const { acc, bonus, from } = this._bonus();
+    const next = LEVELS[(this.index + 1) % LEVELS.length];
+    this.tally.show({
+      title: 'STAGE CLEARED',
+      sub: `Level ${this.index % LEVELS.length + 1}: ${this.def.name}   ·   next: ${next.name}`,
+      accent: this.def.accent,
+      lines: [
+        ['Points this stage', from - st.score],
+        ['Best combo', `L ${st.best.left}  ·  R ${st.best.right}`],
+        ['Biggest chain reaction', g.levelBestChain],
+        ['Accuracy', `${acc}%`],
+        ['Style shots', g.stats.style - st.style],
+        ['Clear bonus', `+${bonus}`],
+      ],
+      from, to: g.score,
+    }, { world: true });
+    this.warpButton.show(this.player, (x, z) => g.groundY(x, z), 2.0);
   }
 
   _startWarp() {
@@ -202,27 +289,10 @@ export class Director {
     this.wt = 0;
     this.swapped = this.built = this.revealed = false;
     g.clearSky();
-    // Score tally: the level's numbers, then a clear bonus rolled into the total.
-    const st = this.stats;
-    const shots = g.stats.shots - st.shots, hits = g.stats.hits - st.hits;
-    const acc = shots ? Math.round((100 * hits) / shots) : 0;
-    const bonus = 50 * g.levelBestChain + 10 * acc + 20 * st.combo;
-    const from = g.score;
-    g.score += bonus;
+    this.warpButton.hide();
+    this.tally.place(false); // the stats ride along with you through the tunnel
+    this.tally.finish();
     const next = LEVELS[(this.index + 1) % LEVELS.length];
-    this.tally.show({
-      title: `${this.def.name.toUpperCase()} CLEAR`,
-      accent: this.def.accent,
-      lines: [
-        ['Level score', g.score - bonus - st.score],
-        ['Biggest chain reaction', g.levelBestChain],
-        ['Best combo', st.combo],
-        ['Accuracy', `${acc}%`],
-        ['Clear bonus', `+${bonus}`],
-        ['Next', next.name],
-      ],
-      from, to: g.score,
-    });
     const pal = PALETTES[next.palette];
     this.tunnel.show(false, [pal.shell[0], pal.shell[1], pal.bullet[0]]);
     playSample('warpin', { gain: 0.9 });

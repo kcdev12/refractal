@@ -97,8 +97,14 @@ norm "$tmp/cl.wav" $out/clap.mp3
 ffmpeg -loglevel error -y -i $src/fs366091.mp3 -af "afade=t=out:st=2.2:d=0.6" "$tmp/cb.wav"
 norm "$tmp/cb.wav" $out/clapblast.mp3
 
-# Clap beam: a 3.5 s slice of a large energy beam (cut to the beam time in game).
-ffmpeg -loglevel error -y -i $src/fs651108.mp3 -af "atrim=2:5.5,asetpts=PTS-STARTPTS,afade=t=in:d=0.05" "$tmp/cbm.wav"
+# Clap beam: a deep, loud whoomp-whoomp-whoomp: an 808 sub boom repeated every 0.36 s over a low
+# bass throb, with a little of a large energy beam on top (5 s; cut to the beam time in game).
+ffmpeg -loglevel error -y -i $src/fs449696.mp3 -af "aformat=channel_layouts=mono,aresample=44100,atrim=0:0.36,asetpts=PTS-STARTPTS,afade=t=in:d=0.035,afade=t=out:st=0.1:d=0.22,aloop=loop=14:size=15876,atrim=0:5" "$tmp/whoomp.wav"
+ffmpeg -loglevel error -y -i "$tmp/whoomp.wav" -i $src/fs214039.mp3 -i $src/fs651108.mp3 -filter_complex "\
+[0]aresample=44100,volume=1.6,lowpass=f=300[a];\
+[1]aformat=channel_layouts=mono,aresample=44100,atrim=1:6,asetpts=PTS-STARTPTS,lowpass=f=180,volume=0.1[b];\
+[2]aformat=channel_layouts=mono,aresample=44100,atrim=2:7,asetpts=PTS-STARTPTS,volume=0.14[c];\
+[a][b][c]amix=inputs=3:normalize=0,afade=t=in:d=0.03,afade=t=out:st=4.6:d=0.4" "$tmp/cbm.wav"
 norm "$tmp/cbm.wav" $out/clapbeam.mp3
 
 # Boss: arrival alarm, heavy robot step, green blaster shot, weak-spot hit (metal clang over a
@@ -118,6 +124,31 @@ ffmpeg -loglevel error -y -i $src/fs406562.mp3 -af "asetrate=48000*1.5,aresample
 norm "$tmp/bp.wav" $out/bossping.mp3
 ffmpeg -loglevel error -y -i $src/fs814057.mp3 -af "atrim=0:7,afade=t=out:st=5:d=2" "$tmp/bb.wav"
 norm "$tmp/bb.wav" $out/bossboom.mp3
+
+# Stage cleared: a bright win sting.
+ffmpeg -loglevel error -y -i $src/fs258142.mp3 -af "afade=t=out:st=2.8:d=0.7" "$tmp/sc.wav"
+norm "$tmp/sc.wav" $out/stageclear.mp3
+
+# Victory: bright achievement chimes.
+ffmpeg -loglevel error -y -i $src/fs635665.mp3 -af "afade=t=out:st=5.4:d=1" "$tmp/vic.wav"
+norm "$tmp/vic.wav" $out/victory.mp3
+
+# Crystal serpent: sand eruption (breach / dive), a roar pitched up a little and layered with a glassy
+# shimmer, a crystal chime + thud on core hits, and a big mirror crash for its death.
+ffmpeg -loglevel error -y -i $src/fs483276.mp3 -af "atrim=0:3.2,afade=t=out:st=2.2:d=1,lowpass=f=7000" "$tmp/sb.wav"
+norm "$tmp/sb.wav" $out/serpentburst.mp3
+ffmpeg -loglevel error -y -i $src/fs476083.mp3 -i $src/fs562196.mp3 -filter_complex "\
+[0]aresample=44100,asetrate=44100*1.12,aresample=44100,afade=t=out:st=3.4:d=1,volume=1.0[a];\
+[1]aresample=44100,asetrate=44100*0.6,aresample=44100,volume=0.5[b];\
+[a][b]amix=inputs=2:normalize=0" "$tmp/sr.wav"
+norm "$tmp/sr.wav" $out/serpentroar.mp3
+ffmpeg -loglevel error -y -i $src/fs562196.mp3 -i $src/fs813056.mp3 -filter_complex "\
+[0]aresample=44100,volume=1.0[a];\
+[1]aresample=44100,atrim=0:0.6,afade=t=out:st=0.3:d=0.3,volume=0.4[b];\
+[a][b]amix=inputs=2:normalize=0" "$tmp/sh.wav"
+norm "$tmp/sh.wav" $out/serpenthit.mp3
+ffmpeg -loglevel error -y -i $src/fs701710.mp3 -af "afade=t=out:st=3.4:d=0.9" "$tmp/sd.wav"
+norm "$tmp/sd.wav" $out/serpentdeath.mp3
 
 # Warp entry: a drive spooling up.
 ffmpeg -loglevel error -y -i $src/fs630037.mp3 -af "afade=t=out:st=1.2:d=0.4" "$tmp/w.wav"

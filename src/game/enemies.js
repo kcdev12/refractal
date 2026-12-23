@@ -159,10 +159,10 @@ export class Enemies {
       const e = this.list[i];
       // Lurch: pause, then a quick hop of hopDist toward the player's head.
       if (e.hopT < 1) {
-        e.hopT = Math.min(1, e.hopT + dt / 0.35);
+        e.hopT = Math.min(1, e.hopT + (dt * T.enemySpeed) / 0.35);
         const k = e.hopT * e.hopT * (3 - 2 * e.hopT);
         e.pos.lerpVectors(e.from, e.to, k);
-      } else if ((e.wait -= dt) <= 0) {
+      } else if ((e.wait -= dt * T.enemySpeed) <= 0) {
         e.wait = T.enemies.hopEvery * (0.7 + Math.random() * 0.6);
         e.from.copy(e.pos);
         _a.subVectors(_head, e.pos);

@@ -3,9 +3,9 @@
 # tail, packed into ONE audio sprite with fixed 3 s slots (one download):
 #   slots 0..21:  "N combo"          for N = 5, 10, 15, 20, 30, 40, ... 200
 #   slots 22..41: "N chain reaction" for N = 5, 10, 15, ... 100
-#   slots 42..61: "Level N clear"     for N = 1..20
-#   slot  62:     "Level clear"       (past level 20)
-#   slot  63:     "Prepare for warp speed"
+#   slot  42:     "Stage cleared"
+#   slot  43:     "Prepare for warp speed"
+#   slots 44..46: "Victory achieved", "Game over", "New high score"
 # (src/ui/callout.js has the same lists.)
 # TTS: Piper with the public-domain LJSpeech voice (en_US-ljspeech-high, from
 # huggingface.co/rhasspy/piper-voices). Set PIPER (piper binary) and VOICE (.onnx path).
@@ -31,9 +31,11 @@ PY
 lines=()
 for n in 5 10 15 20 $(seq 30 10 200); do lines+=("$(words "$n") combo."); done
 for n in $(seq 5 5 100); do lines+=("$(words "$n") chain reaction."); done
-for n in $(seq 1 20); do lines+=("Level $(words "$n") clear."); done
-lines+=("Level clear.")
+lines+=("Stage cleared.")
 lines+=("Prepare for warp speed.")
+lines+=("Victory achieved.")
+lines+=("Game over.")
+lines+=("New high score!")
 list="$tmp/list.txt"
 : > "$list"
 i=0

@@ -360,7 +360,7 @@ export class Boss {
     const dist = _a.length();
     this.mesh.rotation.y = Math.atan2(_a.x, _a.z);
     if (dist > B.stopDist && this.bend < 0.2) {
-      p.addScaledVector(_a.normalize(), Math.min(dist - B.stopDist, B.speed * dt));
+      p.addScaledVector(_a.normalize(), Math.min(dist - B.stopDist, B.speed * T.enemySpeed * dt));
       if ((this.stepT -= dt) <= 0) { this.stepT = 1.5; playSample('bossstep', { gain: 0.45, rate: 0.9 + Math.random() * 0.15 }); }
     }
     p.y = 0.25 + Math.sin(t * 1.4) * 0.08;

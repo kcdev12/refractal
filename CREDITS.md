@@ -35,11 +35,19 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs493717.mp3 | [HandClap14.wav](https://freesound.org/s/493717/) | bastianpusch | hand clap |
 | fs366091.mp3 | [Huge Explosion Part 1 - Shockwave](https://freesound.org/s/366091/) | bevibeldesign | overhead clap blast |
 | fs651108.mp3 | [Large energy beam 3](https://freesound.org/s/651108/) | LPHypeR | clap beam |
+| fs449696.mp3 | [808 Sub Boom in C](https://freesound.org/s/449696/) | Simonaudiosuite | clap beam whoomp pulses |
+| fs214039.mp3 | [Low Bass Throb](https://freesound.org/s/214039/) | infinitelaughter | clap beam bass bed |
 | fs559476.mp3 | [Sci-Fi Alarm](https://freesound.org/s/559476/) | Daleonfire | boss arrival alarm |
 | fs813056.mp3 | [Big robot footstep](https://freesound.org/s/813056/) | AudioPapkin | boss steps, weak-spot hit (thud layer) |
 | fs193427.mp3 | [Projectile Shoot](https://freesound.org/s/193427/) | unfa | boss blaster shot |
 | fs406562.mp3 | [hit - metallic 01.wav](https://freesound.org/s/406562/) | Anthousai | boss weak-spot hit (clang), armour ping |
 | fs814057.mp3 | [World Ender Explosion](https://freesound.org/s/814057/) | qubodup | boss final explosion |
+| fs258142.mp3 | [Level win.wav](https://freesound.org/s/258142/) | Tuudurt | stage cleared sting |
+| fs635665.mp3 | [Achievment Chimes.wav](https://freesound.org/s/635665/) | LaurenPonder | victory chimes |
+| fs483276.mp3 | [R09-48-Huge Explosion with Wood and Sand Debris.wav](https://freesound.org/s/483276/) | craigsmith | serpent sand eruption |
+| fs476083.mp3 | [cloverfield roar.wav](https://freesound.org/s/476083/) | icyjim | serpent roar (pitched up) |
+| fs562196.mp3 | [snd_fragment_retrieve.wav](https://freesound.org/s/562196/) | gristi | serpent roar shimmer, core hit chime |
+| fs701710.mp3 | [Big Mirror Crashing in Other Room](https://freesound.org/s/701710/) | egeexyz | serpent death shatter |
 | fs577966.mp3 | [Paint splash](https://freesound.org/s/577966/) | colorsCrimsonTea | paint break (splat) |
 | fs807962.mp3 | [splash 1b](https://freesound.org/s/807962/) | Logicogonist | paint break (splash) |
 | fs667273.mp3 | [Bottle Slosh 2](https://freesound.org/s/667273/) | alegemaate | paint break (slosh) |
@@ -68,6 +76,7 @@ crossfades the loop seam and loudness-matches them into `public/audio/loops/*.og
 | fs266014.mp3 | [Fast Crawling Bu](https://freesound.org/s/266014/) | dasrealized | crawler loop |
 | fs408572.mp3 | [43.Spider_steps.wav](https://freesound.org/s/408572/) | miguelab1998 | crawler loop (steps layer) |
 | fs729437.mp3 | [Robot walk, looped](https://freesound.org/s/729437/) | Magnesus | boss servo loop (pitched down) |
+| fs563628.mp3 | [Tartarus Loop.wav](https://freesound.org/s/563628/) | BaDoink | serpent rumble under the sand (slowed, low-passed) |
 
 ## Music
 All CC0 from Freesound (HQ previews in `assets/audiosource/`); `scripts/make_music.sh` trims, fades and

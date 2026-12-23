@@ -182,7 +182,7 @@ export class Crawlers {
       const d = _a.length();
       // Creep toward you, weaving a little; when you're up in the air they circle underneath.
       let want = Math.atan2(_a.x, _a.z) + Math.sin(t * 0.9 + e.weave) * 0.35;
-      let speed = C.speed * (0.8 + 0.4 * Math.max(0, Math.sin(t * 2.2 + e.phase))); // stop-start skitter
+      let speed = C.speed * T.enemySpeed * (0.8 + 0.4 * Math.max(0, Math.sin(t * 2.2 + e.phase))); // stop-start skitter
       if (!grounded && d < 2.5) { want += Math.PI / 2; speed *= 0.6; }
       let dh = want - e.heading;
       dh = Math.atan2(Math.sin(dh), Math.cos(dh));

@@ -71,6 +71,8 @@ export function weaponKind(weapon, ringColor) {
     },
   };
 }
+KINDS['gun:double'] = weaponKind('double', 0x60ff90);
+KINDS['gun:triple'] = weaponKind('triple', 0xc0ff40);
 KINDS['gun:scatter'] = weaponKind('scatter', 0x40e0ff);
 KINDS['gun:beam'] = weaponKind('beam', 0xff50e0);
 KINDS['gun:grenade'] = weaponKind('grenade', 0xffa030);
@@ -168,9 +170,10 @@ export class Pickups {
     return g;
   }
 
-  spawn(kind) {
+  // side: spread a pair apart (radians of yaw, e.g. -0.3 / +0.3 around the same direction).
+  spawn(kind, side = 0, baseYaw = null) {
     const r = this.player.rig.position;
-    const yaw = this.player.yaw + (Math.random() - 0.5) * 1.2; // roughly where the player faces
+    const yaw = (baseYaw ?? this.player.yaw + (Math.random() - 0.5) * 1.2) + side; // roughly where the player faces
     const dist = 7 + Math.random() * 5;
     const hover = new THREE.Vector3(r.x - Math.sin(yaw) * dist, r.y + 2.5 + Math.random() * 2.5, r.z - Math.cos(yaw) * dist);
     const pos = hover.clone().add(_a.set(-Math.sin(yaw) * 50, 15, -Math.cos(yaw) * 50));

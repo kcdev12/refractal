@@ -43,14 +43,18 @@ export class StyleTags {
 
   // kind: 'cross' | 'back' | 'hip' | null, air: bool, gain: combo added.
   show(pos, kind, air, gain) {
-    const text = `${air ? 'AIR ' : ''}${kind ? 'STYLE ' : ''}+${gain}`;
+    this.showText(pos, `${air ? 'AIR ' : ''}${kind ? 'STYLE ' : ''}+${gain}`, kind && air ? 1 : air ? 0 : 0.5);
+  }
+
+  // Any small tag at a point (e.g. "+50 BONUS"); tint along the palette's bullet gradient.
+  showText(pos, text, tint = 0.5) {
     let tex = this.textures.get(text);
     if (!tex) this.textures.set(text, (tex = tagTexture(text)));
     const tag = this.tags[this.next];
     this.next = (this.next + 1) % POOL;
     tag.s.material.map = tex;
     tag.s.material.needsUpdate = true;
-    gradient(PAL.cur.bullet, kind && air ? 1 : air ? 0 : 0.5, tag.s.material.color);
+    gradient(PAL.cur.bullet, tint, tag.s.material.color);
     tag.base.copy(pos);
     tag.t = 0;
   }

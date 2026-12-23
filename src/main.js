@@ -18,6 +18,7 @@ import { GameOver } from './ui/gameover.js';
 import { Spatial } from './core/spatial.js';
 import { Director } from './game/director.js';
 import { Tally } from './ui/tally.js';
+import { tableHTML } from './ui/highscores.js';
 import { styleOf } from './game/style.js';
 import { StyleTags } from './ui/styletags.js';
 
@@ -46,8 +47,9 @@ const hud = new Hud(hands, guns);
 const comboHud = new ComboHud(scene, camera);
 // Boss health bar along the bottom of the combo HUD while the boss is up.
 comboHud.extras.push((g, W) => {
-  if (!game.boss.active) return;
-  const f = game.boss.hp / T.boss.hp, x = 60, w = W - 120, y = 196;
+  const bar = game.bossBar();
+  if (!bar) return;
+  const f = bar.hp / bar.max, x = 60, w = W - 120, y = 196;
   g.fillStyle = 'rgba(0,20,6,0.7)';
   g.beginPath(); g.roundRect(x - 6, y - 6, w + 12, 44, 12); g.fill();
   g.fillStyle = '#ff3a2a';
@@ -57,7 +59,7 @@ comboHud.extras.push((g, W) => {
   g.strokeStyle = '#5aff70'; g.lineWidth = 3;
   g.strokeRect(x, y, w, 32);
   g.fillStyle = '#d8ffd8'; g.font = 'bold 24px system-ui'; g.textAlign = 'center';
-  g.fillText('BOSS', W / 2, y + 25);
+  g.fillText(bar.label, W / 2, y + 25);
 });
 // Clap charges: small glowing hand icons between the two combos.
 comboHud.extras.push((g, W) => {
@@ -90,8 +92,8 @@ game.onStyle = (pos, st) => {
 // A collected gun pickup lands on the gun that shot it and upgrades it (or the other gun if that one is maxed).
 const status = new Status(camera, renderer);
 const spatial = new Spatial(scene, camera);
-const gameOver = new GameOver(scene, player, renderer, () => game.reset());
-const tally = new Tally(camera, renderer);
+const gameOver = new GameOver(scene, player, renderer, () => { game.reset(); startTable(); }, callout);
+const tally = new Tally(camera, renderer, scene);
 // Levels: environments, ramp to a chaotic finale, warp tunnel + score tally between levels.
 const director = new Director({ scene, game, player, spatial, tally, guns, callout });
 game.onReset = () => director.restart();
@@ -101,10 +103,20 @@ director.onWarp = (next) => music.set(next.music, T.level.warp * 0.6);
 music.set(director.def.music);
 game.director = director;
 game.onDamage = (light) => status.damage(light);
-game.onGameOver = () => {
-  playSample('gameover', { gain: 0.9 });
-  gameOver.show(game.score, Math.max(game.combos.right.best, game.combos.left.best), game.bestChain, director.index + 1);
+// The end: dying, or VICTORY ACHIEVED after the desert. Final score, then the high score entry.
+const endGame = (victory) => {
+  if (!victory) playSample('gameover', { gain: 0.9 });
+  callout.say('gameOver');
+  gameOver.show({ score: game.score, bestCombo: Math.max(game.combos.right.best, game.combos.left.best), bestChain: game.bestChain, level: director.index + 1, victory });
 };
+game.onGameOver = () => endGame(false);
+director.onVictory = () => endGame(true);
+// The high score table on the start screen.
+function startTable() {
+  const el = document.getElementById('start-hs');
+  if (el) el.innerHTML = tableHTML();
+}
+startTable();
 game.pickups.onCollect = (p, hand) => {
   if (p.kind === 'heart') {
     game.heal(T.health.heal);
@@ -119,15 +131,18 @@ game.pickups.onCollect = (p, hand) => {
     return;
   }
   if (!p.kind.startsWith('gun')) return;
-  // 'gun': one step up the order (or onto the other gun if this one is maxed); 'gun:<weapon>': that
-  // weapon straight away. Either way the ammo refills.
+  // 'gun:<tier>': goes to the gun that shot it if it's an upgrade there, else to the other gun if it's
+  // an upgrade there (no downgrades), else it's ignored for a few bonus points.
   let i = hands.indexOf(hand);
-  const direct = p.kind.split(':')[1];
-  if (direct) guns[i].setLevel(LEVELS.indexOf(direct));
-  else {
-    if (guns[i].level >= MAX_LEVEL) i = 1 - i;
-    guns[i].setLevel(guns[i].level + 1);
+  const tier = LEVELS.indexOf(p.kind.split(':')[1]);
+  if (tier <= guns[i].level) i = 1 - i;
+  if (tier <= guns[i].level) {
+    game.score += T.pickups.dupBonus;
+    styleTags.showText(p.pos, `+${T.pickups.dupBonus} BONUS`, 0.2);
+    playSample('style', { gain: 0.6, rate: 1.1 });
+    return;
   }
+  guns[i].setLevel(tier);
   guns[i].recoil = 1.5;
   player.haptic(1.0, 200, hands[i]);
   playSample('upgrade', { gain: 0.8 });
@@ -148,10 +163,10 @@ function pull(hand, gun, t) {
   player.getAim(aimO, aimD, hand);
   // Arriving in a level: only the start button can be shot (no score, no combo either way).
   if (director.ready) {
-    const tb = director.button.raycast(aimO, aimD);
+    const tb = director.pad.raycast(aimO, aimD);
     gun.bullet(aimO, aimD, tb, 0);
     gun.fireFx(aimD, 0);
-    if (tb !== null) director.begin();
+    if (tb !== null) director.padHit();
     return;
   }
   game.stats.shots++;
@@ -229,7 +244,7 @@ function frame(dt, t) {
   bullets.update(dt);
   game.update(dt, t);
   hud.update(dt, game);
-  comboHud.update(dt, [game.combos.left, game.combos.right], `${game.clap.charges}|${game.boss.active ? game.boss.hp : -1}`);
+  comboHud.update(dt, [game.combos.left, game.combos.right], `${game.clap.charges}|${game.bossBar()?.hp ?? -1}`);
   game.pixelScale = renderer.xr.isPresenting ? 800 // Quest 2 eye buffer
     : renderer.domElement.height / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
   status.update(dt, game, t);

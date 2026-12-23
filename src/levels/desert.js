@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { T } from '../game/tuning.js';
 import { lensGLSL, lensUniforms } from '../world/sky.js';
 import { Kit, disposeTree, rng } from './util.js';
 
@@ -154,32 +155,32 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 const driftFrag = /* glsl */ `
-uniform float uTime, uGust;
+uniform float uTime, uGust, uAmt;
 uniform vec2 uWind;
 uniform sampler2D uNoise;
 varying vec2 vP; varying float vL; varying float vR;
 void main() {
   vec2 w = uWind, c = vec2(-w.y, w.x);
-  float sp = 5.0 + 4.0 * uGust;
+  float sp = (5.0 + 4.0 * uGust) * uAmt;
   vec2 q = vec2(dot(vP, w), dot(vP, c));
   // Long streaks along the wind, scrolling fast, broken up by slower large clouds.
   float a = texture2D(uNoise, vec2(q.x * 0.05 - uTime * sp * 0.05, q.y * 0.6) + vL * 0.37).r;
   float b = texture2D(uNoise, vec2(q.x * 0.012 - uTime * sp * 0.008, q.y * 0.05) + vL * 0.71).r;
   float s = smoothstep(0.45, 0.9, a) * smoothstep(0.25, 0.75, b);
   float fade = 1.0 - smoothstep(6.0, 16.0, vR);
-  float alpha = s * fade * (0.35 + 0.45 * uGust) * (vL > 0.5 ? 0.55 : 1.0);
+  float alpha = s * fade * (0.35 + 0.45 * uGust) * (vL > 0.5 ? 0.55 : 1.0) * min(1.0, uAmt);
   gl_FragColor = vec4(vec3(1.0, 0.72, 0.45) * 0.95, alpha);
 }`;
 // Low drifting grains bouncing along: points that wrap around the player, GPU-animated.
 const grainVert = /* glsl */ `
-uniform float uTime, uGust, uPix;
+uniform float uTime, uGust, uPix, uAmt;
 uniform vec3 uCenter;
 uniform vec2 uWind;
 attribute vec4 seed;
 varying float vA;
 const float BOX = 26.0;
 void main() {
-  float sp = (4.0 + 5.0 * uGust) * (0.6 + 0.8 * seed.w);
+  float sp = (4.0 + 5.0 * uGust) * (0.6 + 0.8 * seed.w) * uAmt;
   vec3 p = vec3(seed.x * BOX, 0.0, seed.y * BOX);
   p.xz += uWind * uTime * sp;
   p.xz += vec2(sin(uTime * 1.7 + seed.z * 30.0), cos(uTime * 1.3 + seed.x * 20.0)) * 0.3;
@@ -402,6 +403,7 @@ export function buildDesert(scene) {
   group.add(new THREE.Mesh(huts(R), vc), new THREE.Mesh(plants(R), vc), new THREE.Mesh(distant(R), vc));
 
   // Blowing sand.
+  const amt = { value: T.desert.wind }; // wind strength: sand speed and amount, wind volume
   const gust = { value: 0.5 }, center = { value: new THREE.Vector3(CX, 0, CZ) }, time = skyU.uTime;
   const noise = noiseTexture();
   const drift = new THREE.BufferGeometry();
@@ -426,7 +428,7 @@ export function buildDesert(scene) {
     drift.setIndex(ix);
   }
   const driftMesh = new THREE.Mesh(drift, new THREE.ShaderMaterial({
-    uniforms: { uTime: time, uGust: gust, uWind: { value: WIND }, uNoise: { value: noise }, uCenter: center },
+    uniforms: { uTime: time, uGust: gust, uAmt: amt, uWind: { value: WIND }, uNoise: { value: noise }, uCenter: center },
     vertexShader: driftVert, fragmentShader: driftFrag, transparent: true, depthWrite: false,
   }));
   driftMesh.frustumCulled = false;
@@ -452,7 +454,7 @@ export function buildDesert(scene) {
   gg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(GRAINS * 3), 3));
   gg.setAttribute('seed', new THREE.Float32BufferAttribute(seeds, 4));
   const grainMat = new THREE.ShaderMaterial({
-    uniforms: { uTime: time, uGust: gust, uWind: { value: WIND }, uCenter: center, uPix: { value: 800 } },
+    uniforms: { uTime: time, uGust: gust, uAmt: amt, uWind: { value: WIND }, uCenter: center, uPix: { value: 800 } },
     vertexShader: grainVert, fragmentShader: grainFrag, transparent: true, depthWrite: false,
   });
   const grains = new THREE.Points(gg, grainMat);
@@ -479,8 +481,10 @@ export function buildDesert(scene) {
       // Gusts: slow swells with sharper peaks; the sand streams harder and the gust beds swell.
       const gv = 0.5 + 0.5 * Math.sin(t * 0.21) * Math.sin(t * 0.077 + 1.1) + 0.25 * Math.max(0, Math.sin(t * 0.53 + 2));
       gust.value = Math.min(1, Math.max(0, gv));
+      amt.value = T.desert.wind;
+      gg.setDrawRange(0, Math.round(GRAINS * Math.min(1, T.desert.wind))); // fewer grains blowing
       if (env.handles) env.handles.forEach((h, i) => {
-        const g = ambience[i].gain;
+        const g = ambience[i].gain * T.desert.wind;
         h.gain = ambience[i].name === 'gust' ? g * (0.25 + 0.9 * gust.value * (0.7 + 0.3 * Math.sin(t * 0.9 + i))) : g * (0.75 + 0.25 * gust.value);
       });
     },
