@@ -5,7 +5,7 @@ A surreal, trippy WebXR shooter for the Meta Quest 2 browser. Mood: Tetris Effec
 ## Tech
 - Three.js + WebXR, built with Vite. Deployed on Vercel (repo `refractal`, branch `main` auto-deploys).
 - Must run well on Quest 2. Aim for a steady 72–90 fps. Dropped frames are a bug.
-- Desktop fallback in the same page: mouse look, click to shoot, WASD. In VR, show an "Enter VR" button.
+- Desktop fallback in the same page: mouse look, click to shoot, WASD. In VR, show an "Enter VR" button. A "Controls (H)" button (bottom left, `src/ui/controls.js`) and the H key show an overlay listing every desktop key; Esc (which frees the mouse) opens it as a pause screen; click or H to resume.
 - Dev uses Windows and tests in the headset at the Vercel https URL. Use the Meta Immersive Web Emulator for desktop VR testing.
 - Directory names: all lowercase, no camelCase.
 - Assets: real files only (no synthesized sounds). Use CC0 / royalty-free / CC BY sources, keep the source files in `assets/`, build the game files with a script in `scripts/`, and credit everything in `CREDITS.md`.
