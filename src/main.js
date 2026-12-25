@@ -1,3 +1,4 @@
+import { ControlsHelp } from './ui/controls.js';
 import * as THREE from 'three';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
 import { Player } from './player/player.js';
@@ -93,6 +94,8 @@ game.onStyle = (pos, st) => {
 const status = new Status(camera, renderer);
 const spatial = new Spatial(scene, camera);
 const gameOver = new GameOver(scene, player, renderer, () => { game.reset(); startTable(); }, callout);
+// Desktop: a Controls button, H to toggle, Esc pauses and shows them (not while settings or game over are up).
+const controlsHelp = new ControlsHelp(renderer, player, () => settings.open || gameOver.open);
 const tally = new Tally(camera, renderer, scene);
 // Levels: environments, ramp to a chaotic finale, warp tunnel + score tally between levels.
 const director = new Director({ scene, game, player, spatial, tally, guns, callout });

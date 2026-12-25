@@ -16,12 +16,12 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 
 | File | Freesound sound | Author | Used in |
 |---|---|---|---|
-| fs267889.mp3 | [Breaking-Glass.wav](https://freesound.org/s/267889/) | wjl | gun (crack), mandelbrot break (crack) |
+| fs267889.mp3 | [Breaking-Glass.wav](https://freesound.org/s/267889/) | wjl | gun (crack) |
 | fs351429.mp3 | [Gun, Laser, Single Shot, Sci Fi](https://freesound.org/s/351429/) | Kinoton | gun (laser body) |
 | fs879786.mp3 | [Glass Ping Notification](https://freesound.org/s/879786/) | Qvantor | gun (shimmer ring) |
 | fs750682.mp3 | [Firework Crackle](https://freesound.org/s/750682/) | LukaCafuka | lightning break |
 | fs877981.mp3 | [Whoosh Magic Sparkle](https://freesound.org/s/877981/) | Qvantor | black hole well (reversed) |
-| fs221536.mp3 | [Glass Shards 2](https://freesound.org/s/221536/) | unfa | mandelbrot break (shards rustling) |
+| fs221536.mp3 | [Glass Shards 2](https://freesound.org/s/221536/) | unfa | mandelbrot break (fragments settling) |
 | fs879281.mp3 | [Sub Drop](https://freesound.org/s/879281/) | Qvantor | black hole well (plus fs877981 reversed) |
 | fs220173.mp3 | [Spacey 1up/Power up](https://freesound.org/s/220173/) | GameAudio | pickup collected |
 | fs735168.mp3 | [Item Pickup Chime](https://freesound.org/s/735168/) | Irolan | gun upgrade lands |
@@ -41,6 +41,8 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs812750.mp3 | [Sound Design Elements Impact SFX PS 084](https://freesound.org/s/812750/) | AudioPapkin | shield block |
 | fs646831.mp3 | [Sci-Fi Impact](https://freesound.org/s/646831/) | Kierham | sky wedge going up |
 | fs861044.mp3 | [Hard Glass Break 3](https://freesound.org/s/861044/) | ElevatorFan2020 | sky wedge shattering |
+| fs831393.mp3 | [Walnut Crack](https://freesound.org/s/831393/) | Sheyvan | mandelbrot break (shell crack) |
+| fs336614.mp3 | [egg - crack - with hit - wide.wav](https://freesound.org/s/336614/) | Anthousai | mandelbrot break (shell crunch) |
 | fs559476.mp3 | [Sci-Fi Alarm](https://freesound.org/s/559476/) | Daleonfire | boss arrival alarm |
 | fs813056.mp3 | [Big robot footstep](https://freesound.org/s/813056/) | AudioPapkin | boss steps, weak-spot hit (thud layer) |
 | fs193427.mp3 | [Projectile Shoot](https://freesound.org/s/193427/) | unfa | boss blaster shot |

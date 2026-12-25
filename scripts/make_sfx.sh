@@ -27,11 +27,13 @@ norm "$tmp/gun.wav" $out/gun.mp3
 ffmpeg -loglevel error -y -i $src/fs750682.mp3 -af "atrim=0.05:1.67,asetpts=PTS-STARTPTS,highpass=f=300,afade=t=out:st=1.2:d=0.4" "$tmp/l.wav"
 norm "$tmp/l.wav" $out/lightning.mp3
 
-# Mandelbrot: a sharp glass crack, then a rustle of shards skittering and settling. No ringing.
-ffmpeg -loglevel error -y -i $src/fs267889.mp3 -i $src/fs221536.mp3 -filter_complex "\
-[0]atrim=0:0.14,afade=t=out:st=0.05:d=0.09,highpass=f=900,volume=1.3[crack];\
-[1]atrim=0.25:1.6,asetpts=PTS-STARTPTS,highpass=f=500,afade=t=in:d=0.04,afade=t=out:st=0.8:d=0.55,volume=18,adelay=70[rustle];\
-[crack][rustle]amix=inputs=2:normalize=0" "$tmp/m.wav"
+# Mandelbrot: a cracking shell. A hard walnut-shell crack (pitched down a little for a bigger
+# shell), the crunchy splitting of an eggshell under it, then a few shell fragments settling.
+ffmpeg -loglevel error -y -i $src/fs831393.mp3 -i $src/fs336614.mp3 -i $src/fs221536.mp3 -filter_complex "\
+[0]atrim=0.14:0.55,asetpts=PTS-STARTPTS,asetrate=44100*0.85,aresample=44100,afade=t=out:st=0.25:d=0.15,volume=1.2[crack];\
+[1]atrim=0:0.45,asetpts=PTS-STARTPTS,highpass=f=250,afade=t=out:st=0.3:d=0.15,volume=0.8,adelay=25[crunch];\
+[2]atrim=0.25:1.1,asetpts=PTS-STARTPTS,highpass=f=700,afade=t=in:d=0.04,afade=t=out:st=0.35:d=0.45,volume=6,adelay=180[bits];\
+[crack][crunch][bits]amix=inputs=3:normalize=0" "$tmp/m.wav"
 norm "$tmp/m.wav" $out/mandelbrot.mp3
 
 # Paint: a wet, sloshing splash: a paint splat for the hit, a splash of liquid, and a
