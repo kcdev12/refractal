@@ -10,6 +10,7 @@ npm run build
 
 Desktop: click to lock the mouse, mouse look, WASD. Left click fires the right gun, right click the left gun.
 Space launches into the air (Space again in the air flaps), hold Shift to tuck and drop.
+H or Esc shows the controls and pauses the game.
 Tab opens the settings menu (live tuning sliders/toggles). Enter or the Restart button restarts after game over.
 VR: each trigger fires its gun (one shot per pull). Left stick moves,
 right stick forward = teleport arc (release to jump), right stick left/right = snap turn.

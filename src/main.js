@@ -13,6 +13,7 @@ import { Hud } from './ui/hud.js';
 import { ComboHud } from './ui/combohud.js';
 import { Callout } from './ui/callout.js';
 import { SettingsMenu } from './ui/settings.js';
+import { Controls } from './ui/controls.js';
 import { Status } from './ui/status.js';
 import { GameOver } from './ui/gameover.js';
 import { Spatial } from './core/spatial.js';
@@ -93,6 +94,7 @@ game.onStyle = (pos, st) => {
 const status = new Status(camera, renderer);
 const spatial = new Spatial(scene, camera);
 const gameOver = new GameOver(scene, player, renderer, () => { game.reset(); startTable(); }, callout);
+const controls = new Controls(player, settings, gameOver); // desktop: H / Esc
 const tally = new Tally(camera, renderer, scene);
 // Levels: environments, ramp to a chaotic finale, warp tunnel + score tally between levels.
 const director = new Director({ scene, game, player, spatial, tally, guns, callout });
@@ -155,7 +157,7 @@ game.pickups.onCollect = (p, hand) => {
   playSample('upgrade', { gain: 0.8 });
 };
 // Debug handle for the console and screenshot scripts.
-window.refractal = { director, tally, spatial, T, bullets, gameOver, status, player, world: { update: (t) => director.env?.update(t, 0) }, scene, renderer, particles, guns, game, callout, musicPlaying, music, settings };
+window.refractal = { director, tally, spatial, T, bullets, gameOver, status, player, world: { update: (t) => director.env?.update(t, 0) }, scene, renderer, particles, guns, game, callout, musicPlaying, music, settings, controls };
 
 // Audio needs a user gesture; any click (start overlay or Enter VR) unlocks it.
 window.addEventListener('pointerdown', initAudio);
@@ -268,7 +270,7 @@ refraction.hide.push(comboHud.mesh, status.panel, status.vignette, ...guns.map((
 renderer.setAnimationLoop((time) => {
   timer.update(time);
   const dt = Math.min(timer.getDelta(), 1 / 30);
-  frame(dt, timer.getElapsed());
+  if (!controls.paused) frame(dt, timer.getElapsed());
   refraction.prepass(camera); // only while a shockwave is alive
   renderer.render(scene, camera);
 });
