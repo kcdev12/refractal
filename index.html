@@ -14,6 +14,18 @@
                color: #fff; font: 18px system-ui, sans-serif; text-align: center; cursor: pointer;
                background: radial-gradient(#2a0a40cc, #000c); }
       #start.hidden, #crosshair.hidden, #gameover.hidden { display: none; }
+      #controls { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center;
+                  justify-content: center; gap: 14px; color: #fff; font: 18px/1.4 system-ui, sans-serif;
+                  background: radial-gradient(#1c072cfa, #000000fa); }
+      #controls h2 { margin: 0; font: italic 900 40px system-ui, sans-serif; letter-spacing: 2px; color: #9ff; text-shadow: 0 0 20px #0af; }
+      #controls dl { display: grid; grid-template-columns: auto auto; gap: 8px 22px; margin: 0; max-width: 92vw; }
+      #controls dt { text-align: right; font-weight: bold; color: #ffe36b; white-space: nowrap; }
+      #controls dd { margin: 0; }
+      #controls button, #controls-btn { font: bold 18px system-ui, sans-serif; padding: 9px 26px; border-radius: 999px;
+                         border: 2px solid #9ff; background: #2a0a40; color: #9ff; cursor: pointer; }
+      #controls-btn { margin-top: 18px; font-size: 16px; }
+      #controls-hint { position: fixed; left: 12px; bottom: 12px; color: #fff; opacity: 0.6; font: 13px system-ui, sans-serif; pointer-events: none; }
+      #controls.hidden, #controls-hint.hidden { display: none; }
       #status { position: fixed; top: 12px; right: 16px; color: #fff; font: bold 26px/1.2 system-ui, sans-serif;
                 text-shadow: 0 0 8px #f0f; pointer-events: none; text-align: right; }
       #status .score { font-size: 20px; color: #9ff; } #status .score b { font-size: 34px; color: #ffe36b; }
@@ -48,9 +60,12 @@
     <div id="crosshair" class="hidden"></div>
     <div id="start">
       <div><h1 style="letter-spacing:.3em">REFRACTAL</h1>
-      Click to play on desktop (mouse look, click shoot, WASD)<br />or use Enter VR below.
+      Click to play on desktop (mouse look, click shoot, WASD)<br />or use Enter VR below.<br />
+      <button id="controls-btn" type="button">Controls (H)</button>
       <div id="start-hs"></div></div>
     </div>
+    <div id="controls-hint" class="hidden">H: controls</div>
+    <div id="controls" class="hidden"><h2>CONTROLS</h2><dl></dl><button type="button">Resume</button></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
