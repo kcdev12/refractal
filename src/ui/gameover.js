@@ -95,7 +95,7 @@ export class GameOver {
   _dom() {
     const { score, bestCombo, bestChain, level, victory } = this.info;
     const head = `${victory ? '<h2 class="victory">VICTORY ACHIEVED</h2>' : ''}<h1>GAME OVER</h1><div class="score">SCORE ${score}</div>
-      <div>best combo ${bestCombo} · biggest chain ${bestChain} · ${victory ? 'all 5 levels cleared' : `level ${level}`}</div>`;
+      <div>best combo ${bestCombo} · biggest chain ${bestChain} · ${victory ? 'all levels cleared' : `level ${level}`}</div>`;
     this.dom.innerHTML = head + (this.mode === 'entry'
       ? `<div class="newhs">NEW HIGH SCORE! Enter your initials</div>
          <div><input maxlength="3" autocomplete="off" spellcheck="false" /> <button id="hs-ok">OK</button></div>`
@@ -129,7 +129,7 @@ export class GameOver {
     g.fillText(`SCORE ${score}`, W / 2, victory ? 280 : 250);
     g.shadowBlur = 0; g.fillStyle = '#9ff';
     g.font = '34px system-ui, sans-serif';
-    g.fillText(`best combo ${bestCombo}  ·  biggest chain ${bestChain}  ·  ${victory ? 'all 5 levels cleared' : `level ${level}`}`, W / 2, victory ? 335 : 310, W - 60);
+    g.fillText(`best combo ${bestCombo}  ·  biggest chain ${bestChain}  ·  ${victory ? 'all levels cleared' : `level ${level}`}`, W / 2, victory ? 335 : 310, W - 60);
     if (this.mode === 'entry') {
       g.fillStyle = '#ffe36b';
       g.font = 'bold 50px system-ui, sans-serif';

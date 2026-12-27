@@ -10,6 +10,7 @@ import { Wells } from '../fx/wells.js';
 import { Pickups } from './pickups.js';
 import { Enemies } from './enemies.js';
 import { Grenades } from './grenades.js';
+import { Traps } from './trap.js';
 import { Crawlers } from './crawlers.js';
 import { Clap } from './clap.js';
 import { Boss } from './boss.js';
@@ -71,6 +72,7 @@ export class Game {
     this.onComboTier = null; // (combo, hand) => void: a gun's combo reached a callout tier
     this.pickups = new Pickups(scene, particles, player);
     this.grenades = new Grenades(scene, particles, this);
+    this.traps = new Traps(scene, particles, this);
     this.clap = new Clap(scene, particles, this);
     this.boss = new Boss(scene, particles, this.shards, player, this);
     this.serpent = new Serpent(scene, particles, this.shards, player, this);
@@ -499,6 +501,7 @@ export class Game {
     this.bulbs.clear();
     this.chains.clear();
     this.grenades.clear();
+    this.traps.clear();
     this.clap.clear();
     this.boss.clear();
     this.serpent.clear();
@@ -518,6 +521,7 @@ export class Game {
     this.wells.list.length = 0;
     this.bulbs.clear();
     this.grenades.clear();
+    this.traps.clear();
     this.clap.clear();
     this.boss.clear();
     this.serpent.clear();
@@ -783,7 +787,7 @@ export class Game {
       }
     }
 
-    if (!this.over) { this.grenades.update(dt, t); this.clap.update(dt, t); this.boss.update(dt, t); this.serpent.update(dt, t); }
+    if (!this.over) { this.grenades.update(dt, t); this.traps.update(dt, t); this.clap.update(dt, t); this.boss.update(dt, t); this.serpent.update(dt, t); }
     this.shield.update(dt, t);
     this.bossBeamCd = Math.max(0, this.bossBeamCd - dt);
     this._updateKillWaves(dt);

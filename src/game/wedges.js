@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { T } from './tuning.js';
 import { playSample } from '../core/audio.js';
 
-// Sky wedges: walls you put up in the sky (they come with the shield power-up, `wedge.perShield` each).
-// Hold the grip with the arm raised (above the shoulder): a translucent preview shows on the sky where
-// you point; let go to place it. Both hands can place (desktop: hold G, it follows the view).
+// Sky wedges: walls in the sky (they come with the shield power-up, `wedge.perShield` each).
+// By default (`wedge.auto`) they go up by themselves: an arc straight ahead of where you face, each new
+// one added next to the last (right, left, right...). With auto off: hold the grip with the arm raised
+// to see a preview where you point and let go to place it (desktop: hold G, it follows the view).
 // A wedge is a curved slice of a dome around you (`wedge.radius` m, centred where you stood), `wedge.width`
 // degrees wide, from the ground up to overhead: a glowing yellow grid. Crystals and enemies can't pass
 // through it (enemy shots neither); your shots and pickups pass. At most `wedge.max` stand at once.
@@ -118,7 +119,29 @@ export class Wedges {
     m.material.uniforms.uSize.value.set(R * width * D2R, R * Math.PI / 2);
   }
 
-  give(n = T.wedge.perShield) { this.charges += n; this.onCount?.(); }
+  give(n = T.wedge.perShield) { this.charges += n; this.onCount?.(); if (T.wedge.auto) this._autoFill(); }
+
+  // Automatic placement: walls go up by themselves in an arc, starting straight ahead of where you
+  // face and adding outward (right, left, right...) side by side, each new one next to the last.
+  // A broken wall's slot is refilled from spare charges.
+  _autoFill() {
+    let placed = 0;
+    while (this.charges > 0 && this.list.length < T.wedge.max) {
+      if (!this.list.length || !this.arcC) {
+        const P = this.player;
+        this.arcC = P.rig.position.clone();
+        this.arcC.y = this.game.groundY(this.arcC.x, this.arcC.z);
+        P.camera.getWorldDirection(_d);
+        this.arcYaw = Math.atan2(-_d.x, -_d.z);
+      }
+      const used = new Set(this.list.map((w) => w.slot));
+      let slot = 0;
+      for (let k = 0; k < 64; k++) { slot = k === 0 ? 0 : (k % 2 ? (k + 1) / 2 : -k / 2); if (!used.has(slot)) break; }
+      this._c = this.arcC.clone();
+      this._yaw = this.arcYaw + slot * T.wedge.width * D2R;
+      this._place(this.player.hands.right, slot, placed++ * 0.12);
+    }
+  }
 
   clear() {
     for (const w of this.list) { this.scene.remove(w.mesh); w.mesh.material.dispose(); }
@@ -126,6 +149,7 @@ export class Wedges {
     this.charges = 0;
     this.preview.visible = false;
     this.aiming = null;
+    this.arcC = null;
     this.onCount?.();
   }
 
@@ -162,7 +186,7 @@ export class Wedges {
     // Grip: preview while held with the arm raised; let go to place.
     for (const hand of Object.values(P.hands)) {
       if (this.aiming && this.aiming !== hand) continue;
-      if (hand.gripDown && this.charges > 0 && this._raised(hand) && this.game.active) {
+      if (!T.wedge.auto && hand.gripDown && this.charges > 0 && this._raised(hand) && this.game.active) {
         if (!this.aiming) P.haptic(0.3, 30, hand);
         this.aiming = hand;
         const c = this._c || (this._c = new THREE.Vector3());
@@ -184,16 +208,16 @@ export class Wedges {
       w.grow = Math.min(1, w.grow + dt * 2.5);
       u.uTime.value = t;
       u.uFlash.value = w.flash;
-      u.uAlpha.value = w.grow;
+      u.uAlpha.value = Math.max(0, w.grow);
     }
   }
 
-  _place(hand) {
+  _place(hand, slot = null, delay = 0) {
     if (this.charges <= 0) return;
     if (this.list.length >= T.wedge.max) { this.player.haptic(0.2, 40, hand); return; }
     const mesh = this._mesh(false);
     const c = this._c.clone();
-    const w = { mesh, c, yaw: this._yaw, R: T.wedge.radius, half: (T.wedge.width / 2) * D2R, width: T.wedge.width, flash: 1, grow: 0, hp: T.wedge.hp, hits: 0 };
+    const w = { mesh, c, yaw: this._yaw, R: T.wedge.radius, half: (T.wedge.width / 2) * D2R, width: T.wedge.width, flash: 1, grow: -delay * 2.5, hp: T.wedge.hp, hits: 0, slot };
     this._lay(mesh, c, w.yaw, w.R, w.width);
     mesh.visible = true;
     this.list.push(w);
@@ -305,6 +329,7 @@ export class Wedges {
     w.mesh.material.dispose();
     this.onCount?.();
     playSample('wedgebreak', { gain: 1 });
+    if (T.wedge.auto) this._autoFill(); // a spare goes up in its place
     for (let i = 0; i < 90; i++) {
       const el = Math.random() * 1.5, az = w.yaw + (Math.random() - 0.5) * 2 * w.half;
       _d.set(-Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));

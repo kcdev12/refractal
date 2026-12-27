@@ -76,6 +76,7 @@ KINDS['gun:triple'] = weaponKind('triple', 0xc0ff40);
 KINDS['gun:scatter'] = weaponKind('scatter', 0x40e0ff);
 KINDS['gun:beam'] = weaponKind('beam', 0xff50e0);
 KINDS['gun:grenade'] = weaponKind('grenade', 0xffa030);
+KINDS['gun:trap'] = weaponKind('trap', 0x70ffb0);
 
 // Clap power-up: two glowing open hands meeting palm to palm, with a "CLAP" label.
 function handGeometry() {

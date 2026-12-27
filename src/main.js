@@ -131,6 +131,11 @@ game.pickups.onCollect = (p, hand) => {
   if (p.kind === 'shield') { // energy shields on both forearms
     game.shield.give();
     game.wedges.give();
+    // Say what you got and how it works.
+    director.banner.show('SHIELD UP', {
+      sub: player.inXR ? 'raise an arm to block   ·   sky walls go up in front of you' : 'sky walls go up in front of you',
+      hold: 3.5, dist: 3.4, follow: true,
+    });
     for (const h of hands) player.haptic(0.8, 150, h);
     playSample('upgrade', { gain: 0.8, rate: 0.9 });
     return;
@@ -191,6 +196,12 @@ function pull(hand, gun, t) {
   if (gun.weapon === 'grenade') { // one round; hit or miss is judged when it bursts
     gun.muzzle.getWorldPosition(aimO);
     game.grenades.fire(aimO, aimD, { hand, chain, style: game.shotStyle[hand.name] });
+    gun.fireFx(aimD, combo.value);
+    return;
+  }
+  if (gun.weapon === 'trap') { // a node flies out while the trigger is held; the net judges hits
+    gun.muzzle.getWorldPosition(aimO);
+    if (!game.traps.fire(aimO, aimD, hand, chain)) gun.ammo++; // still holding the last node: no shot
     gun.fireFx(aimD, combo.value);
     return;
   }

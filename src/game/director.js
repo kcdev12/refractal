@@ -7,6 +7,7 @@ import { buildDesert } from '../levels/desert.js';
 import { buildWarpDeck } from '../levels/warpdeck.js';
 import { buildBattle } from '../levels/battle.js';
 import { buildMono } from '../levels/mono.js';
+import { buildHills } from '../levels/hills.js';
 import { Tunnel } from '../levels/tunnel.js';
 import { WALK } from '../player/player.js';
 import { StartButton } from '../ui/startbutton.js';
@@ -27,6 +28,8 @@ export const LEVELS = [
     allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 0.6 }, enemiesFrom: 0.3 },
   { name: 'Black and white', build: buildMono, palette: 'mono', music: 'mono', accent: '#ffffff',
     allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1 }, enemiesFrom: 0.15 },
+  { name: 'Digital hills', build: buildHills, palette: 'digital', music: 'warp', accent: '#5dff8f',
+    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1.2 }, enemiesFrom: 0.1, enemyBoost: 1.15 },
   { name: 'Alien desert', build: buildDesert, palette: 'desert', music: 'desert', accent: '#ffb060',
     allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1.4 }, enemiesFrom: 0, enemyBoost: 1.3, boss: 'serpent' },
 ];
@@ -253,7 +256,7 @@ export class Director {
     g.active = false;
     if (this.index === LEVELS.length - 1) { // the desert: that's the game
       this.state = 'victory';
-      this.banner.show('VICTORY ACHIEVED', { sub: 'ALL FIVE LEVELS CLEARED', hold: T.level.victoryTime - 0.9 });
+      this.banner.show('VICTORY ACHIEVED', { sub: `ALL ${['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT'][LEVELS.length] || LEVELS.length} LEVELS CLEARED`, hold: T.level.victoryTime - 0.9 });
       playSample('victory', { gain: 1 });
       if (T.callouts.level) this.callout?.say?.('victory');
       return;
