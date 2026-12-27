@@ -19,7 +19,7 @@ export function styleOf(player, hand, aimDir) {
   const S = T.style;
   const out = { gain: 1, kind: null, air: false };
   if (!S.enabled) return out;
-  out.air = !!player.airborne;
+  out.air = !!player.airborne && S.airMult > 1; // off by default: being in the air is its own reward
   if (player.inXR && hand.entry) out.kind = poseKind(player, hand, aimDir);
   out.gain = (out.kind ? S.gain : 1) * (out.air ? S.airMult : 1);
   return out;

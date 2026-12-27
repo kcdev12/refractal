@@ -189,6 +189,10 @@ export class Player {
       h.gripPressed = grip && !h.gripDown;
       h.gripReleased = !grip && h.gripDown;
       h.gripDown = grip;
+      // Thumbstick click (desktop: Q = left gun, E = right gun) drops that gun back a tier.
+      const stick = this.inXR ? !!h.entry?.source?.gamepad?.buttons[3]?.pressed : this.keys.has(h.name === 'right' ? 'KeyE' : 'KeyQ');
+      h.stickPressed = stick && !h.stickDown;
+      h.stickDown = stick;
       // Hand velocity.
       h.anchor.getWorldPosition(_v);
       if (h.hasPrev && dt > 0) h.vel.subVectors(_v, h.pos).divideScalar(dt);

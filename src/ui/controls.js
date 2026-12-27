@@ -11,6 +11,7 @@ const ROWS = [
   ['Shift (in the air)', 'tuck in and drop faster'],
   ['C', 'clap in front: big beam'],
   ['V', 'clap overhead: blast around you'],
+  ['Q / E', 'left / right gun back to the previous power-up'],
   ['Hold G', 'aim a sky wedge, release to place (needs a shield)'],
   ['Tab', 'settings'],
   ['H', 'show / hide these controls'],

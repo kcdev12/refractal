@@ -249,6 +249,10 @@ function frame(dt, t) {
     const hand = hands[i], gun = guns[i];
     if (!settings.open && !over && (director.playing || director.ready) && gun.wantsFire(dt, hand.triggerPressed)) pull(hand, gun, t);
     if (gun.beamT > 0) beam(dt, t, hand, gun);
+    if (hand.stickPressed && !settings.open && !over && gun.beamT <= 0 && gun.dropTier()) { // back to the previous gun
+      playSample('upgrade', { gain: 0.6, rate: 0.7 });
+      player.haptic(0.5, 60, hand);
+    }
     gun.update(dt, t);
     if (T.sights.dot || T.sights.laser) {
       player.getAim(aimO, aimD, hand);
