@@ -11,7 +11,7 @@ const MAX_RANGE = 120;
 
 // Upgrade levels, in pickup order.
 // The power-up tiers, lowest to highest.
-export const LEVELS = ['single', 'double', 'triple', 'scatter', 'grenade', 'beam'];
+export const LEVELS = ['single', 'double', 'triple', 'scatter', 'grenade', 'beam', 'trap'];
 export const MAX_LEVEL = LEVELS.length - 1;
 
 function flashTexture() {
@@ -141,6 +141,16 @@ export class Gun {
         new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.006, 4, 16).rotateY(Math.PI / 2).translate(0, -0.035, -0.04), gl)),
     ];
     [this.parts[4], this.parts[5]] = [this.parts[5], this.parts[4]]; // built beam-then-grenade; tiers are grenade, beam
+    // Polygon trap: a three-pronged emitter with a glowing node at each tip.
+    {
+      const tips = [];
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + Math.PI / 2, x = Math.cos(a) * 0.035, y = Math.sin(a) * 0.035;
+        tips.push(box(0.01, 0.01, 0.12, b, x, y + 0.01, -0.17));
+        const n = new THREE.Mesh(new THREE.OctahedronGeometry(0.014), gl); n.position.set(x, y + 0.01, -0.235); tips.push(n);
+      }
+      this.parts.push(part(new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.006, 4, 3).translate(0, 0.01, -0.12), gl), ...tips));
+    }
     this.level = 0;
 
     // Power-up glow around the gun (fades as its ammo runs down).

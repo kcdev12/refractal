@@ -199,6 +199,12 @@ function pull(hand, gun, t) {
     gun.fireFx(aimD, combo.value);
     return;
   }
+  if (gun.weapon === 'trap') { // a node flies out while the trigger is held; the net judges hits
+    gun.muzzle.getWorldPosition(aimO);
+    if (!game.traps.fire(aimO, aimD, hand, chain)) gun.ammo++; // still holding the last node: no shot
+    gun.fireFx(aimD, combo.value);
+    return;
+  }
   if (LEVELS[gun.level] === 'beam') {
     gun.startBeam();
     gun.beamChain = chain;

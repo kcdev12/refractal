@@ -94,6 +94,10 @@ export const T = {
   // Gun upgrades (pickups): single -> double -> triple -> scatter -> beam, per gun.
   // ammo: shots a power-up holds (one per trigger pull; a beam pull is one shot); at 0 it drops back to
   // the base gun. A glow on the gun fades as the ammo runs down.
+  // Polygon trap (top gun tier): hold the trigger to send a node out at `speed` m/s (up to `range` m),
+  // let go to stop it; up to `nodes` nodes make a net; from 3 it closes into a membrane. Anything
+  // within `thick` m of it sets it off: a `blast` m shockwave at every node. It goes off after `life` s.
+  trap: { nodes: 6, speed: 10, range: 30, thick: 0.25, blast: 4.5, life: 40 },
   guns: { ammo: 30, spreadDeg: 2.5, scatterDeg: 7, scatterPellets: 9, beamTime: 1.0, beamRadius: 0.5, beamHitRadius: 0.7 },
   // Grenade launcher: rounds fly at speed (m/s) with low gravity and burst on contact or after fuse s.
   // The shockwave's front reaches radius m (x(0.75 + 0.25 x tier power)) in time s; a round that lands
@@ -109,7 +113,7 @@ export const T = {
   // and gives `dupBonus` points.
   pickups: {
     gunFirst: 10, gunEvery: 16, pair: 2, heartEvery: 30, stay: 14, flyTime: 0.55,
-    weights: { double: 1, triple: 0.9, scatter: 0.7, grenade: 0.22, beam: 0.32 }, falloff: 0.55, dupBonus: 50,
+    weights: { double: 1, triple: 0.9, scatter: 0.7, grenade: 0.22, beam: 0.32, trap: 0.3 }, falloff: 0.55, dupBonus: 50,
   },
   // Voxel critter enemies: hang in the air and lurch hopDist (m) toward you every hopEvery s.
   enemies: { first: 25, every: 20, max: 4, spawnDist: 28, hopEvery: 1.5, hopDist: 1.0, reachDist: 1.0 },
