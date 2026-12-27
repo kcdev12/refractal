@@ -1,6 +1,7 @@
 import { ControlsHelp } from './ui/controls.js';
 import * as THREE from 'three';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
+import { keepVr } from './core/keepvr.js';
 import { Player } from './player/player.js';
 import { Particles } from './fx/particles.js';
 import { Gun, LEVELS, MAX_LEVEL } from './game/gun.js';
@@ -163,6 +164,9 @@ window.refractal = { director, tally, spatial, T, bullets, gameOver, status, pla
 // Audio needs a user gesture; any click (start overlay or Enter VR) unlocks it.
 window.addEventListener('pointerdown', initAudio);
 renderer.xr.addEventListener('sessionstart', initAudio);
+// Coming from 2AM Cartridge in VR. The button must not try on its own as well.
+Object.defineProperty(VRButton, 'xrSessionIsGranted', { get: () => false, set() {} });
+keepVr(renderer, async () => { await renderer.xr.setSession(await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'layers'] })); }, initAudio);
 
 const aimO = new THREE.Vector3();
 const aimD = new THREE.Vector3();
