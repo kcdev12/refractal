@@ -96,7 +96,7 @@ const status = new Status(camera, renderer);
 const spatial = new Spatial(scene, camera);
 const gameOver = new GameOver(scene, player, renderer, () => { game.reset(); startTable(); }, callout);
 // Desktop: a Controls button, H to toggle, Esc pauses and shows them (not while settings or game over are up).
-const controlsHelp = new ControlsHelp(renderer, player, () => settings.open || gameOver.open);
+const controlsHelp = new ControlsHelp(renderer, player, () => settings.open || gameOver.open, () => { game.clap._keys.front = game.clap._keys.up = false; });
 const tally = new Tally(camera, renderer, scene);
 // Levels: environments, ramp to a chaotic finale, warp tunnel + score tally between levels.
 const director = new Director({ scene, game, player, spatial, tally, guns, callout });
@@ -275,7 +275,7 @@ refraction.hide.push(comboHud.mesh, status.panel, status.vignette, ...guns.map((
 renderer.setAnimationLoop((time) => {
   timer.update(time);
   const dt = Math.min(timer.getDelta(), 1 / 30);
-  frame(dt, timer.getElapsed());
+  if (!controlsHelp.paused) frame(dt, timer.getElapsed()); // paused while the controls screen is up
   refraction.prepass(camera); // only while a shockwave is alive
   renderer.render(scene, camera);
 });
