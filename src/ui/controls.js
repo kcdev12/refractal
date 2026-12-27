@@ -1,6 +1,7 @@
 // Desktop controls help: a "Controls (H)" button in the corner and an overlay listing every key.
 // H toggles it; Esc (which also frees the mouse) opens it as a pause screen; click or H to go back
-// to the game. Hidden in VR.
+// to the game. The game is paused while it's open, and keys held or pressed meanwhile don't carry
+// over into the game. H typed into a text box (the high-score initials) is ignored. Hidden in VR.
 const ROWS = [
   ['Mouse', 'look around'],
   ['Left click', 'fire right gun'],
@@ -17,8 +18,8 @@ const ROWS = [
 ];
 
 export class ControlsHelp {
-  constructor(renderer, player, isBusy = () => false) {
-    Object.assign(this, { renderer, player, isBusy });
+  constructor(renderer, player, isBusy = () => false, onResume = null) {
+    Object.assign(this, { renderer, player, isBusy, onResume });
     const css = document.createElement('style');
     css.textContent = `
       #ctl-btn { position: fixed; left: 12px; bottom: 12px; z-index: 12; font: bold 14px system-ui, sans-serif; color: #fff;
@@ -46,6 +47,8 @@ export class ControlsHelp {
     this.open = false;
     document.addEventListener('keydown', (e) => {
       if (this.player.inXR || e.repeat) return;
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return; // typing initials
       if (e.code === 'KeyH') { if (this.open) this.hide(true); else this.show(); }
       else if (e.code === 'Escape' && this.open) this.hide(false);
     });
@@ -59,6 +62,9 @@ export class ControlsHelp {
     this.renderer.xr.addEventListener?.('sessionend', () => { this.btn.style.display = ''; });
   }
 
+  // The main loop skips the game update while this is true.
+  get paused() { return this.open && !this.player.inXR; }
+
   show() {
     this.open = true;
     this.el.style.display = 'flex';
@@ -70,6 +76,11 @@ export class ControlsHelp {
     if (!this.open) return;
     this.open = false;
     this.el.style.display = 'none';
+    // Nothing pressed while paused carries over (held keys, mouse buttons, queued claps).
+    this.player.keys.clear();
+    this.player._mouse.left = this.player._mouse.right = false;
+    this.player._jumpKey = false;
+    this.onResume?.();
     if (resume && !this.player.inXR) this.renderer.domElement.requestPointerLock?.();
   }
 }
