@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { forget, press, wayText } from './quit.js';
 import { T } from '../game/tuning.js';
 import { applyVolumes } from '../core/audio.js';
 
@@ -212,7 +213,7 @@ export class SettingsMenu {
     this.open = false;
     this.pages = paginate(SETTINGS);
     this.page = 0;
-    this.H = PAD * 2 + ROW * (PAGE_ROWS + 2); // rows + page buttons + hint
+    this.H = PAD * 2 + ROW * (PAGE_ROWS + 3); // rows + page buttons + ways out + hint
     this.canvas = document.createElement('canvas');
     this.canvas.width = W;
     this.canvas.height = this.H;
@@ -253,6 +254,7 @@ export class SettingsMenu {
 
   toggle() {
     this.open = !this.open;
+    forget();
     if (this.player.inXR) {
       this.panel.visible = this.open;
       this.laser.visible = this.open;
@@ -300,12 +302,18 @@ export class SettingsMenu {
       row = Math.floor((py - PAD) / ROW);
       u = px;
     }
+    const side = row === PAGE_ROWS + 1 && u >= W / 2 ? 1 : 0; // which of the two ways out
+    if (side !== this.side) { this.side = side; this.dirty = true; }
     if (row !== this.hover) { this.hover = row; this.dirty = true; }
     const s = row < PAGE_ROWS ? this.rows[row] : null;
     if (hand.triggerPressed && row === PAGE_ROWS) { // page buttons
       const n = this.pages.length;
       this.page = (this.page + (u < W / 2 ? n - 1 : 1)) % n;
       this.drag = -1;
+      this.dirty = true;
+    }
+    if (hand.triggerPressed && row === PAGE_ROWS + 1) {
+      press(WAYS[side], this.player.renderer, () => { this.dirty = true; });
       this.dirty = true;
     }
     if (hand.triggerPressed && s) {
@@ -367,6 +375,13 @@ export class SettingsMenu {
     g.fillStyle = '#ffe36b'; g.font = 'bold 26px system-ui';
     g.textAlign = 'center';
     g.fillText(`◀ prev      page ${this.page + 1} / ${this.pages.length}      next ▶`, W / 2, ny + ROW / 2);
+    // Ways out of the game, on every page.
+    WAYS.forEach((way, i) => {
+      const w = (W - PAD * 3) / 2, x = PAD + i * (w + PAD), y = ny + ROW;
+      g.fillStyle = this.hover === PAGE_ROWS + 1 && this.side === i ? '#8a2a5a' : '#4a1438';
+      g.fillRect(x, y + 6, w, ROW - 12);
+      g.fillStyle = '#fff'; g.fillText(wayText(way), x + w / 2, y + ROW / 2);
+    });
     g.textAlign = 'left';
     g.fillStyle = '#aaa'; g.font = '22px system-ui';
     g.fillText('Point + trigger to change.  Y / B to close.', PAD, this.H - PAD - ROW / 2);
@@ -427,5 +442,6 @@ export class SettingsMenu {
   }
 }
 
+const WAYS = ['box', 'page'];
 const SLIDER_X = 600;
 const SLIDER_W = 300;
