@@ -358,6 +358,15 @@ export class Gun {
   }
 
   // One trigger pull on a power-up uses one shot.
+  // Drop back to the tier below (thumbstick click), keeping the shots left; from single to the base gun.
+  dropTier() {
+    if (this.level <= 0) return false;
+    const a = this.ammo;
+    this.setLevel(this.level - 1);
+    if (this.level > 0) this.ammo = a;
+    return true;
+  }
+
   spend() { if (this.level > 0) this.ammo = Math.max(0, this.ammo - 1); }
 
   update(dt, t = 0) {
