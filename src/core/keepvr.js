@@ -7,7 +7,7 @@ if (arrived) history.replaceState(history.state, '', location.pathname + locatio
 
 /** Goes to another page without ending VR. If nothing has come of it after a while, VR ends, so nobody is stuck. */
 export function carryVr(url, renderer) {
-  const session = renderer.xr.getSession(), to = new URL(url);
+  const session = renderer.xr.getSession(), to = new URL(url, location.href);
   if (session) { to.hash = 'vr'; setTimeout(() => void session.end().catch(() => {}), 10000); }
   location.assign(to.href);
 }
