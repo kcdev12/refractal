@@ -131,6 +131,11 @@ game.pickups.onCollect = (p, hand) => {
   if (p.kind === 'shield') { // energy shields on both forearms
     game.shield.give();
     game.wedges.give();
+    // Say what you got and how it works.
+    director.banner.show('SHIELD UP', {
+      sub: player.inXR ? 'raise an arm to block   ·   sky walls go up in front of you' : 'sky walls go up in front of you',
+      hold: 3.5, dist: 3.4, follow: true,
+    });
     for (const h of hands) player.haptic(0.8, 150, h);
     playSample('upgrade', { gain: 0.8, rate: 0.9 });
     return;
