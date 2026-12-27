@@ -29,6 +29,12 @@ export const PALETTES = {
     shell: [C(0.7, 0.05, 0.1), C(1.0, 0.75, 0.4)],
     bullet: [C(1.0, 0.85, 0.6), C(1.0, 0.45, 0.15), C(1.0, 0.15, 0.1)],
   },
+  // Digital hills: neon green, lime and cyan, with emerald/aqua shells.
+  digital: {
+    paint: [C(0.15, 1.0, 0.45), C(0.75, 1.0, 0.25), C(0.2, 0.9, 1.0)],
+    shell: [C(0.05, 0.6, 0.3), C(0.3, 1.0, 0.85)],
+    bullet: [C(0.45, 1.0, 0.6), C(0.3, 0.95, 1.0), C(0.95, 1.0, 0.7)],
+  },
   // Black and white: crystals are drawn white; only explosions bring colour.
   mono: {
     paint: [C(1.0, 0.25, 0.1), C(1.0, 0.75, 0.2), C(0.2, 0.85, 1.0)],
