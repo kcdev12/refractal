@@ -30,6 +30,7 @@ export class ControlsHelp {
       #ctl h2 { margin: 0 0 12px; text-align: center; font: italic 900 34px system-ui, sans-serif; letter-spacing: 3px; color: #ffe36b; }
       #ctl table { border-collapse: collapse; width: 100%; }
       #ctl td { padding: 3px 10px; } #ctl td:first-child { color: #9ff; font-weight: bold; white-space: nowrap; text-align: right; }
+      #ctl a { color: #9ff; }
       #ctl .hint { margin-top: 14px; text-align: center; color: #fffa; font-size: 15px; }`;
     document.head.appendChild(css);
     this.btn = document.createElement('button');
@@ -39,8 +40,8 @@ export class ControlsHelp {
     this.el = document.createElement('div');
     this.el.id = 'ctl';
     this.el.innerHTML = `<div class="box"><h2>CONTROLS</h2><table>${ROWS.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
-      <div class="hint">Click anywhere or press H to play</div></div>`;
-    this.el.addEventListener('click', () => this.hide(true));
+      <div class="hint">Click anywhere or press H to play</div><div class="hint"><a id="ctl-box" href="https://2amcartridge.vercel.app/">Back to 2AM Cartridge</a></div></div>`;
+    this.el.addEventListener('click', (e) => { if (e.target.tagName !== 'A') this.hide(true); });
     document.body.append(this.btn, this.el);
     this.open = false;
     document.addEventListener('keydown', (e) => {
