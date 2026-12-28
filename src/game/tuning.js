@@ -8,6 +8,10 @@ export const T = {
   spatial: { crystals: 0.5, critters: 1.0, crawlers: 1.0, ambience: 0.8, range: 30 },
 
   // Floating / flight. Launch: bend your knees, then push up quickly.
+  // Flying fuel (0..1, full at the start of a game, carried between levels): drains `drain` per s in
+  // the air plus flapCost per unit of flap lift (desktopFlap per Space flap). Empty: flapping does
+  // nothing and you float down at emptyFall m/s. FUEL pickups (every ~`every` s while below 70%) add `refill`.
+  fuel: { enabled: true, drain: 0.012, flapCost: 0.0045, desktopFlap: 0.025, emptyFall: 2.2, refill: 0.6, every: 30, first: 25 },
   float: {
     launchVel: 0.9, // head must rise faster than this (m/s) ...
     crouchDepth: 0.15, // ... after dipping at least this far below standing height (m)

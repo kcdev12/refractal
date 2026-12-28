@@ -126,6 +126,24 @@ function heartGeometry() {
   g.center();
   return g;
 }
+// Flying fuel: a glowing canister with bands and a "FUEL" label.
+const AMBER = new THREE.Color(1, 0.7, 0.2);
+KINDS.fuel = {
+  radius: 0.7,
+  color: AMBER,
+  build() {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.75, 16), new THREE.MeshBasicMaterial({ color: 0xffb43a }));
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.16, 12).translate(0, 0.45, 0), new THREE.MeshBasicMaterial({ color: 0x553311 }));
+    g.add(body, cap);
+    for (const y of [-0.22, 0.22]) g.add(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 6, 24).rotateX(Math.PI / 2).translate(0, y, 0), new THREE.MeshBasicMaterial({ color: 0x3a1a00 })));
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12), haloMaterial(AMBER));
+    glow.material.opacity = 0.3;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.03, 6, 40), haloMaterial(AMBER));
+    g.add(glow, ring, labelSprite('FUEL', AMBER));
+    return g;
+  },
+};
 const PINK = new THREE.Color(1, 0.25, 0.45);
 KINDS.heart = {
   radius: 0.65,

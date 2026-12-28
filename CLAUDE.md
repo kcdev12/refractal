@@ -78,6 +78,7 @@ The shape and color of a crystal tell the player what explosion it will make. Ev
 - Low gravity while airborne.
 - Glide rate depends on how far the controllers are from the chest. Model this as a sphere centered on the chest, so direction doesn't matter: arms out to the side, forward or overhead all keep you floating, and that includes aiming while you shoot. Pulling the guns in toward the chest makes you fall faster.
 - Flapping: while airborne, flap your arms (fast downstrokes, measured relative to the head) to get lift. A stronger flap gives more lift, so you can climb higher. Stop flapping and you glide down with the chest-sphere glide. Desktop: Space in the air flaps.
+- **Flying fuel** (`T.fuel`, toggle and sliders): a full tank at the start of a game, carried from level to level. Being in the air burns it slowly (`fuel.drain`/s) and every flap burns more (`fuel.flapCost` per unit of lift; desktop `fuel.desktopFlap` per Space flap). Empty: flapping does nothing and you sink at `fuel.emptyFall` m/s whatever your arms do. A FUEL bar sits under the health and score. Glowing FUEL canisters drift in (first ~25 s, then about every `fuel.every` s while you're below 70%); shoot one for `fuel.refill` (60%) of a tank.
 
 ## Later ideas (not now)
 - A propulsion mode for the left gun for moving through the air (both guns currently shoot).

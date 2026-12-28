@@ -44,6 +44,7 @@ export class Player {
 
     // Floating
     this.airborne = false;
+    this.fuel = 1; // flying fuel (0..1): drains while you fly, refilled by FUEL pickups
     this.vy = 0;
     this.headVel = 0;
     this._prevH = null;
@@ -267,8 +268,9 @@ export class Player {
       }
     } else if (this._jumpKey && !this.airborne) {
       this._launch(6);
-    } else if (this._jumpKey) {
+    } else if (this._jumpKey && (!T.fuel.enabled || this.fuel > 0)) {
       this.vy = Math.min(Math.max(this.vy, 0) + F.flapDesktop, F.flapMaxVy); // desktop flap: Space in the air
+      if (T.fuel.enabled) this.fuel = Math.max(0, this.fuel - T.fuel.desktopFlap);
     }
     this._jumpKey = false;
     this._updateFlap(dt);
@@ -289,9 +291,13 @@ export class Player {
     } else if (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')) ext = 0;
     this.glide = ext;
 
+    // Flying burns fuel; with none left the arms can't hold you up: you float down at fuel.emptyFall.
+    const empty = T.fuel.enabled && this.fuel <= 0;
+    if (T.fuel.enabled) this.fuel = Math.max(0, this.fuel - T.fuel.drain * dt);
     // Rising uses low gravity (launch height comes from the push); the arms only shape the fall.
     const g = this.vy > 0 ? F.gravityRise : THREE.MathUtils.lerp(F.gravityTucked, F.gravityGlide, ext);
-    const maxFall = THREE.MathUtils.lerp(F.fallTucked, F.fallGlide, ext);
+    let maxFall = THREE.MathUtils.lerp(F.fallTucked, F.fallGlide, ext);
+    if (empty) maxFall = Math.max(maxFall, T.fuel.emptyFall);
     this.vy = Math.max(this.vy - g * dt, -maxFall);
     this._prevY = this.rig.position.y;
     this.rig.position.y += this.vy * dt;
@@ -325,7 +331,9 @@ export class Player {
       const down = -hand.flapVel - F.flapMin;
       if (down > 0) lift += F.flapGain * down;
     }
+    if (T.fuel.enabled && this.fuel <= 0) lift = 0; // out of fuel: flapping does nothing
     if (lift > 0 && this.vy < F.flapMaxVy) {
+      if (T.fuel.enabled) this.fuel = Math.max(0, this.fuel - lift * dt * T.fuel.flapCost);
       this.vy = Math.min(F.flapMaxVy, Math.max(this.vy, -1) + lift * dt); // a stroke also arrests a fall
       this.flapping = 0.25;
     }

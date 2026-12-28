@@ -577,6 +577,7 @@ export class Game {
     this.clap.charges = 0;
     this.stats = { shots: 0, hits: 0, chains: 0, style: 0 };
     for (const g of this.guns) g.setLevel(0);
+    this.player.fuel = 1; // a fresh game starts with a full tank
     this.onReset?.();
   }
 
@@ -588,6 +589,12 @@ export class Game {
         this.pickups.spawn('heart');
         this.pickupTimer.heart = T.pickups.heartEvery * (0.75 + Math.random() * 0.5);
       }
+    }
+    // Flying fuel: a FUEL pickup now and then while your tank is below 70%.
+    this.pickupTimer.fuel = (this.pickupTimer.fuel ?? T.fuel.first) - dt;
+    if (T.fuel.enabled && this.pickupTimer.fuel <= 0 && this.player.fuel < 0.7 && !this.pickups.list.some((p) => p.kind === 'fuel')) {
+      this.pickups.spawn('fuel');
+      this.pickupTimer.fuel = T.fuel.every * (0.75 + Math.random() * 0.5);
     }
     // Clap power-up: now and then, while you have no claps left.
     this.pickupTimer.clap = (this.pickupTimer.clap ?? T.clap.first) - dt;
