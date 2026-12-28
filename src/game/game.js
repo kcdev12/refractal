@@ -13,6 +13,7 @@ import { Grenades } from './grenades.js';
 import { Traps } from './trap.js';
 import { Spider } from './spider.js';
 import { Crawlers } from './crawlers.js';
+import { Burrowers } from './burrowers.js';
 import { Clap } from './clap.js';
 import { Bombs } from './bombs.js';
 import { Boss } from './boss.js';
@@ -89,6 +90,7 @@ export class Game {
     this.enemies = new Enemies(scene, particles, this.shards, player);
     this.enemies.game = this;
     this.crawlers = new Crawlers(scene, particles, this.shards, player, this);
+    this.burrowers = new Burrowers(scene, particles, this.shards, player, this);
     this.guns = []; // set by main: upgrade levels decide whether gun pickups still spawn
     this.pickupTimer = { gun: T.pickups.gunFirst, heart: T.pickups.heartEvery };
     this.health = T.health.max;
@@ -102,6 +104,7 @@ export class Game {
       this.damage(T.health.damage);
       for (const g of this.guns) g.setLevel(0);
     };
+    this.burrowers.onReach = () => this.damage(T.burrow.damage); // a small bite: no combo reset, no power-up loss
 
     this.skyUniforms = skyUniforms;
     // Spawning is driven by the level director (director.js): it ramps these from calm to chaos.
@@ -173,6 +176,7 @@ export class Game {
     out.length = 0;
     for (const e of this.enemies.list) out.push({ pos: e.pos, radius: this.enemies.radius, kind: 'critter', ref: e });
     for (const e of this.crawlers.list) out.push({ pos: this.crawlers.centerOf(e), radius: this.crawlers.radius, kind: 'crawler', ref: e, kill: (d) => this.crawlers.kill(e, d) });
+    for (const e of this.burrowers.list) out.push({ pos: this.burrowers.centerOf(e), radius: 0.35, kind: 'burrower', ref: e, kill: (d) => this.burrowers.kill(e, d) });
     const n = out.length;
     this.serpent.targets(out);
     for (let i = n; i < out.length; i++) { const s = out[i].ref; out[i].kill = () => this.serpentSegmentBreak(s, 1.5, this._ctx, false); }
@@ -360,7 +364,9 @@ export class Game {
     const hc = this.crystals.raycast(origin, dir);
     const hp = this.pickups.raycast(origin, dir);
     const he = this.enemies.raycast(origin, dir);
-    const hw = this.crawlers.raycast(origin, dir);
+    let hw = this.crawlers.raycast(origin, dir);
+    const hu = this.burrowers.raycast(origin, dir);
+    if (hu && (!hw || hu.t < hw.t)) hw = { e: hu.e, t: hu.t, burrower: true };
     const tc = hc ? hc.t : Infinity, tp = hp ? hp.t : Infinity, te = he ? he.t : Infinity, tw = hw ? hw.t : Infinity;
     // Boss: only the red top of its head counts; the armour stops the shot (no hit, no miss).
     // Its green projectiles can be shot down.
@@ -399,7 +405,7 @@ export class Game {
     }
     if (tw < tc && tw <= tp && tw <= te) {
       this._directHit(hand, 80, hw.e.pos, chain);
-      this.crawlers.kill(hw.e, dir);
+      if (hw.burrower) this.burrowers.kill(hw.e, dir); else this.crawlers.kill(hw.e, dir);
       this.addKill(hand);
       return tw;
     }
@@ -483,6 +489,13 @@ export class Game {
       this.addKill(hand);
       n++;
     }
+    for (const e of [...this.burrowers.list]) {
+      if (e.up < 0.5 || !rayTouches(origin, dir, this.burrowers.centerOf(e), this.burrowers.radius + radius)) continue;
+      this._directHit(hand, 30, e.pos, chain);
+      this.burrowers.kill(e, dir);
+      this.addKill(hand);
+      n++;
+    }
     for (const p of [...this.pickups.list]) {
       if (p.state === 'fly' || !rayTouches(origin, dir, p.pos, p.def.radius + radius)) continue;
       this._directHit(hand, 30, p.pos, chain);
@@ -531,6 +544,7 @@ export class Game {
     this.pickups.clear();
     this.enemies.clear();
     this.crawlers.clear();
+    this.burrowers.clear();
     for (const w of this.wells.list) w.mesh.visible = false;
     this.wells.list.length = 0;
     this.bulbs.clear();
@@ -554,6 +568,7 @@ export class Game {
     this.pickups.clear();
     this.enemies.clear();
     this.crawlers.clear();
+    this.burrowers.clear();
     for (const w of this.wells.list) w.mesh.visible = false;
     this.wells.list.length = 0;
     this.bulbs.clear();
@@ -859,7 +874,7 @@ export class Game {
     this.player.camera.getWorldPosition(_v);
     this.wells.lens(_v, this.skyUniforms, this.crystals);
     this._updatePickups(dt, t);
-    if (!this.over) { this.enemies.update(edt, t); this.crawlers.update(edt, t); }
+    if (!this.over) { this.enemies.update(edt, t); this.crawlers.update(edt, t); this.burrowers.update(edt, t); }
     this.wedges.update(dt, t);
     this._wedgeCollide(t);
     this._checkTouches(t);

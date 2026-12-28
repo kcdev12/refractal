@@ -126,6 +126,11 @@ export const T = {
   // every `every` s while you have none). A clap = the controllers coming together (within dist m) at
   // speed m/s or faster. Above your head (hands > overhead m above the eyes): an explosion sphere out to
   // radius m over blastTime s. In front: a beam `width` m wide for beamTime s, aimed by pointing both hands.
+  // Sand burrowers (src/game/burrowers.js), sand levels only: tunnel at `speed` m/s leaving a track
+  // (trackLife s), pop up for popTime s about every popEvery s (only then can you shoot them); a bite
+  // within reachDist costs `damage`, then they back off for `retreat` s. First after `first` s, then
+  // about every `every` s, up to `max`.
+  burrow: { enabled: true, speed: 1.5, popEvery: 3.5, popTime: 1.3, reachDist: 0.7, damage: 3, retreat: 3, trackLife: 7, first: 8, every: 7, max: 6, spawnDist: 22 },
   // Bombs (src/game/bombs.js). Freeze: the umpire's "safe" (arms crossed at the chest, then swept out
   // past safeWide m to each side within safeWindow s) stops everything for freezeTime s. Nuke: both
   // hands nukeUp m above your head with both triggers held nukeHold s: a blast out to nukeRadius over
