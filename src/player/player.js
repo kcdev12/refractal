@@ -4,7 +4,11 @@ import { T } from '../game/tuning.js';
 // Walkable cove: a circle on the sand. Head position is clamped inside it.
 export const WALK_CENTER = new THREE.Vector2(0, 1);
 // How far from WALK_CENTER you can walk; a level can widen it (env.walkRadius, set by the director).
-export const WALK = { radius: 7 };
+// A level can also give a floor height (env.floor(x, z), e.g. the city's rooftops over a street far
+// below): you stand on it, fall off its edges, and can't walk into anything more than a step higher.
+export const WALK = { radius: 7, floor: null };
+export const floorAt = (x, z) => (WALK.floor ? WALK.floor(x, z) : 0);
+const STEP = 0.45; // m you can step up without jumping
 
 const MOVE_SPEED = 2.5; // m/s
 const SNAP_ANGLE = Math.PI / 6;
@@ -200,6 +204,24 @@ export class Player {
       h.hasPrev = true;
     }
     this._updateFloat(dt);
+    this._floor(dt);
+  }
+
+  // Rooftops (levels with env.floor): walls block, and walking off an edge drops you.
+  _floor() {
+    const r = this.rig.position;
+    this.camera.getWorldPosition(_v);
+    if (!WALK.floor) { this._px = _v.x; this._pz = _v.z; return; }
+    let f = WALK.floor(_v.x, _v.z);
+    if (f > r.y + STEP && this._px !== undefined) { // a wall: back to where you were
+      r.x += this._px - _v.x;
+      r.z += this._pz - _v.z;
+      f = WALK.floor(this._px, this._pz);
+    } else { this._px = _v.x; this._pz = _v.z; }
+    if (!this.airborne) {
+      if (f < r.y - 0.05) { this.airborne = true; this.vy = Math.min(this.vy, 0); } // off the edge
+      else r.y = f; // a small step up (or flat)
+    }
   }
 
   // ---------- floating ----------
@@ -271,10 +293,14 @@ export class Player {
     const g = this.vy > 0 ? F.gravityRise : THREE.MathUtils.lerp(F.gravityTucked, F.gravityGlide, ext);
     const maxFall = THREE.MathUtils.lerp(F.fallTucked, F.fallGlide, ext);
     this.vy = Math.max(this.vy - g * dt, -maxFall);
+    this._prevY = this.rig.position.y;
     this.rig.position.y += this.vy * dt;
     if (this.rig.position.y > F.maxHeight) { this.rig.position.y = F.maxHeight; this.vy = Math.min(this.vy, 0); }
-    if (this.rig.position.y <= 0) {
-      this.rig.position.y = 0;
+    this.camera.getWorldPosition(_v);
+    const floor = floorAt(_v.x, _v.z);
+    const wasAbove = this._prevY === undefined || this._prevY >= floor - STEP; // else it's a wall, not a landing
+    if (this.rig.position.y <= floor && this.vy <= 0 && wasAbove) {
+      this.rig.position.y = floor;
       this.vy = 0;
       this.airborne = false;
       this.crouchMin = this.standH; // landing dip shouldn't relaunch
@@ -389,13 +415,14 @@ export class Player {
       const px = o.x + d.x * speed * t;
       let py = o.y + d.y * speed * t - 0.5 * g * t * t;
       const pz = o.z + d.z * speed * t;
-      if (!landed && py <= 0) {
+      const fy = floorAt(px, pz);
+      if (!landed && py <= fy) {
         landed = true;
-        py = 0;
-        this.teleportTarget.set(px, 0, pz);
+        py = fy;
+        this.teleportTarget.set(px, fy, pz);
       }
       if (landed) {
-        pos.setXYZ(i, this.teleportTarget.x, 0, this.teleportTarget.z);
+        pos.setXYZ(i, this.teleportTarget.x, this.teleportTarget.y, this.teleportTarget.z);
       } else {
         pos.setXYZ(i, px, py, pz);
         last = i;
@@ -403,14 +430,17 @@ export class Player {
     }
     if (!landed) this.teleportTarget.set(pos.getX(last), 0, pos.getZ(last));
     clampXZ(this.teleportTarget);
+    this.teleportTarget.y = floorAt(this.teleportTarget.x, this.teleportTarget.z);
     pos.needsUpdate = true;
-    this.marker.position.set(this.teleportTarget.x, 0.02, this.teleportTarget.z);
+    this.marker.position.set(this.teleportTarget.x, this.teleportTarget.y + 0.02, this.teleportTarget.z);
   }
 
   _teleport(target) {
     this.camera.getWorldPosition(_v);
     this.rig.position.x += target.x - _v.x;
     this.rig.position.z += target.z - _v.z;
+    if (WALK.floor && !this.airborne) this.rig.position.y = target.y; // onto another roof
+    this._px = undefined;
   }
 
   _snapTurn(angle) {

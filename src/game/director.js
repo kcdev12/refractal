@@ -8,6 +8,7 @@ import { buildWarpDeck } from '../levels/warpdeck.js';
 import { buildBattle } from '../levels/battle.js';
 import { buildMono } from '../levels/mono.js';
 import { buildHills } from '../levels/hills.js';
+import { buildCity } from '../levels/city.js';
 import { Tunnel } from '../levels/tunnel.js';
 import { WALK } from '../player/player.js';
 import { StartButton } from '../ui/startbutton.js';
@@ -26,6 +27,8 @@ export const LEVELS = [
     allow: { lightning: 1, paint: 1, mandelbrot: 1 }, enemiesFrom: 0.5, boss: 'robot' },
   { name: 'Space battle', build: buildBattle, palette: 'battle', music: 'battle', accent: '#ff4a3a',
     allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 0.6 }, enemiesFrom: 0.3 },
+  { name: 'City rooftops', build: buildCity, palette: 'city', music: 'battle', accent: '#ff4fc8',
+    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 0.8 }, enemiesFrom: 0.2, boss: 'spider' },
   { name: 'Black and white', build: buildMono, palette: 'mono', music: 'mono', accent: '#ffffff',
     allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1 }, enemiesFrom: 0.15 },
   { name: 'Digital hills', build: buildHills, palette: 'digital', music: 'warp', accent: '#5dff8f',
@@ -122,6 +125,7 @@ export class Director {
     setPalette(def.palette);
     this.env = def.build(this.scene);
     WALK.radius = this.env.walkRadius ?? 7;
+    WALK.floor = this.env.floor ?? null; // rooftops
     this.game.skyUniforms = this.env.sky;
     this.game.crystals.allow = def.allow;
     this.game.bulbs.load(); // fractal clouds (small) - Mandelbrot shows up from level 2
@@ -157,6 +161,7 @@ export class Director {
   }
 
   _teardown() {
+    WALK.floor = null;
     for (const a of this.ambience) this.spatial.removeFixed(a);
     this.ambience.length = 0;
     this.env?.dispose();
@@ -169,6 +174,7 @@ export class Director {
     this.player.camera.getWorldPosition(_cam);
     if (this.env) {
       this.env.update(t, dt);
+      if (this.state === 'play' || this.state === 'boss') this.env.tick?.(dt, this.player, g, T);
       this.env.follow(this.player.rig.position, this.game.pixelScale);
     }
     this.button.update(dt, t);
@@ -196,7 +202,7 @@ export class Director {
       g.enemies.rate = enemiesOn ? lerp(L.enemyCalm, L.enemyPeak, r) * (def.enemyBoost || 1) * s : 0;
       g.crawlers.rate = g.enemies.rate; // crawlers come in on the same levels as the critters
       if (this.t >= L.duration) {
-        if ((def.boss === 'robot' && T.boss.enabled) || (def.boss === 'serpent' && T.serpent.enabled)) this._startBoss(def.boss);
+        if ((def.boss === 'robot' && T.boss.enabled) || (def.boss === 'serpent' && T.serpent.enabled) || (def.boss === 'spider' && T.spider.enabled)) this._startBoss(def.boss);
         else this._clear();
       }
     } else if (this.state === 'clear') {
@@ -233,12 +239,12 @@ export class Director {
     g.enemies.rate = g.crawlers.rate = 0;
     for (const e of [...g.enemies.list]) g.enemies.kill(e, _cam.set(0, 1, 0));
     for (const e of [...g.crawlers.list]) g.crawlers.kill(e, _cam.set(0, 1, 0));
-    g.aliveTarget = which === 'serpent' ? T.serpent.crystals : T.boss.crystals;
+    g.aliveTarget = which === 'serpent' ? T.serpent.crystals : which === 'spider' ? T.spider.crystals : T.boss.crystals;
     g.spawnInterval = 0.6;
-    const b = which === 'serpent' ? g.serpent : g.boss;
+    const b = which === 'serpent' ? g.serpent : which === 'spider' ? g.spider : g.boss;
     b.onDefeated = () => this._clear();
     b.start();
-    this.callout?.showText?.(which === 'serpent' ? 'CRYSTAL SERPENT' : 'BOSS');
+    this.callout?.showText?.(which === 'serpent' ? 'CRYSTAL SERPENT' : which === 'spider' ? 'MECH SPIDER' : 'BOSS');
   }
 
   // Time's up: stop spawning and set off everything still in the sky.

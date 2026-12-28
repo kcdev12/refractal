@@ -11,6 +11,7 @@ import { Pickups } from './pickups.js';
 import { Enemies } from './enemies.js';
 import { Grenades } from './grenades.js';
 import { Traps } from './trap.js';
+import { Spider } from './spider.js';
 import { Crawlers } from './crawlers.js';
 import { Clap } from './clap.js';
 import { Boss } from './boss.js';
@@ -76,6 +77,7 @@ export class Game {
     this.clap = new Clap(scene, particles, this);
     this.boss = new Boss(scene, particles, this.shards, player, this);
     this.serpent = new Serpent(scene, particles, this.shards, player, this);
+    this.spider = new Spider(scene, particles, this.shards, player, this);
     this.shield = new Shield(scene, particles, player);
     this.wedges = new Wedges(scene, particles, this.shards, player, this);
     this.wedges.onCount = () => this.shield.setCount(this.wedges.charges, this.wedges.list.length);
@@ -141,6 +143,7 @@ export class Game {
   bossBar() {
     if (this.boss.active) return { hp: this.boss.hp, max: T.boss.hp, label: 'BOSS' };
     if (this.serpent.active) return { hp: this.serpent.hp, max: T.serpent.hp, label: 'SERPENT' };
+    if (this.spider.active) return { hp: this.spider.hp, max: T.spider.hp, label: 'SPIDER' };
     return null;
   }
 
@@ -187,6 +190,10 @@ export class Game {
       this.stats.hits++;
       this._comboHit(hand, st.gain);
       if (hit.serpent === 'weak') { this.serpent.hit(); this.addKill(hand); } else this.serpentSegmentBreak(hit.serpent, this.comboOf(hand).power, chain);
+      hit = null;
+    }
+    if (hit?.spider) { // the spider: the eye hurts it, the armour just sets the round off
+      if (hit.spider === 'weak') { g.direct = true; this.stats.hits++; this._comboHit(hand, st.gain); this.spider.hit(); this.addKill(hand); }
       hit = null;
     }
     if (hit?.boss) { // a round on the boss: the head top hurts it, the armour just sets it off
@@ -248,6 +255,11 @@ export class Game {
       this.shatter(c, power * T.chainKeep, dir, true, chain);
     }
     if (this.boss.active) for (const s of this.boss.shots) if (rayTouches(o, dir, s.pos, 0.3 + r)) this.boss.popShot(s);
+    if (this.spider.active && this.spider.state !== 'dying' && (this.spiderRayCd || 0) <= this.now && rayTouches(o, dir, this.spider.eyeWorld, 0.6 + r)) {
+      this.spiderRayCd = this.now + 0.4; // the clap beam: a hit every 0.4 s while it's on the spider
+      this.spider.hit();
+      this.addKill(hand);
+    }
     for (const e of [...this.targetsForGrenade()]) {
       if (!rayTouches(o, dir, e.pos, e.radius + r)) continue;
       this._killTarget(e, dir, hand);
@@ -290,6 +302,11 @@ export class Game {
         k.kills++;
       }
       if (this.boss.active) for (const s of this.boss.shots) if (inside(s.pos, 0.3)) this.boss.popShot(s);
+      if (this.spider.active && this.spider.state !== 'dying' && !k.spiderHit && inside(this.spider.eyeWorld, 0.6)) {
+        k.spiderHit = true; // one hit per wave
+        this.spider.hit();
+        this.addKill(k.hand);
+      }
       for (const e of [...this.targetsForGrenade()]) {
         if (!inside(e.pos, e.radius)) continue;
         _d.subVectors(e.pos, k.pos).normalize();
@@ -321,7 +338,7 @@ export class Game {
   // What an aim ray would hit first (no side effects): its distance, or null. For the sights.
   peek(o, d) {
     let t = Infinity;
-    for (const r of [this.crystals.raycast(o, d), this.pickups.raycast(o, d), this.enemies.raycast(o, d), this.crawlers.raycast(o, d), this.boss.raycast(o, d), this.serpent.raycast(o, d)]) if (r && r.t < t) t = r.t;
+    for (const r of [this.crystals.raycast(o, d), this.pickups.raycast(o, d), this.enemies.raycast(o, d), this.crawlers.raycast(o, d), this.boss.raycast(o, d), this.serpent.raycast(o, d), this.spider.raycast(o, d)]) if (r && r.t < t) t = r.t;
     return t < Infinity ? t : null;
   }
 
@@ -356,6 +373,13 @@ export class Game {
         this.addKill(hand);
       } else this.boss.ping(_v);
       return tb;
+    }
+    // Spider: only its big red eye counts; the armour stops the shot.
+    const hd = this.spider.raycast(origin, dir), td = hd ? hd.t : Infinity;
+    if (td < Math.min(tc, tp, te, tw)) {
+      _v.copy(origin).addScaledVector(dir, td);
+      if (hd.weak) { this._directHit(hand, 120, _v, chain); this.spider.hit(); this.addKill(hand); } else this.spider.ping(_v);
+      return td;
     }
     // Serpent: the core (jaws open) hurts it; a body segment shatters and chains; the skull blocks.
     const hz = this.serpent.raycast(origin, dir), tz = hz ? hz.t : Infinity;
@@ -423,6 +447,14 @@ export class Game {
         this.addKill(hand);
         n++;
       }
+    }
+    if (this.spider.active && this.bossBeamCd <= 0 && this.spider.state !== 'dying'
+      && rayTouches(origin, dir, this.spider.eyeWorld, T.spider.weakRadius + radius) && -dir.dot(this.spider.eyeNormal) > 0.1) {
+      this.bossBeamCd = 0.3;
+      this._directHit(hand, 120, this.spider.eyeWorld, chain);
+      this.spider.hit();
+      this.addKill(hand);
+      n++;
     }
     if (this.serpent.active) {
       const S = this.serpent;
@@ -505,6 +537,7 @@ export class Game {
     this.clap.clear();
     this.boss.clear();
     this.serpent.clear();
+    this.spider.clear();
     this.shield.clear();
     this.wedges.clear();
     this.killWaves.length = 0;
@@ -525,6 +558,7 @@ export class Game {
     this.clap.clear();
     this.boss.clear();
     this.serpent.clear();
+    this.spider.clear();
     this.shield.clear();
     this.wedges.clear();
     this.killWaves.length = 0;
@@ -787,7 +821,7 @@ export class Game {
       }
     }
 
-    if (!this.over) { this.grenades.update(dt, t); this.traps.update(dt, t); this.clap.update(dt, t); this.boss.update(dt, t); this.serpent.update(dt, t); }
+    if (!this.over) { this.grenades.update(dt, t); this.traps.update(dt, t); this.clap.update(dt, t); this.boss.update(dt, t); this.serpent.update(dt, t); this.spider.update(dt, t); }
     this.shield.update(dt, t);
     this.bossBeamCd = Math.max(0, this.bossBeamCd - dt);
     this._updateKillWaves(dt);
