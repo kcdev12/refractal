@@ -122,6 +122,7 @@ export const SETTINGS = [
   { key: 'health.heal', label: 'Heart heals', type: 'slider', min: 5, max: 100, step: 5 },
   { key: 'pickups.heartEvery', label: 'Heart every (s, while hurt)', type: 'slider', min: 5, max: 120, step: 5 },
   { section: 'Bullets' },
+  { key: 'bullet.tracer', label: 'Tracer glow (0 = plain thin line)', type: 'slider', min: 0, max: 2, step: 0.1 },
   { key: 'bullet.speed', label: 'Bullet speed (m/s)', type: 'slider', min: 40, max: 600, step: 10 },
   { key: 'bullet.trailPerCombo', label: 'Trail growth per combo (m)', type: 'slider', min: 0, max: 1, step: 0.05 },
   { key: 'bullet.trailMax', label: 'Max trail length (m)', type: 'slider', min: 1, max: 30, step: 1 },

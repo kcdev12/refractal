@@ -5,7 +5,9 @@ import { PAL, gradient } from '../game/palette.js';
 // Visible bullets: a bright head with a fading trail, flying fast from the
 // muzzle to the hit point (hit detection itself is instant hitscan). As the
 // gun's combo climbs the colour walks the level palette and the trail stretches.
-// One instanced mesh for every gun / pellet.
+// Tracers are accentuated (`bullet.tracer`): the core is drawn brighter, and a soft wider halo
+// (a second instanced draw, same boxes scaled up and dimmed) glows around it.
+// One instanced mesh for every gun / pellet, plus the halo.
 const MAX = 96;
 const _q = new THREE.Quaternion();
 const _m = new THREE.Matrix4();
@@ -39,6 +41,12 @@ export class Bullets {
     this.mesh.count = 0;
     this.mesh.frustumCulled = false;
     scene.add(this.mesh);
+    this.halo = new THREE.InstancedMesh(geo, this.mesh.material, MAX);
+    this.halo.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.halo.setColorAt(0, _c.set(0));
+    this.halo.count = 0;
+    this.halo.frustumCulled = false;
+    scene.add(this.halo);
     this.list = [];
   }
 
@@ -58,7 +66,7 @@ export class Bullets {
   }
 
   update(dt) {
-    const speed = T.bullet.speed;
+    const speed = T.bullet.speed, tr = T.bullet.tracer;
     let n = 0;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const b = this.list[i];
@@ -69,13 +77,19 @@ export class Bullets {
       const len = Math.max(0.001, head - tail);
       _p.copy(b.from).addScaledVector(b.dir, head);
       _q.setFromUnitVectors(_z, b.dir);
-      _s.set(b.width, b.width, len);
+      const w = b.width * (1 + 0.35 * tr);
+      _s.set(w, w, len);
       this.mesh.setMatrixAt(n, _m.compose(_p, _q, _s));
-      this.mesh.setColorAt(n, b.color);
+      this.mesh.setColorAt(n, _c.copy(b.color).multiplyScalar(1 + 0.6 * tr).addScalar(0.15 * tr)); // hotter core
+      _s.set(w * 3.5, w * 3.5, len * 0.92);
+      this.halo.setMatrixAt(n, _m.compose(_p, _q, _s));
+      this.halo.setColorAt(n, _c.copy(b.color).multiplyScalar(0.22 * tr));
       n++;
     }
     this.mesh.count = n;
-    this.mesh.instanceMatrix.needsUpdate = true;
+    this.halo.count = tr > 0 ? n : 0;
+    this.mesh.instanceMatrix.needsUpdate = this.halo.instanceMatrix.needsUpdate = true;
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    if (this.halo.instanceColor) this.halo.instanceColor.needsUpdate = true;
   }
 }

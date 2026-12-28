@@ -173,7 +173,8 @@ export const T = {
   // hearts heal (capped at max).
   health: { max: 100, damage: 25, heal: 25 },
   // Bullets: colour walks the level palette's bullet gradient and the trail stretches as the gun's combo climbs.
-  bullet: { speed: 220, trailBase: 0.6, trailPerCombo: 0.3, trailMax: 14, width: 0.009, widthPerCombo: 0.0003, colorSpan: 30 },
+  // tracer: how accentuated the bullet trails are (0 = plain thin line; thicker, hotter core + glow halo).
+  bullet: { tracer: 1, speed: 220, trailBase: 0.9, trailPerCombo: 0.3, trailMax: 14, width: 0.009, widthPerCombo: 0.0003, colorSpan: 30 },
   shardHitRadius: 0.25,
   maxShards: 400,
 };
