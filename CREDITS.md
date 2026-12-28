@@ -38,6 +38,14 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs214427.mp3 | [42-8th Dubstep Bass c2.wav](https://freesound.org/s/214427/) | SpankMyFilth | clap beam bass wobble |
 | fs652563.mp3 | [Dark Grainy Wobble](https://freesound.org/s/652563/) | Raining-0n-Satrn | clap beam wobble |
 | fs883868.mp3 | [Alien Ship Idle Loop](https://freesound.org/s/883868/) | Qvantor | clap beam alien hum |
+| fs880760.mp3 | [Ice Spell Freeze](https://freesound.org/s/880760/) | Qvantor | freeze bomb (`freeze`) |
+| fs878599.mp3 | [Power Up Charge](https://freesound.org/s/878599/) | Qvantor | nuke charging (`nukecharge`) |
+| fs741175.mp3 | [Massive Explosion](https://freesound.org/s/741175/) | qubodup | nuke (`nuke`) |
+| fs517763.mp3 | [Laser FX #3](https://freesound.org/s/517763/) | danlucaz | prism crystal break (`prism`) |
+| fs417981.mp3 | [Glass of crystal](https://freesound.org/s/417981/) | PappaBert | prism crystal break (`prism`) |
+| fs882266.mp3 | [Cartoon Pops Popping](https://freesound.org/s/882266/) | Qvantor | spore crystal break (`spore`) |
+| fs405764.mp3 | [metal bowl - spinning - upside down 01](https://freesound.org/s/405764/) | Anthousai | gyro crystal break (`gyro`) |
+| fs248143.mp3 | [Coin Flip Shimmer](https://freesound.org/s/248143/) | dpren | gyro crystal break (`gyro`) |
 | fs883854.mp3 | [Force Field Hum Loop](https://freesound.org/s/883854/) | Qvantor | shield coming on |
 | fs812750.mp3 | [Sound Design Elements Impact SFX PS 084](https://freesound.org/s/812750/) | AudioPapkin | shield block |
 | fs646831.mp3 | [Sci-Fi Impact](https://freesound.org/s/646831/) | Kierham | sky wedge going up |
@@ -95,6 +103,8 @@ loudness-matches them into `public/audio/music/*.ogg`.
 | fs436130.mp3 | [Em Pentatonic Pads 80bpm.WAV](https://freesound.org/s/436130/) | BuytheField | level 1 (`beach2`) |
 | fs829151.mp3 | [Angelic heaven atmosphere](https://freesound.org/s/829151/) | numerocuatro | level 1 (`beach3`) |
 | fs686838.mp3 | [Desert ambient music](https://freesound.org/s/686838/) | ZHRØ | alien desert (`desert`) |
+| fs665188.mp3 | [The visitor.flac](https://freesound.org/s/665188/) | ir0nwave | city rooftops (`city`) |
+| fs460357.mp3 | [Circuit Synthwave](https://freesound.org/s/460357/) | Doctor_Dreamchip | digital hills (`hills`) |
 | fs473996.mp3 | [Space Arp F Chords.wav](https://freesound.org/s/473996/) | BuytheField | warp deck (`warp`) |
 | fs518933.mp3 | [Interstellar sound space orchestral](https://freesound.org/s/518933/) | hicixama | space battle (`battle`) |
 | fs332802.mp3 | [Drone 070116 03](https://freesound.org/s/332802/) | cabled_mess | monochrome (`mono`) |

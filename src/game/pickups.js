@@ -78,7 +78,7 @@ KINDS['gun:beam'] = weaponKind('beam', 0xff50e0);
 KINDS['gun:grenade'] = weaponKind('grenade', 0xffa030);
 KINDS['gun:trap'] = weaponKind('trap', 0x70ffb0);
 
-// Clap power-up: two glowing open hands meeting palm to palm, with a "CLAP" label.
+// Connect power-up (internally "clap"): two glowing open hands meeting palm to palm, labelled "CONNECT".
 function handGeometry() {
   const parts = [new THREE.BoxGeometry(0.34, 0.4, 0.08)]; // palm
   for (let i = 0; i < 4; i++) parts.push(new THREE.BoxGeometry(0.07, 0.26 - Math.abs(i - 1.5) * 0.04, 0.07).translate(-0.12 + i * 0.08, 0.32, 0));
@@ -109,7 +109,7 @@ KINDS.clap = {
     }
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.035, 6, 40), haloMaterial(CLAPC));
     const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.02, 6, 40), haloMaterial(new THREE.Color(1, 1, 1)));
-    g.add(ring, ring2, labelSprite('CLAP', CLAPC));
+    g.add(ring, ring2, labelSprite('CONNECT', CLAPC));
     g.userData = { rings: [ring, ring2] };
     return g;
   },
@@ -126,6 +126,73 @@ function heartGeometry() {
   g.center();
   return g;
 }
+// Freeze bomb: an icy six-pointed snowflake star, labelled "FREEZE".
+const ICEC = new THREE.Color(0.6, 0.9, 1);
+KINDS.freeze = {
+  radius: 0.7,
+  color: ICEC,
+  build() {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color: 0xd8f4ff });
+    for (let i = 0; i < 3; i++) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.09, 0.09), mat);
+      arm.rotation.z = (i * Math.PI) / 3;
+      g.add(arm);
+      for (const s of [-1, 1]) for (const b of [-1, 1]) {
+        const barb = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.05), mat);
+        barb.position.set(s * 0.32, 0, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), arm.rotation.z);
+        barb.rotation.z = arm.rotation.z + s * b * 0.8;
+        g.add(barb);
+      }
+    }
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12), haloMaterial(ICEC));
+    glow.material.opacity = 0.3;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.03, 6, 40), haloMaterial(ICEC));
+    g.add(glow, ring, labelSprite('FREEZE', ICEC));
+    return g;
+  },
+};
+// Nuke: a glowing core with three radiation fins, labelled "NUKE".
+const NUKEC = new THREE.Color(1, 0.85, 0.25);
+KINDS.nuke = {
+  radius: 0.75,
+  color: NUKEC,
+  build() {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), new THREE.MeshBasicMaterial({ color: 0x221a00 })));
+    const fin = new THREE.MeshBasicMaterial({ color: 0xffd23a, side: THREE.DoubleSide });
+    for (let i = 0; i < 3; i++) {
+      const a = (i * Math.PI * 2) / 3 + Math.PI / 2;
+      const m = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.55, 16, 1, a - 0.5, 1.0), fin);
+      g.add(m);
+    }
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.66, 16, 12), haloMaterial(NUKEC));
+    glow.material.opacity = 0.35;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.035, 6, 40), haloMaterial(NUKEC));
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.025, 6, 40), haloMaterial(new THREE.Color(1, 0.4, 0.1)));
+    g.add(glow, ring, ring2, labelSprite('NUKE', NUKEC));
+    g.userData = { rings: [ring, ring2] };
+    return g;
+  },
+};
+// Flying fuel: a glowing canister with bands and a "FUEL" label.
+const AMBER = new THREE.Color(1, 0.7, 0.2);
+KINDS.fuel = {
+  radius: 0.7,
+  color: AMBER,
+  build() {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.75, 16), new THREE.MeshBasicMaterial({ color: 0xffb43a }));
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.16, 12).translate(0, 0.45, 0), new THREE.MeshBasicMaterial({ color: 0x553311 }));
+    g.add(body, cap);
+    for (const y of [-0.22, 0.22]) g.add(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 6, 24).rotateX(Math.PI / 2).translate(0, y, 0), new THREE.MeshBasicMaterial({ color: 0x3a1a00 })));
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12), haloMaterial(AMBER));
+    glow.material.opacity = 0.3;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.03, 6, 40), haloMaterial(AMBER));
+    g.add(glow, ring, labelSprite('FUEL', AMBER));
+    return g;
+  },
+};
 const PINK = new THREE.Color(1, 0.25, 0.45);
 KINDS.heart = {
   radius: 0.65,

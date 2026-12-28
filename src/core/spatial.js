@@ -9,6 +9,8 @@ import { audioCtx, sfxBus, getBuffer, registerSamples, audioRunning, unloadSampl
 const base = import.meta.env.BASE_URL;
 const TYPES = ['lightning', 'mandelbrot', 'paint', 'blackhole'];
 const TYPE_GAIN = { lightning: 0.55, mandelbrot: 0.7, paint: 0.45, blackhole: 0.8 };
+// The newer crystal types reuse an older type's hum for now.
+const HUM = (name) => ({ prism: 'lightning', spore: 'paint', gyro: 'mandelbrot' })[name] || name;
 registerSamples(Object.fromEntries([...TYPES, 'critter', 'crawler', 'boss', 'serpent'].map((n) => [`loop_${n}`, `${base}audio/loops/${n}.ogg`])));
 
 const CRYSTAL_VOICES = 8; // Quest budget: cheap equal-power panners
@@ -170,8 +172,9 @@ export class Spatial {
         if (held.has(c)) continue;
         // Prefer a free voice already loaded with this type (no buffer swap).
         const free = this.crystalVoices.filter((v) => !v.on);
-        const v = free.find((x) => x.type === c.type.name) || free.find((x) => !x.a.isPlaying) || free[0];
-        if (!v || !this._start(v, c.type.name)) continue;
+        const hum = HUM(c.type.name);
+        const v = free.find((x) => x.type === hum) || free.find((x) => !x.a.isPlaying) || free[0];
+        if (!v || !this._start(v, hum)) continue;
         v.c = c;
         v.off = 0;
       }

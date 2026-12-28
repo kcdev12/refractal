@@ -8,6 +8,10 @@ export const T = {
   spatial: { crystals: 0.5, critters: 1.0, crawlers: 1.0, ambience: 0.8, range: 30 },
 
   // Floating / flight. Launch: bend your knees, then push up quickly.
+  // Flying fuel (0..1, full at the start of a game, carried between levels): drains `drain` per s in
+  // the air plus flapCost per unit of flap lift (desktopFlap per Space flap). Empty: flapping does
+  // nothing and you float down at emptyFall m/s. FUEL pickups (every ~`every` s while below 70%) add `refill`.
+  fuel: { enabled: true, drain: 0.012, flapCost: 0.0045, desktopFlap: 0.025, emptyFall: 2.2, refill: 0.6, every: 30, first: 25 },
   float: {
     launchVel: 0.9, // head must rise faster than this (m/s) ...
     crouchDepth: 0.15, // ... after dipping at least this far below standing height (m)
@@ -122,6 +126,24 @@ export const T = {
   // every `every` s while you have none). A clap = the controllers coming together (within dist m) at
   // speed m/s or faster. Above your head (hands > overhead m above the eyes): an explosion sphere out to
   // radius m over blastTime s. In front: a beam `width` m wide for beamTime s, aimed by pointing both hands.
+  // Newer crystal types. Prism: six straight rays `length` m (x sqrt(power)), `width` m thick, plus
+  // `reach` m hit margin. Spore: `seeds` seeker seeds at `speed` m/s to the nearest crystals within
+  // `reach` m. Gyro: three rings out to `radius` m over `time` s, `thick` m hit margin off the plane.
+  prism: { length: 14, width: 0.12, reach: 0.35 },
+  spore: { seeds: 6, reach: 9, speed: 16 },
+  gyro: { radius: 7, time: 0.6, thick: 0.6 },
+  // Sand burrowers (src/game/burrowers.js), sand levels only: tunnel at `speed` m/s leaving a track
+  // (trackLife s), pop up for popTime s about every popEvery s (only then can you shoot them); a bite
+  // within reachDist costs `damage`, then they back off for `retreat` s. First after `first` s, then
+  // about every `every` s, up to `max`.
+  burrow: { enabled: true, speed: 1.5, popEvery: 3.5, popTime: 1.3, reachDist: 0.7, damage: 3, retreat: 3, trackLife: 7, first: 8, every: 7, max: 6, spawnDist: 22 },
+  // Bombs (src/game/bombs.js). Freeze: the umpire's "safe" (arms crossed at the chest, then swept out
+  // past safeWide m to each side within safeWindow s) stops everything for freezeTime s. Nuke: both
+  // hands nukeUp m above your head with both triggers held nukeHold s: a blast out to nukeRadius over
+  // nukeTime s, plus nukeBoss hits on a boss. Pickups: first after *First s, then about every *Every s
+  // while you hold none of that kind.
+  bomb: { enabled: true, freezeTime: 6, safeWide: 0.42, safeWindow: 0.9, nukeHold: 1, nukeUp: 0.08, nukeRadius: 60, nukeTime: 2.4, nukeBoss: 4,
+    freezeFirst: 45, freezeEvery: 55, nukeFirst: 80, nukeEvery: 100, maxFreeze: 2, maxNuke: 1 },
   clap: { charges: 2, first: 35, every: 50, dist: 0.16, speed: 1.2, overhead: 0.05, radius: 14, blastTime: 1.0, width: 2.0, beamTime: 4.5 },
   // Ground crawlers: creep along the ground toward you at speed m/s (stop-start), first after `first` s of
   // a level that has critters, then about every `every` s, up to max at once. One reaching you (while

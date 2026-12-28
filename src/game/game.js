@@ -4,6 +4,7 @@ import { Crystals } from './crystals.js';
 import { Shards } from './shards.js';
 import { Combo } from './combo.js';
 import { LEVELS as TIERS } from './gun.js';
+import { Rays } from '../fx/rays.js';
 import { Bolts } from '../fx/bolts.js';
 import { Bulbs } from '../fx/bulbs.js';
 import { Wells } from '../fx/wells.js';
@@ -13,7 +14,9 @@ import { Grenades } from './grenades.js';
 import { Traps } from './trap.js';
 import { Spider } from './spider.js';
 import { Crawlers } from './crawlers.js';
+import { Burrowers } from './burrowers.js';
 import { Clap } from './clap.js';
+import { Bombs } from './bombs.js';
 import { Boss } from './boss.js';
 import { Serpent } from './serpent.js';
 import { Shield } from './shield.js';
@@ -47,6 +50,8 @@ export class Game {
       geometry: new THREE.IcosahedronGeometry(1, 2), liquid: true, gravity: 6, drag: 1.2, trail: 0.6, stretch: 0.5, max: 500, blastHit: true,
     });
     this.bolts = new Bolts(scene);
+    this.seeds = new Shards(scene, particles, { chains: false, max: 200, gravity: 0, drag: 0, trail: 0.6, thin: 0.5 }); // spore seeker seeds
+    this.rays = new Rays(scene); // prism rays, gyro rings
     this.bulbs = new Bulbs(scene);
     this.pixelScale = 600; // screen px per metre at 1 m (for point sizes); set each frame by main.js
     this.bulbs.load();
@@ -55,7 +60,7 @@ export class Game {
     this.fx = {
       particles, player, crystals: this.crystals, shards: this.shards, paint: this.paint,
       bolts: this.bolts, bulbs: this.bulbs, pixelScale: () => this.pixelScale, wells: this.wells, schedule: (c, d, p) => this.schedule(c, d, p),
-      blast: (src, R, p, speed) => this.blast(src, R, p, speed),
+      blast: (src, R, p, speed) => this.blast(src, R, p, speed), seeds: this.seeds, rays: this.rays,
     };
     // Each gun has its own combo (consecutive direct hits with that gun).
     this.combos = { right: new Combo(), left: new Combo() };
@@ -75,6 +80,7 @@ export class Game {
     this.grenades = new Grenades(scene, particles, this);
     this.traps = new Traps(scene, particles, this);
     this.clap = new Clap(scene, particles, this);
+    this.bombs = new Bombs(scene, particles, this);
     this.boss = new Boss(scene, particles, this.shards, player, this);
     this.serpent = new Serpent(scene, particles, this.shards, player, this);
     this.spider = new Spider(scene, particles, this.shards, player, this);
@@ -87,6 +93,7 @@ export class Game {
     this.enemies = new Enemies(scene, particles, this.shards, player);
     this.enemies.game = this;
     this.crawlers = new Crawlers(scene, particles, this.shards, player, this);
+    this.burrowers = new Burrowers(scene, particles, this.shards, player, this);
     this.guns = []; // set by main: upgrade levels decide whether gun pickups still spawn
     this.pickupTimer = { gun: T.pickups.gunFirst, heart: T.pickups.heartEvery };
     this.health = T.health.max;
@@ -100,6 +107,7 @@ export class Game {
       this.damage(T.health.damage);
       for (const g of this.guns) g.setLevel(0);
     };
+    this.burrowers.onReach = () => this.damage(T.burrow.damage); // a small bite: no combo reset, no power-up loss
 
     this.skyUniforms = skyUniforms;
     // Spawning is driven by the level director (director.js): it ramps these from calm to chaos.
@@ -171,6 +179,7 @@ export class Game {
     out.length = 0;
     for (const e of this.enemies.list) out.push({ pos: e.pos, radius: this.enemies.radius, kind: 'critter', ref: e });
     for (const e of this.crawlers.list) out.push({ pos: this.crawlers.centerOf(e), radius: this.crawlers.radius, kind: 'crawler', ref: e, kill: (d) => this.crawlers.kill(e, d) });
+    for (const e of this.burrowers.list) out.push({ pos: this.burrowers.centerOf(e), radius: 0.35, kind: 'burrower', ref: e, kill: (d) => this.burrowers.kill(e, d) });
     const n = out.length;
     this.serpent.targets(out);
     for (let i = n; i < out.length; i++) { const s = out[i].ref; out[i].kill = () => this.serpentSegmentBreak(s, 1.5, this._ctx, false); }
@@ -358,7 +367,9 @@ export class Game {
     const hc = this.crystals.raycast(origin, dir);
     const hp = this.pickups.raycast(origin, dir);
     const he = this.enemies.raycast(origin, dir);
-    const hw = this.crawlers.raycast(origin, dir);
+    let hw = this.crawlers.raycast(origin, dir);
+    const hu = this.burrowers.raycast(origin, dir);
+    if (hu && (!hw || hu.t < hw.t)) hw = { e: hu.e, t: hu.t, burrower: true };
     const tc = hc ? hc.t : Infinity, tp = hp ? hp.t : Infinity, te = he ? he.t : Infinity, tw = hw ? hw.t : Infinity;
     // Boss: only the red top of its head counts; the armour stops the shot (no hit, no miss).
     // Its green projectiles can be shot down.
@@ -397,7 +408,7 @@ export class Game {
     }
     if (tw < tc && tw <= tp && tw <= te) {
       this._directHit(hand, 80, hw.e.pos, chain);
-      this.crawlers.kill(hw.e, dir);
+      if (hw.burrower) this.burrowers.kill(hw.e, dir); else this.crawlers.kill(hw.e, dir);
       this.addKill(hand);
       return tw;
     }
@@ -481,6 +492,13 @@ export class Game {
       this.addKill(hand);
       n++;
     }
+    for (const e of [...this.burrowers.list]) {
+      if (e.up < 0.5 || !rayTouches(origin, dir, this.burrowers.centerOf(e), this.burrowers.radius + radius)) continue;
+      this._directHit(hand, 30, e.pos, chain);
+      this.burrowers.kill(e, dir);
+      this.addKill(hand);
+      n++;
+    }
     for (const p of [...this.pickups.list]) {
       if (p.state === 'fly' || !rayTouches(origin, dir, p.pos, p.def.radius + radius)) continue;
       this._directHit(hand, 30, p.pos, chain);
@@ -529,6 +547,7 @@ export class Game {
     this.pickups.clear();
     this.enemies.clear();
     this.crawlers.clear();
+    this.burrowers.clear();
     for (const w of this.wells.list) w.mesh.visible = false;
     this.wells.list.length = 0;
     this.bulbs.clear();
@@ -536,6 +555,7 @@ export class Game {
     this.grenades.clear();
     this.traps.clear();
     this.clap.clear();
+    this.bombs.clear();
     this.boss.clear();
     this.serpent.clear();
     this.spider.clear();
@@ -551,12 +571,14 @@ export class Game {
     this.pickups.clear();
     this.enemies.clear();
     this.crawlers.clear();
+    this.burrowers.clear();
     for (const w of this.wells.list) w.mesh.visible = false;
     this.wells.list.length = 0;
     this.bulbs.clear();
     this.grenades.clear();
     this.traps.clear();
     this.clap.clear();
+    this.bombs.clear();
     this.boss.clear();
     this.serpent.clear();
     this.spider.clear();
@@ -577,6 +599,8 @@ export class Game {
     this.clap.charges = 0;
     this.stats = { shots: 0, hits: 0, chains: 0, style: 0 };
     for (const g of this.guns) g.setLevel(0);
+    this.player.fuel = 1; // a fresh game starts with a full tank
+    this.bombs.reset();
     this.onReset?.();
   }
 
@@ -587,6 +611,22 @@ export class Game {
       if (this.pickupTimer.heart <= 0 && !this.pickups.list.some((p) => p.kind === 'heart')) {
         this.pickups.spawn('heart');
         this.pickupTimer.heart = T.pickups.heartEvery * (0.75 + Math.random() * 0.5);
+      }
+    }
+    // Flying fuel: a FUEL pickup now and then while your tank is below 70%.
+    this.pickupTimer.fuel = (this.pickupTimer.fuel ?? T.fuel.first) - dt;
+    if (T.fuel.enabled && this.pickupTimer.fuel <= 0 && this.player.fuel < 0.7 && !this.pickups.list.some((p) => p.kind === 'fuel')) {
+      this.pickups.spawn('fuel');
+      this.pickupTimer.fuel = T.fuel.every * (0.75 + Math.random() * 0.5);
+    }
+    // Bombs: a FREEZE now and then while you have none, a NUKE rarely.
+    for (const kind of ['freeze', 'nuke']) {
+      const B = T.bomb;
+      if (!B.enabled) break;
+      this.pickupTimer[kind] = (this.pickupTimer[kind] ?? B[kind + 'First']) - dt;
+      if (this.pickupTimer[kind] <= 0 && this.bombs[kind] === 0 && !this.pickups.list.some((p) => p.kind === kind)) {
+        this.pickups.spawn(kind);
+        this.pickupTimer[kind] = B[kind + 'Every'] * (0.75 + Math.random() * 0.5);
       }
     }
     // Clap power-up: now and then, while you have no claps left.
@@ -807,7 +847,9 @@ export class Game {
       }
     }
 
-    this.crystals.update(dt, t);
+    // A freeze bomb stops everything that moves (crystals, enemies, bosses, their shots); you keep shooting.
+    const edt = this.bombs.frozen ? 0 : dt;
+    this.crystals.update(edt, t);
 
     // Delayed shatters from blasts and supernova.
     const list = this.crystals.list;
@@ -822,7 +864,7 @@ export class Game {
       }
     }
 
-    if (!this.over) { this.grenades.update(dt, t); this.traps.update(dt, t); this.clap.update(dt, t); this.boss.update(dt, t); this.serpent.update(dt, t); this.spider.update(dt, t); }
+    if (!this.over) { this.grenades.update(dt, t); this.traps.update(dt, t); this.clap.update(dt, t); this.bombs.update(dt, t); this.boss.update(edt, t); this.serpent.update(edt, t); this.spider.update(edt, t); }
     this.shield.update(dt, t);
     this.bossBeamCd = Math.max(0, this.bossBeamCd - dt);
     this._updateKillWaves(dt);
@@ -830,12 +872,14 @@ export class Game {
     this.shards.update(dt, this.crystals, this.onShardHit);
     this.paint.update(dt, this.crystals, this.onShardHit);
     this.bolts.update(dt);
+    this.seeds.update(dt, this.crystals, this.onShardHit);
+    this.rays.update(dt);
     this.bulbs.update(dt);
     this.wells.update(dt, this.crystals);
     this.player.camera.getWorldPosition(_v);
     this.wells.lens(_v, this.skyUniforms, this.crystals);
     this._updatePickups(dt, t);
-    if (!this.over) { this.enemies.update(dt, t); this.crawlers.update(dt, t); }
+    if (!this.over) { this.enemies.update(edt, t); this.crawlers.update(edt, t); this.burrowers.update(edt, t); }
     this.wedges.update(dt, t);
     this._wedgeCollide(t);
     this._checkTouches(t);

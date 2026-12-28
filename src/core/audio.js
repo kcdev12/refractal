@@ -118,6 +118,12 @@ registerSamples({
   bossboom: `${base}audio/sfx/bossboom.mp3`,
   clapblast: `${base}audio/sfx/clapblast.mp3`,
   clapbeam: `${base}audio/sfx/clapbeam.mp3`,
+  freeze: `${base}audio/sfx/freeze.mp3`,
+  nuke: `${base}audio/sfx/nuke.mp3`,
+  nukecharge: `${base}audio/sfx/nukecharge.mp3`,
+  prism: `${base}audio/sfx/prism.mp3`,
+  spore: `${base}audio/sfx/spore.mp3`,
+  gyro: `${base}audio/sfx/gyro.mp3`,
 });
 
 // Glassy laser crack with a shimmer ring. Tiny pitch variation so rapid fire doesn't sound looped.

@@ -22,19 +22,19 @@ import { Board } from '../ui/highscores.js';
 // textures and ambience) exists at a time. After the last level it loops, harder.
 export const LEVELS = [
   { name: 'Alien beach', build: buildBeach, palette: 'beach', music: 'beach', accent: '#ff8a5c',
-    allow: { lightning: 1, paint: 1 }, enemiesFrom: -1 },
+    allow: { lightning: 1, paint: 1 }, enemiesFrom: -1, burrowFrom: 0.6 },
   { name: 'Warp speed', build: buildWarpDeck, palette: 'warp', music: 'warp', accent: '#7fd4ff',
     allow: { lightning: 1, paint: 1, mandelbrot: 1 }, enemiesFrom: 0.5, boss: 'robot' },
   { name: 'Space battle', build: buildBattle, palette: 'battle', music: 'battle', accent: '#ff4a3a',
     allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 0.6 }, enemiesFrom: 0.3 },
-  { name: 'City rooftops', build: buildCity, palette: 'city', music: 'battle', accent: '#ff4fc8',
+  { name: 'City rooftops', build: buildCity, palette: 'city', music: 'city', accent: '#ff4fc8',
     allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 0.8 }, enemiesFrom: 0.2, boss: 'spider' },
   { name: 'Black and white', build: buildMono, palette: 'mono', music: 'mono', accent: '#ffffff',
-    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1 }, enemiesFrom: 0.15 },
-  { name: 'Digital hills', build: buildHills, palette: 'digital', music: 'warp', accent: '#5dff8f',
-    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1.2 }, enemiesFrom: 0.1, enemyBoost: 1.15 },
+    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1, prism: 0.9 }, enemiesFrom: 0.15 },
+  { name: 'Digital hills', build: buildHills, palette: 'digital', music: 'hills', accent: '#5dff8f',
+    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1.2, prism: 0.8, spore: 0.9, gyro: 0.9 }, enemiesFrom: 0.1, enemyBoost: 1.15 },
   { name: 'Alien desert', build: buildDesert, palette: 'desert', music: 'desert', accent: '#ffb060',
-    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1.4 }, enemiesFrom: 0, enemyBoost: 1.3, boss: 'serpent' },
+    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1.4, prism: 0.8, spore: 0.8, gyro: 0.8 }, enemiesFrom: 0, enemyBoost: 1.3, boss: 'serpent', burrowFrom: 0.05 },
 ];
 const lerp = (a, b, t) => a + (b - a) * t;
 const _cam = new THREE.Vector3();
@@ -104,7 +104,7 @@ export class Director {
     // Nothing spawns until you shoot the start button on the floor in front of you.
     g.spawning = false;
     g.active = false;
-    g.enemies.rate = g.crawlers.rate = 0;
+    g.enemies.rate = g.crawlers.rate = g.burrowers.rate = 0;
     g.finale = false;
     g.levelIndex = index;
     this.state = 'ready';
@@ -201,6 +201,8 @@ export class Director {
       const enemiesOn = def.enemiesFrom >= 0 && p >= def.enemiesFrom;
       g.enemies.rate = enemiesOn ? lerp(L.enemyCalm, L.enemyPeak, r) * (def.enemyBoost || 1) * s : 0;
       g.crawlers.rate = g.enemies.rate; // crawlers come in on the same levels as the critters
+      // sand burrowers: only on sand levels (def.burrowFrom), ramping like the enemies
+      g.burrowers.rate = def.burrowFrom != null && p >= def.burrowFrom ? lerp(L.enemyCalm, L.enemyPeak, r) * s : 0;
       if (this.t >= L.duration) {
         if ((def.boss === 'robot' && T.boss.enabled) || (def.boss === 'serpent' && T.serpent.enabled) || (def.boss === 'spider' && T.spider.enabled)) this._startBoss(def.boss);
         else this._clear();
@@ -239,6 +241,8 @@ export class Director {
     g.enemies.rate = g.crawlers.rate = 0;
     for (const e of [...g.enemies.list]) g.enemies.kill(e, _cam.set(0, 1, 0));
     for (const e of [...g.crawlers.list]) g.crawlers.kill(e, _cam.set(0, 1, 0));
+    g.burrowers.rate = 0;
+    for (const e of [...g.burrowers.list]) g.burrowers.kill(e, _cam.set(0, 1, 0));
     g.aliveTarget = which === 'serpent' ? T.serpent.crystals : which === 'spider' ? T.spider.crystals : T.boss.crystals;
     g.spawnInterval = 0.6;
     const b = which === 'serpent' ? g.serpent : which === 'spider' ? g.spider : g.boss;
@@ -257,6 +261,8 @@ export class Director {
     g.enemies.rate = g.crawlers.rate = 0;
     for (const e of [...g.enemies.list]) g.enemies.kill(e, _cam.set(0, 1, 0));
     for (const e of [...g.crawlers.list]) g.crawlers.kill(e, _cam.set(0, 1, 0));
+    g.burrowers.rate = 0;
+    for (const e of [...g.burrowers.list]) g.burrowers.kill(e, _cam.set(0, 1, 0));
     const list = g.crystals.list;
     g.player.camera.getWorldPosition(_cam);
     for (const c of list) {

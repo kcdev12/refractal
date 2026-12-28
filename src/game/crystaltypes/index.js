@@ -2,8 +2,11 @@ import { lightning } from './lightning.js';
 import { mandelbrot } from './mandelbrot.js';
 import { paint } from './paint.js';
 import { blackhole } from './blackhole.js';
+import { prism } from './prism.js';
+import { spore } from './spore.js';
+import { gyro } from './gyro.js';
 
-export const TYPES = [lightning, mandelbrot, paint, blackhole];
+export const TYPES = [lightning, mandelbrot, paint, blackhole, prism, spore, gyro];
 
 // allow: { typeName: multiplier } for the current level (missing = not in this level).
 export function pickType(allow = null) {
