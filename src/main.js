@@ -78,7 +78,7 @@ comboHud.extras.push((g, W) => {
     g.beginPath(); g.roundRect(-38, -2, 22, 10, 4); g.fill(); // thumb
     g.restore();
   }
-  if (T.clap.charges) { g.fillStyle = n ? '#bff4ff' : 'rgba(255,255,255,0.3)'; g.font = 'bold 26px system-ui'; g.textAlign = 'center'; g.fillText('CLAP', W / 2, 160); }
+  if (T.clap.charges) { g.fillStyle = n ? '#bff4ff' : 'rgba(255,255,255,0.3)'; g.font = 'bold 26px system-ui'; g.textAlign = 'center'; g.fillText('CONNECT', W / 2, 160); }
 });
 const callout = new Callout(scene, camera);
 const styleTags = new StyleTags(scene, camera);

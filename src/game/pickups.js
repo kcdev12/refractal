@@ -78,7 +78,7 @@ KINDS['gun:beam'] = weaponKind('beam', 0xff50e0);
 KINDS['gun:grenade'] = weaponKind('grenade', 0xffa030);
 KINDS['gun:trap'] = weaponKind('trap', 0x70ffb0);
 
-// Clap power-up: two glowing open hands meeting palm to palm, with a "CLAP" label.
+// Connect power-up (internally "clap"): two glowing open hands meeting palm to palm, labelled "CONNECT".
 function handGeometry() {
   const parts = [new THREE.BoxGeometry(0.34, 0.4, 0.08)]; // palm
   for (let i = 0; i < 4; i++) parts.push(new THREE.BoxGeometry(0.07, 0.26 - Math.abs(i - 1.5) * 0.04, 0.07).translate(-0.12 + i * 0.08, 0.32, 0));
@@ -109,7 +109,7 @@ KINDS.clap = {
     }
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.035, 6, 40), haloMaterial(CLAPC));
     const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.02, 6, 40), haloMaterial(new THREE.Color(1, 1, 1)));
-    g.add(ring, ring2, labelSprite('CLAP', CLAPC));
+    g.add(ring, ring2, labelSprite('CONNECT', CLAPC));
     g.userData = { rings: [ring, ring2] };
     return g;
   },
