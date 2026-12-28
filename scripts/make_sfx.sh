@@ -177,5 +177,15 @@ norm "$tmp/w.wav" $out/warpin.mp3
 ffmpeg -loglevel error -y -i $src/fs372086.mp3 -af "afade=t=out:st=3.4:d=0.9" "$tmp/b.wav"
 norm "$tmp/b.wav" $out/boom.mp3
 
+# Freeze bomb: an ice spell freezing everything.
+ffmpeg -loglevel error -y -i $src/fs880760.mp3 -af "afade=t=out:st=2:d=0.45" "$tmp/fz.wav"
+norm "$tmp/fz.wav" $out/freeze.mp3
+
+# Nuke: charging while you hold it, then a massive explosion.
+ffmpeg -loglevel error -y -i $src/fs878599.mp3 -af "afade=t=out:st=1.8:d=0.4" "$tmp/nc.wav"
+norm "$tmp/nc.wav" $out/nukecharge.mp3
+ffmpeg -loglevel error -y -i $src/fs741175.mp3 -af "atrim=0:9,afade=t=out:st=6:d=3" "$tmp/nk.wav"
+norm "$tmp/nk.wav" $out/nuke.mp3
+
 rm -rf "$tmp"
 ls -la $out

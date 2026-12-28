@@ -11,6 +11,8 @@ const ROWS = [
   ['Shift (in the air)', 'tuck in and drop faster'],
   ['C', 'connect in front (bring hands together): big beam'],
   ['V', 'connect overhead: blast around you'],
+  ['F', 'freeze bomb (in VR: cross arms, sweep out like a "safe" call)'],
+  ['N', 'nuke (in VR: both hands over your head, hold both triggers 1 s)'],
   ['Q / E', 'left / right gun back to the previous power-up'],
   ['Hold G', 'aim a sky wedge, release to place (needs a shield)'],
   ['Tab', 'settings'],

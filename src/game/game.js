@@ -14,6 +14,7 @@ import { Traps } from './trap.js';
 import { Spider } from './spider.js';
 import { Crawlers } from './crawlers.js';
 import { Clap } from './clap.js';
+import { Bombs } from './bombs.js';
 import { Boss } from './boss.js';
 import { Serpent } from './serpent.js';
 import { Shield } from './shield.js';
@@ -75,6 +76,7 @@ export class Game {
     this.grenades = new Grenades(scene, particles, this);
     this.traps = new Traps(scene, particles, this);
     this.clap = new Clap(scene, particles, this);
+    this.bombs = new Bombs(scene, particles, this);
     this.boss = new Boss(scene, particles, this.shards, player, this);
     this.serpent = new Serpent(scene, particles, this.shards, player, this);
     this.spider = new Spider(scene, particles, this.shards, player, this);
@@ -536,6 +538,7 @@ export class Game {
     this.grenades.clear();
     this.traps.clear();
     this.clap.clear();
+    this.bombs.clear();
     this.boss.clear();
     this.serpent.clear();
     this.spider.clear();
@@ -557,6 +560,7 @@ export class Game {
     this.grenades.clear();
     this.traps.clear();
     this.clap.clear();
+    this.bombs.clear();
     this.boss.clear();
     this.serpent.clear();
     this.spider.clear();
@@ -578,6 +582,7 @@ export class Game {
     this.stats = { shots: 0, hits: 0, chains: 0, style: 0 };
     for (const g of this.guns) g.setLevel(0);
     this.player.fuel = 1; // a fresh game starts with a full tank
+    this.bombs.reset();
     this.onReset?.();
   }
 
@@ -595,6 +600,16 @@ export class Game {
     if (T.fuel.enabled && this.pickupTimer.fuel <= 0 && this.player.fuel < 0.7 && !this.pickups.list.some((p) => p.kind === 'fuel')) {
       this.pickups.spawn('fuel');
       this.pickupTimer.fuel = T.fuel.every * (0.75 + Math.random() * 0.5);
+    }
+    // Bombs: a FREEZE now and then while you have none, a NUKE rarely.
+    for (const kind of ['freeze', 'nuke']) {
+      const B = T.bomb;
+      if (!B.enabled) break;
+      this.pickupTimer[kind] = (this.pickupTimer[kind] ?? B[kind + 'First']) - dt;
+      if (this.pickupTimer[kind] <= 0 && this.bombs[kind] === 0 && !this.pickups.list.some((p) => p.kind === kind)) {
+        this.pickups.spawn(kind);
+        this.pickupTimer[kind] = B[kind + 'Every'] * (0.75 + Math.random() * 0.5);
+      }
     }
     // Clap power-up: now and then, while you have no claps left.
     this.pickupTimer.clap = (this.pickupTimer.clap ?? T.clap.first) - dt;
@@ -814,7 +829,9 @@ export class Game {
       }
     }
 
-    this.crystals.update(dt, t);
+    // A freeze bomb stops everything that moves (crystals, enemies, bosses, their shots); you keep shooting.
+    const edt = this.bombs.frozen ? 0 : dt;
+    this.crystals.update(edt, t);
 
     // Delayed shatters from blasts and supernova.
     const list = this.crystals.list;
@@ -829,7 +846,7 @@ export class Game {
       }
     }
 
-    if (!this.over) { this.grenades.update(dt, t); this.traps.update(dt, t); this.clap.update(dt, t); this.boss.update(dt, t); this.serpent.update(dt, t); this.spider.update(dt, t); }
+    if (!this.over) { this.grenades.update(dt, t); this.traps.update(dt, t); this.clap.update(dt, t); this.bombs.update(dt, t); this.boss.update(edt, t); this.serpent.update(edt, t); this.spider.update(edt, t); }
     this.shield.update(dt, t);
     this.bossBeamCd = Math.max(0, this.bossBeamCd - dt);
     this._updateKillWaves(dt);
@@ -842,7 +859,7 @@ export class Game {
     this.player.camera.getWorldPosition(_v);
     this.wells.lens(_v, this.skyUniforms, this.crystals);
     this._updatePickups(dt, t);
-    if (!this.over) { this.enemies.update(dt, t); this.crawlers.update(dt, t); }
+    if (!this.over) { this.enemies.update(edt, t); this.crawlers.update(edt, t); }
     this.wedges.update(dt, t);
     this._wedgeCollide(t);
     this._checkTouches(t);

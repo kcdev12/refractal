@@ -38,6 +38,9 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs214427.mp3 | [42-8th Dubstep Bass c2.wav](https://freesound.org/s/214427/) | SpankMyFilth | clap beam bass wobble |
 | fs652563.mp3 | [Dark Grainy Wobble](https://freesound.org/s/652563/) | Raining-0n-Satrn | clap beam wobble |
 | fs883868.mp3 | [Alien Ship Idle Loop](https://freesound.org/s/883868/) | Qvantor | clap beam alien hum |
+| fs880760.mp3 | [Ice Spell Freeze](https://freesound.org/s/880760/) | Qvantor | freeze bomb (`freeze`) |
+| fs878599.mp3 | [Power Up Charge](https://freesound.org/s/878599/) | Qvantor | nuke charging (`nukecharge`) |
+| fs741175.mp3 | [Massive Explosion](https://freesound.org/s/741175/) | qubodup | nuke (`nuke`) |
 | fs883854.mp3 | [Force Field Hum Loop](https://freesound.org/s/883854/) | Qvantor | shield coming on |
 | fs812750.mp3 | [Sound Design Elements Impact SFX PS 084](https://freesound.org/s/812750/) | AudioPapkin | shield block |
 | fs646831.mp3 | [Sci-Fi Impact](https://freesound.org/s/646831/) | Kierham | sky wedge going up |

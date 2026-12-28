@@ -63,6 +63,14 @@ comboHud.extras.push((g, W) => {
   g.fillStyle = '#d8ffd8'; g.font = 'bold 24px system-ui'; g.textAlign = 'center';
   g.fillText(bar.label, W / 2, y + 25);
 });
+// Bombs held, and the freeze countdown.
+comboHud.extras.push((g, W) => {
+  const B = game.bombs;
+  g.font = 'bold 24px system-ui'; g.textAlign = 'center';
+  if (B.freeze) { g.fillStyle = '#bfeaff'; g.fillText(`FREEZE ×${B.freeze}`, W * 0.2, 160); }
+  if (B.nuke) { g.fillStyle = '#ffd36b'; g.fillText(`NUKE ×${B.nuke}`, W * 0.8, 160); }
+  if (B.frozen) { g.fillStyle = '#e0f6ff'; g.font = 'bold 30px system-ui'; g.fillText(`FROZEN ${B.freezeT.toFixed(1)}`, W / 2, 130); }
+});
 // Clap charges: small glowing hand icons between the two combos.
 comboHud.extras.push((g, W) => {
   const n = game.clap.charges;
@@ -171,6 +179,16 @@ game.pickups.onCollect = (p, hand) => {
     });
     for (const h of hands) player.haptic(0.8, 150, h);
     playSample('upgrade', { gain: 0.8, rate: 0.9 });
+    return;
+  }
+  if (p.kind === 'freeze' || p.kind === 'nuke') { // bombs: held until used
+    game.bombs.give(p.kind);
+    for (const h of hands) player.haptic(0.8, 150, h);
+    playSample('upgrade', { gain: 0.8, rate: p.kind === 'nuke' ? 0.6 : 1.1 });
+    director.banner.show(p.kind === 'nuke' ? 'NUKE READY' : 'FREEZE READY', {
+      sub: p.kind === 'nuke' ? 'both hands over your head, hold both triggers 1 s' : 'cross your arms, then sweep them out (safe!)',
+      hold: 3, dist: 3.4, follow: true,
+    });
     return;
   }
   if (p.kind === 'fuel') { // flying fuel
@@ -297,7 +315,7 @@ function frame(dt, t) {
   const over = gameOver.update(dt);
   for (let i = 0; i < 2; i++) {
     const hand = hands[i], gun = guns[i];
-    if (!settings.open && !over && (director.playing || director.ready) && gun.wantsFire(dt, hand.triggerPressed)) pull(hand, gun, t);
+    if (!settings.open && !over && (director.playing || director.ready) && gun.wantsFire(dt, hand.triggerPressed) && !game.bombs.blocksFire()) pull(hand, gun, t);
     if (gun.beamT > 0) beam(dt, t, hand, gun);
     if (hand.stickPressed && !settings.open && !over && gun.beamT <= 0 && gun.dropTier()) { // back to the previous gun
       playSample('upgrade', { gain: 0.6, rate: 0.7 });
@@ -312,7 +330,7 @@ function frame(dt, t) {
   bullets.update(dt);
   game.update(dt, t);
   hud.update(dt, game);
-  comboHud.update(dt, [game.combos.left, game.combos.right], `${game.clap.charges}|${game.bossBar()?.hp ?? -1}`);
+  comboHud.update(dt, [game.combos.left, game.combos.right], `${game.clap.charges}|${game.bossBar()?.hp ?? -1}|${game.bombs.freeze}|${game.bombs.nuke}|${game.bombs.frozen ? Math.ceil(game.bombs.freezeT * 10) : 0}`);
   game.pixelScale = renderer.xr.isPresenting ? 800 // Quest 2 eye buffer
     : renderer.domElement.height / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
   status.update(dt, game, t);

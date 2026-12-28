@@ -126,6 +126,13 @@ export const T = {
   // every `every` s while you have none). A clap = the controllers coming together (within dist m) at
   // speed m/s or faster. Above your head (hands > overhead m above the eyes): an explosion sphere out to
   // radius m over blastTime s. In front: a beam `width` m wide for beamTime s, aimed by pointing both hands.
+  // Bombs (src/game/bombs.js). Freeze: the umpire's "safe" (arms crossed at the chest, then swept out
+  // past safeWide m to each side within safeWindow s) stops everything for freezeTime s. Nuke: both
+  // hands nukeUp m above your head with both triggers held nukeHold s: a blast out to nukeRadius over
+  // nukeTime s, plus nukeBoss hits on a boss. Pickups: first after *First s, then about every *Every s
+  // while you hold none of that kind.
+  bomb: { enabled: true, freezeTime: 6, safeWide: 0.42, safeWindow: 0.9, nukeHold: 1, nukeUp: 0.08, nukeRadius: 60, nukeTime: 2.4, nukeBoss: 4,
+    freezeFirst: 45, freezeEvery: 55, nukeFirst: 80, nukeEvery: 100, maxFreeze: 2, maxNuke: 1 },
   clap: { charges: 2, first: 35, every: 50, dist: 0.16, speed: 1.2, overhead: 0.05, radius: 14, blastTime: 1.0, width: 2.0, beamTime: 4.5 },
   // Ground crawlers: creep along the ground toward you at speed m/s (stop-start), first after `first` s of
   // a level that has critters, then about every `every` s, up to max at once. One reaching you (while
