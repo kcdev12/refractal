@@ -73,15 +73,20 @@ export class Director {
     }
   }
 
+  // A fresh game: from the level picked in the level select (T.level.startAt, 1 = the beach); the
+  // levels always play on in the same order from there.
+  get startIndex() { return Math.max(0, Math.min(LEVELS.length - 1, Math.round(T.level.startAt) - 1)); }
+
   restart() {
-    if (this.index !== 0) this._teardown(); // back to the beach
-    this.index = 0;
+    const start = this.startIndex;
+    if (this.index !== start || !this.env) this._teardown();
+    this.index = start;
     this.tunnel.show(false);
     this.tunnel.setFlash(0);
     this.tally.hide();
     this.banner.hide();
     this.warpButton.hide();
-    this._enter(0);
+    this._enter(start);
   }
 
   _enter(index) {

@@ -38,6 +38,7 @@ export const T = {
   // crystals together and spark chain reactions on their own. Between levels: a `warp` s tunnel.
   // After the last level it loops with everything `loopScale` times harder.
   level: {
+    startAt: 1, // level select: a new game starts at this level (1 = the beach) and plays on in order
     duration: 180, finale: 30, warp: 9, calmAlive: 6, peakAlive: 42, calmInterval: 0.9, peakInterval: 0.15,
     rampTime: 40, sparkEvery: 1.2, sparkPower: 1.6, enemyCalm: 0.6, enemyPeak: 1.6, loopScale: 1.25,
     // Level clear: "Level N clear", then clearVoiceGap s later "Prepare for warp speed", then clearPause s

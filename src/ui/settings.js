@@ -123,6 +123,7 @@ export const SETTINGS = [
   { key: 'desert.wind', label: 'Desert wind (sand + sound)', type: 'slider', min: 0, max: 1.5, step: 0.05 },
   { key: 'mono.asteroids', label: 'Black-and-white level: asteroids', type: 'toggle' },
   { key: 'mono.crashEvery', label: 'Asteroid crash every (s)', type: 'slider', min: 3, max: 30, step: 1 },
+  { key: 'level.startAt', label: 'Level select: start the game at level (next game; always played in order)', type: 'slider', min: 1, max: 7, step: 1 },
   { key: 'level.duration', label: 'Level length (s)', type: 'slider', min: 30, max: 400, step: 10 },
   { key: 'level.finale', label: 'Chaotic finale (s)', type: 'slider', min: 0, max: 90, step: 5 },
   { key: 'level.calmAlive', label: 'Crystals in the sky at the start', type: 'slider', min: 2, max: 30, step: 1 },
@@ -168,6 +169,8 @@ try {
   const saved = JSON.parse(localStorage.getItem(STORE) || '{}');
   for (const s of SETTINGS) if (s.key && s.key in saved) setPath(s.key, saved[s.key]);
 } catch { /* ignore bad storage */ }
+
+export function saveSettings() { save(); }
 
 function save() {
   const out = {};

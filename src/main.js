@@ -14,11 +14,11 @@ import { Refraction } from './fx/refract.js';
 import { Hud } from './ui/hud.js';
 import { ComboHud } from './ui/combohud.js';
 import { Callout } from './ui/callout.js';
-import { SettingsMenu } from './ui/settings.js';
+import { SettingsMenu, saveSettings } from './ui/settings.js';
 import { Status } from './ui/status.js';
 import { GameOver } from './ui/gameover.js';
 import { Spatial } from './core/spatial.js';
-import { Director } from './game/director.js';
+import { Director, LEVELS as STAGES } from './game/director.js';
 import { Tally } from './ui/tally.js';
 import { tableHTML } from './ui/highscores.js';
 import { styleOf } from './game/style.js';
@@ -121,6 +121,26 @@ function startTable() {
   if (el) el.innerHTML = tableHTML();
 }
 startTable();
+// Level select on the start screen: the levels in the order the game plays them. Picking one starts
+// a fresh game there (it carries on in order); the choice is kept (settings: level select).
+function levelSelect() {
+  const el = document.getElementById('levels');
+  if (!el) return;
+  el.innerHTML = '<b>LEVEL SELECT</b>';
+  STAGES.forEach((def, i) => {
+    const b = document.createElement('button');
+    b.textContent = `${i + 1}. ${def.name}${def.boss ? '  ·  boss' : ''}`;
+    b.className = director.startIndex === i ? 'on' : '';
+    b.onclick = () => { // the click carries on to the start screen and starts the game
+      T.level.startAt = i + 1;
+      saveSettings();
+      game.reset();
+      levelSelect();
+    };
+    el.appendChild(b);
+  });
+}
+levelSelect();
 game.pickups.onCollect = (p, hand) => {
   if (p.kind === 'heart') {
     game.heal(T.health.heal);
