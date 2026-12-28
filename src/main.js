@@ -14,7 +14,7 @@ import { Refraction } from './fx/refract.js';
 import { Hud } from './ui/hud.js';
 import { ComboHud } from './ui/combohud.js';
 import { Callout } from './ui/callout.js';
-import { SettingsMenu, saveSettings } from './ui/settings.js';
+import { SettingsMenu, saveSettings, setDifficulty, DIFFS } from './ui/settings.js';
 import { Status } from './ui/status.js';
 import { GameOver } from './ui/gameover.js';
 import { Spatial } from './core/spatial.js';
@@ -126,7 +126,20 @@ startTable();
 function levelSelect() {
   const el = document.getElementById('levels');
   if (!el) return;
-  el.innerHTML = '<b>LEVEL SELECT</b>';
+  // Difficulty: easy / medium / hard presets, or custom (your own settings sliders).
+  el.innerHTML = '<b>DIFFICULTY</b>';
+  const row = document.createElement('div');
+  row.className = 'diff';
+  DIFFS.forEach((name, i) => {
+    const b = document.createElement('button');
+    b.textContent = name;
+    b.className = Math.round(T.difficulty) === i ? 'on' : '';
+    b.title = i === 3 ? 'your own sliders in settings (Tab)' : 'enemy speed, damage, spawn rate and boss health';
+    b.onclick = (e) => { e.stopPropagation(); setDifficulty(i); levelSelect(); };
+    row.appendChild(b);
+  });
+  el.appendChild(row);
+  el.insertAdjacentHTML('beforeend', '<b>LEVEL SELECT</b>');
   STAGES.forEach((def, i) => {
     const b = document.createElement('button');
     b.textContent = `${i + 1}. ${def.name}${def.boss ? '  ·  boss' : ''}`;

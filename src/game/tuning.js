@@ -128,6 +128,8 @@ export const T = {
   // you're on the ground) hurts like a critter. They spawn spawnDist m away (or at the level's deck edge).
   crawlers: { first: 20, every: 18, max: 3, speed: 1.1, spawnDist: 16, reachDist: 0.9 },
   // Enemy movement speed multiplier (critters' lurches, crawlers, the bosses): 1.2 = 20% faster.
+  difficulty: 1, // 0 easy, 1 medium, 2 hard, 3 custom (src/ui/settings.js applies the presets)
+  damageMult: 1, // damage you take (×)
   enemySpeed: 1.2,
   // Desert wind strength (1 = the original): blowing-sand speed and amount, and the wind volume.
   desert: { wind: 0.5 },
@@ -171,7 +173,8 @@ export const T = {
   // hearts heal (capped at max).
   health: { max: 100, damage: 25, heal: 25 },
   // Bullets: colour walks the level palette's bullet gradient and the trail stretches as the gun's combo climbs.
-  bullet: { speed: 220, trailBase: 0.6, trailPerCombo: 0.3, trailMax: 14, width: 0.009, widthPerCombo: 0.0003, colorSpan: 30 },
+  // tracer: how accentuated the bullet trails are (0 = plain thin line; thicker, hotter core + glow halo).
+  bullet: { tracer: 1, speed: 220, trailBase: 0.9, trailPerCombo: 0.3, trailMax: 14, width: 0.009, widthPerCombo: 0.0003, colorSpan: 30 },
   shardHitRadius: 0.25,
   maxShards: 400,
 };

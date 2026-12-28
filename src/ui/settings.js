@@ -8,6 +8,11 @@ import { applyVolumes } from '../core/audio.js';
 // trigger to flip toggles / drag sliders. Desktop: Tab opens an HTML panel.
 // Changes persist in localStorage. Add an entry here for every new tunable feature.
 export const SETTINGS = [
+  { section: 'Difficulty' },
+  { key: 'difficulty', label: 'Difficulty (custom = your own sliders below)', type: 'slider', min: 0, max: 3, step: 1, labels: ['EASY', 'MEDIUM', 'HARD', 'CUSTOM'], apply: () => applyDifficulty() },
+  { key: 'damageMult', label: 'Damage you take (×)', type: 'slider', min: 0.2, max: 3, step: 0.05 },
+  { key: 'level.enemyCalm', label: 'Critters + crawlers: spawn rate at the start of a level', type: 'slider', min: 0, max: 3, step: 0.05 },
+  { key: 'level.enemyPeak', label: 'Critters + crawlers: spawn rate at the peak', type: 'slider', min: 0, max: 4, step: 0.05 },
   { section: 'Combo + chain reactions' },
   { key: 'missKeep', label: 'Combo kept after a miss (0.5 = half)', type: 'slider', min: 0, max: 0.9, step: 0.05 },
   { key: 'chainCountsCombo', label: 'Chain kills count toward combo', type: 'toggle' },
@@ -117,6 +122,7 @@ export const SETTINGS = [
   { key: 'health.heal', label: 'Heart heals', type: 'slider', min: 5, max: 100, step: 5 },
   { key: 'pickups.heartEvery', label: 'Heart every (s, while hurt)', type: 'slider', min: 5, max: 120, step: 5 },
   { section: 'Bullets' },
+  { key: 'bullet.tracer', label: 'Tracer glow (0 = plain thin line)', type: 'slider', min: 0, max: 2, step: 0.1 },
   { key: 'bullet.speed', label: 'Bullet speed (m/s)', type: 'slider', min: 40, max: 600, step: 10 },
   { key: 'bullet.trailPerCombo', label: 'Trail growth per combo (m)', type: 'slider', min: 0, max: 1, step: 0.05 },
   { key: 'bullet.trailMax', label: 'Max trail length (m)', type: 'slider', min: 1, max: 30, step: 1 },
@@ -176,11 +182,42 @@ try {
   for (const s of SETTINGS) if (s.key && s.key in saved) setPath(s.key, saved[s.key]);
 } catch { /* ignore bad storage */ }
 
+// ---------- difficulty presets ----------
+// Easy / medium / hard set enemy speed, the damage you take, how often critters and crawlers come
+// and the bosses' health from the defaults times a multiplier; custom uses your own sliders for
+// them. Moving one of those sliders while on a preset switches to custom (starting from the preset).
+export const DIFFS = ['EASY', 'MEDIUM', 'HARD', 'CUSTOM'];
+const PRESET = [
+  { speed: 0.8, damage: 0.6, spawn: 0.7, hp: 0.7 },
+  { speed: 1, damage: 1, spawn: 1, hp: 1 },
+  { speed: 1.25, damage: 1.5, spawn: 1.35, hp: 1.4 },
+];
+const PRESET_KEYS = {
+  enemySpeed: 'speed', damageMult: 'damage', 'level.enemyCalm': 'spawn', 'level.enemyPeak': 'spawn',
+  'boss.hp': 'hp', 'serpent.hp': 'hp', 'spider.hp': 'hp',
+};
+const custom = {}; // your own values for the preset-controlled sliders (used on custom)
+for (const k in PRESET_KEYS) custom[k] = getPath(k);
+const isCustom = () => Math.round(T.difficulty) === 3;
+export function applyDifficulty() {
+  for (const k in PRESET_KEYS) {
+    if (isCustom()) { setPath(k, custom[k]); continue; }
+    const m = PRESET[Math.round(T.difficulty)]?.[PRESET_KEYS[k]] ?? 1;
+    const v = DEFAULTS[k] * m;
+    setPath(k, k.endsWith('.hp') ? Math.max(1, Math.round(v)) : +v.toFixed(3));
+  }
+}
+applyDifficulty();
+
 export function saveSettings() { save(); }
 
 function save() {
   const out = {};
-  for (const s of SETTINGS) if (s.key && getPath(s.key) !== DEFAULTS[s.key]) out[s.key] = getPath(s.key);
+  for (const s of SETTINGS) {
+    if (!s.key) continue;
+    const v = s.key in PRESET_KEYS ? custom[s.key] : getPath(s.key); // presets aren't saved over your own values
+    if (v !== DEFAULTS[s.key]) out[s.key] = v;
+  }
   localStorage.setItem(STORE, JSON.stringify(out));
 }
 
@@ -189,17 +226,32 @@ function setValue(s, v) {
     v = Math.min(s.max, Math.max(s.min, Math.round(v / s.step) * s.step));
     v = +v.toFixed(4);
   }
+  if (s.key in PRESET_KEYS) {
+    if (!isCustom()) { // start custom from the preset's values
+      for (const k in PRESET_KEYS) custom[k] = getPath(k);
+      T.difficulty = 3;
+    }
+    custom[s.key] = v;
+  }
   setPath(s.key, v);
   s.apply?.();
   save();
 }
 
+// Pick a difficulty (the start screen buttons).
+export function setDifficulty(i) {
+  T.difficulty = i;
+  applyDifficulty();
+  save();
+}
+
 function resetAll() {
+  for (const k in PRESET_KEYS) custom[k] = DEFAULTS[k];
   for (const s of SETTINGS) if (s.key) { setPath(s.key, DEFAULTS[s.key]); s.apply?.(); }
   save();
 }
 
-const fmt = (s, v) => (s.type === 'toggle' ? (v ? 'ON' : 'OFF') : (+v.toFixed(3)).toString());
+const fmt = (s, v) => (s.type === 'toggle' ? (v ? 'ON' : 'OFF') : s.labels ? s.labels[Math.round(v)] : (+v.toFixed(3)).toString());
 
 // ---------- VR panel ----------
 const W = 1024, ROW = 52, PAD = 24;

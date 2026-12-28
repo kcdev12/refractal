@@ -509,6 +509,7 @@ export class Game {
   // (crystal touch) only stings.
   damage(n, { light = false } = {}) {
     if (this.over || n <= 0) return;
+    n = Math.max(1, Math.round(n * T.damageMult)); // difficulty
     this.health = Math.max(0, this.health - n);
     if (!light) for (const k in this.combos) this.combos[k].reset();
     for (const hand of Object.values(this.player.hands)) this.player.haptic(light ? 0.5 : 1.0, light ? 80 : 300, hand);
