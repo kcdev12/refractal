@@ -34,9 +34,10 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs881278.mp3 | [EMP Blast](https://freesound.org/s/881278/) | Qvantor | grenade shockwave (tail) |
 | fs493717.mp3 | [HandClap14.wav](https://freesound.org/s/493717/) | bastianpusch | hand clap |
 | fs366091.mp3 | [Huge Explosion Part 1 - Shockwave](https://freesound.org/s/366091/) | bevibeldesign | overhead clap blast |
-| fs651108.mp3 | [Large energy beam 3](https://freesound.org/s/651108/) | LPHypeR | clap beam |
 | fs449696.mp3 | [808 Sub Boom in C](https://freesound.org/s/449696/) | Simonaudiosuite | clap beam whoomp pulses |
-| fs214039.mp3 | [Low Bass Throb](https://freesound.org/s/214039/) | infinitelaughter | clap beam bass bed |
+| fs214427.mp3 | [42-8th Dubstep Bass c2.wav](https://freesound.org/s/214427/) | SpankMyFilth | clap beam bass wobble |
+| fs652563.mp3 | [Dark Grainy Wobble](https://freesound.org/s/652563/) | Raining-0n-Satrn | clap beam wobble |
+| fs883868.mp3 | [Alien Ship Idle Loop](https://freesound.org/s/883868/) | Qvantor | clap beam alien hum |
 | fs883854.mp3 | [Force Field Hum Loop](https://freesound.org/s/883854/) | Qvantor | shield coming on |
 | fs812750.mp3 | [Sound Design Elements Impact SFX PS 084](https://freesound.org/s/812750/) | AudioPapkin | shield block |
 | fs646831.mp3 | [Sci-Fi Impact](https://freesound.org/s/646831/) | Kierham | sky wedge going up |

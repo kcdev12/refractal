@@ -15,12 +15,15 @@ const FLAT = 9; // metres of flat ground around it
 // Height of the hills at (x, z): smooth rolling waves that grow with distance from your spot.
 export function hillHeight(x, z) {
   const dx = x - CX, dz = z - CZ, d = Math.hypot(dx, dz);
-  const ramp = THREE.MathUtils.smoothstep(d, FLAT, FLAT + 22);
+  // You stand on a flat plateau; beyond its edge the ground rolls away below you in green hills
+  // (mostly lower than you, so you look down over them), rising again into far ridges.
+  const ramp = THREE.MathUtils.smoothstep(d, FLAT, FLAT + 16);
   const h = 3.2 * Math.sin(x * 0.045 + 1.3) * Math.cos(z * 0.038 - 0.4)
     + 2.0 * Math.sin((x + z) * 0.071 + 2.1)
     + 1.3 * Math.cos(x * 0.11 - z * 0.06)
     + 0.6 * Math.sin(x * 0.21 + z * 0.17);
-  return ramp * (h + 2.5 + d * 0.035) * 1.6;
+  const drop = -7 * THREE.MathUtils.smoothstep(d, FLAT, FLAT + 20) + 10 * THREE.MathUtils.smoothstep(d, 120, 300);
+  return ramp * h * 1.3 + drop;
 }
 
 const groundVert = /* glsl */ `
@@ -45,16 +48,16 @@ void main() {
   float light = 0.35 + 0.65 * max(0.0, dot(n, normalize(vec3(-0.4, 0.8, -0.5))));
   float d = length(vW.xz - uCenter.xz);
   vec3 base = vec3(0.01, 0.07, 0.035) * light;
-  // the grid: fine lines every 2 m, brighter major lines every 10 m
-  float fine = gridLine(vW.xz, 2.0, 1.2);
-  float major = gridLine(vW.xz, 10.0, 1.8);
+  // the grid: fine lines every 0.75 m, brighter major lines every 3 m
+  float fine = gridLine(vW.xz, 0.75, 1.1);
+  float major = gridLine(vW.xz, 3.0, 1.6);
   // fade the fine grid out with distance (it would shimmer), keep the major one longer
-  float fade = 1.0 - smoothstep(30.0, 90.0, d);
-  float fadeM = 1.0 - smoothstep(80.0, 220.0, d);
+  float fade = 1.0 - smoothstep(18.0, 60.0, d);
+  float fadeM = 1.0 - smoothstep(50.0, 160.0, d);
   // pulses of light running outward over the grid
   float pulse = pow(0.5 + 0.5 * sin(d * 0.35 - uTime * 2.2), 14.0) * (1.0 - smoothstep(10.0, 120.0, d));
   // contour lines along the hill height
-  float contour = (1.0 - smoothstep(0.0, fwidth(vW.y) * 1.5, abs(fract(vW.y / 1.5) - 0.5) * 1.5 - 0.7)) * step(0.3, vW.y) * 0.25;
+  float contour = (1.0 - smoothstep(0.0, fwidth(vW.y) * 1.5, abs(fract(vW.y / 1.5) - 0.5) * 1.5 - 0.7)) * step(0.3, abs(vW.y)) * 0.25;
   vec3 lineCol = vec3(0.25, 1.0, 0.45);
   vec3 col = base + lineCol * (fine * 0.45 * fade + major * 0.9 * fadeM + contour * fade) * (0.75 + 1.4 * pulse)
            + vec3(0.1, 0.6, 0.3) * pulse * 0.08;
@@ -67,7 +70,7 @@ void main() {
 // The ground: a square grid of rings, dense near you and coarse far away (a radial mesh).
 function groundGeometry() {
   const rings = [0, 3, 6, 9];
-  for (let r = 12; r < 340; r *= 1.075) rings.push(r);
+  for (let r = 10.5; r < 340; r *= 1.06) rings.push(r);
   const SEG = 128, pos = [], idx = [];
   for (let i = 0; i < rings.length; i++) {
     for (let j = 0; j < SEG; j++) {
@@ -77,7 +80,7 @@ function groundGeometry() {
   }
   for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < SEG; j++) {
     const a = i * SEG + j, b = i * SEG + (j + 1) % SEG, c = a + SEG, d = b + SEG;
-    idx.push(a, c, b, b, c, d);
+    idx.push(a, b, c, b, d, c); // wound to face up (seen from above)
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

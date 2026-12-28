@@ -40,6 +40,11 @@
       #gameover .newhs { color: #ffe36b; font-weight: bold; font-size: 28px; }
       #gameover input { font: bold 44px ui-monospace, monospace; width: 4.2ch; text-align: center; text-transform: uppercase;
                         background: #2a0a40; color: #fff; border: 2px solid #ffe36b; border-radius: 12px; padding: 4px 8px; }
+      #levels { margin: 14px auto 4px; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+      #levels b { color: #ffe36b; font: bold 20px system-ui, sans-serif; }
+      #levels button { font: 17px system-ui, sans-serif; min-width: 260px; padding: 6px 18px; border-radius: 999px; cursor: pointer;
+                       border: 1px solid #fff5; background: #1a0830cc; color: #fff; text-align: left; }
+      #levels button.on { border-color: #ffe36b; color: #ffe36b; background: #3a1050; }
       #tally h2 { margin: 0 0 6px; font: italic 900 36px system-ui, sans-serif; letter-spacing: 2px; }
       #tally .total { font-size: 40px; font-weight: bold; margin-top: 8px; }
     </style>
@@ -51,6 +56,7 @@
       <div><h1 style="letter-spacing:.3em">REFRACTAL</h1>
       Click to play on desktop (mouse look, click shoot, WASD; H or the Controls button for all keys)<br />or use Enter VR below.<br />
       <a href="https://2amcartridge.vercel.app/" onclick="event.stopPropagation()" style="color:#9ff;font-size:.8em">Back to 2AM Cartridge</a>
+      <div id="levels"></div>
       <div id="start-hs"></div></div>
     </div>
     <script type="module" src="/src/main.js"></script>

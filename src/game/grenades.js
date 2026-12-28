@@ -58,6 +58,8 @@ export class Grenades {
       if (bh) { best = 0.5; hit = { boss: bh }; }
       const sh = !bh && game.serpent.segmentHit(g.prev, g.pos);
       if (sh) { best = 0.5; hit = { serpent: sh }; }
+      const dh = !bh && !sh && game.spider.segmentHit(g.prev, g.pos);
+      if (dh) { best = 0.5; hit = { spider: dh }; }
       for (const c of game.crystals.list) {
         if (c.pending > 0) continue;
         const f = segHit(g.prev, g.pos, c.pos, c.radius + 0.15);
@@ -70,7 +72,7 @@ export class Grenades {
       const gy = game.groundY(g.pos.x, g.pos.z);
       let ground = false;
       if (!hit && g.pos.y <= gy + 0.05) { ground = true; g.pos.y = gy + 0.05; }
-      if (hit && !hit.boss && !hit.serpent) g.pos.lerpVectors(g.prev, g.pos, best);
+      if (hit && !hit.boss && !hit.serpent && !hit.spider) g.pos.lerpVectors(g.prev, g.pos, best);
       if (hit || ground || g.age > G.fuse) {
         this.list.splice(i, 1);
         game.grenadeBurst(g, hit, ground);

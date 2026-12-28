@@ -92,10 +92,19 @@ export const SETTINGS = [
   { key: 'crawlers.max', label: 'Max crawlers at once', type: 'slider', min: 1, max: 4, step: 1 },
   { key: 'crawlers.speed', label: 'Crawler speed (m/s)', type: 'slider', min: 0.3, max: 3, step: 0.1 },
   { key: 'spatial.crawlers', label: '3D crawler sound', type: 'slider', min: 0, max: 2, step: 0.05 },
+  { key: 'city.toxic', label: 'City: toxic street damage per second', type: 'slider', min: 0, max: 20, step: 1 },
+  { key: 'spider.enabled', label: 'Mech spider boss at the end of the city level', type: 'toggle' },
+  { key: 'spider.hp', label: 'Spider: eye hits to defeat', type: 'slider', min: 3, max: 60, step: 1 },
+  { key: 'spider.landDamage', label: 'Spider: damage when it lands on you', type: 'slider', min: 0, max: 50, step: 1 },
+  { key: 'spider.perchTime', label: 'Spider: perches for (s)', type: 'slider', min: 0.5, max: 8, step: 0.5 },
+  { key: 'spider.windup', label: 'Spider: pounce warning (s)', type: 'slider', min: 0.3, max: 3, step: 0.1 },
   { key: 'boss.enabled', label: 'Boss at the end of the warp level', type: 'toggle' },
   { key: 'boss.hp', label: 'Boss: head hits to defeat', type: 'slider', min: 3, max: 60, step: 1 },
   { key: 'boss.fireEvery', label: 'Boss fires every (s)', type: 'slider', min: 0.5, max: 6, step: 0.1 },
   { key: 'boss.bendEvery', label: 'Boss bends forward every (s)', type: 'slider', min: 3, max: 20, step: 0.5 },
+  { key: 'boss.modeEvery', label: 'Boss stands upright for (s) between four-limb runs', type: 'slider', min: 3, max: 30, step: 1 },
+  { key: 'boss.crawlTime', label: 'Boss on four limbs for (s)', type: 'slider', min: 0, max: 20, step: 1 },
+  { key: 'boss.bendAngle', label: 'Boss bend angle (rad)', type: 'slider', min: 0.2, max: 1.4, step: 0.05 },
   { key: 'boss.speed', label: 'Boss advance speed (m/s)', type: 'slider', min: 0, max: 1.5, step: 0.05 },
   { key: 'serpent.enabled', label: 'Crystal serpent at the end of the desert', type: 'toggle' },
   { key: 'serpent.hp', label: 'Serpent: core hits to defeat', type: 'slider', min: 3, max: 80, step: 1 },
@@ -120,6 +129,7 @@ export const SETTINGS = [
   { key: 'desert.wind', label: 'Desert wind (sand + sound)', type: 'slider', min: 0, max: 1.5, step: 0.05 },
   { key: 'mono.asteroids', label: 'Black-and-white level: asteroids', type: 'toggle' },
   { key: 'mono.crashEvery', label: 'Asteroid crash every (s)', type: 'slider', min: 3, max: 30, step: 1 },
+  { key: 'level.startAt', label: 'Level select: start the game at level (next game; always played in order)', type: 'slider', min: 1, max: 7, step: 1 },
   { key: 'level.duration', label: 'Level length (s)', type: 'slider', min: 30, max: 400, step: 10 },
   { key: 'level.finale', label: 'Chaotic finale (s)', type: 'slider', min: 0, max: 90, step: 5 },
   { key: 'level.calmAlive', label: 'Crystals in the sky at the start', type: 'slider', min: 2, max: 30, step: 1 },
@@ -165,6 +175,8 @@ try {
   const saved = JSON.parse(localStorage.getItem(STORE) || '{}');
   for (const s of SETTINGS) if (s.key && s.key in saved) setPath(s.key, saved[s.key]);
 } catch { /* ignore bad storage */ }
+
+export function saveSettings() { save(); }
 
 function save() {
   const out = {};

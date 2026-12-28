@@ -38,6 +38,7 @@ export const T = {
   // crystals together and spark chain reactions on their own. Between levels: a `warp` s tunnel.
   // After the last level it loops with everything `loopScale` times harder.
   level: {
+    startAt: 1, // level select: a new game starts at this level (1 = the beach) and plays on in order
     duration: 180, finale: 30, warp: 9, calmAlive: 6, peakAlive: 42, calmInterval: 0.9, peakInterval: 0.15,
     rampTime: 40, sparkEvery: 1.2, sparkPower: 1.6, enemyCalm: 0.6, enemyPeak: 1.6, loopScale: 1.25,
     // Level clear: "Level N clear", then clearVoiceGap s later "Prepare for warp speed", then clearPause s
@@ -144,9 +145,15 @@ export const T = {
   // toward you at speed m/s and stops stopDist m away; bends forward every ~bendEvery s for bendHold s
   // (bendAngle rad) to show its head top; fires `volley` green shots every ~fireEvery s (shotSpeed m/s,
   // shotDamage each); touching it costs touchDamage. weakRadius: size of the head-top target (m).
+  // City rooftops: health lost per second while standing on the toxic street.
+  city: { toxic: 4 },
+  // City boss: the mech spider. hp = eye hits. It perches perchTime s, then pounces (chance pounce) or
+  // leaps to another roof; a pounce crouches windup s with a ring on your spot, then a jumpTime s
+  // leap (jumpHeight m arc); landing within landRadius m of you costs landDamage.
+  spider: { enabled: true, hp: 24, perchTime: 3, pounce: 0.65, windup: 1.1, jumpTime: 1.3, jumpHeight: 7, landRadius: 3.2, landDamage: 20, touchDamage: 5, weakRadius: 0.5, crystals: 12, deathTime: 2.4 },
   boss: {
-    enabled: true, hp: 20, startDist: 22, speed: 0.35, stopDist: 4.5, bendEvery: 7, bendHold: 2.5, bendAngle: 1.2,
-    fireEvery: 1.8, volley: 2, shotSpeed: 6, shotDamage: 1, shotHitRadius: 0.35, touchDamage: 5, weakRadius: 0.6, crystals: 12, deathTime: 2.4,
+    enabled: true, hp: 20, startDist: 22, speed: 0.35, stopDist: 4.5, bendEvery: 7, bendHold: 2.5, bendAngle: 0.7, modeEvery: 9, crawlTime: 7,
+    fireEvery: 1.8, volley: 2, shotSpeed: 6, shotDamage: 1, shotHitRadius: 0.35, touchDamage: 5, weakRadius: 0.4, crystals: 12, deathTime: 2.4,
   },
   // Final boss (end of the desert): the crystal sand serpent. hp = core hits to kill. It rumbles under
   // the sand for underTime s (positional), breaches breachDist m from you in breachTime s, rears up
