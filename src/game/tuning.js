@@ -128,6 +128,8 @@ export const T = {
   // you're on the ground) hurts like a critter. They spawn spawnDist m away (or at the level's deck edge).
   crawlers: { first: 20, every: 18, max: 3, speed: 1.1, spawnDist: 16, reachDist: 0.9 },
   // Enemy movement speed multiplier (critters' lurches, crawlers, the bosses): 1.2 = 20% faster.
+  difficulty: 1, // 0 easy, 1 medium, 2 hard, 3 custom (src/ui/settings.js applies the presets)
+  damageMult: 1, // damage you take (×)
   enemySpeed: 1.2,
   // Desert wind strength (1 = the original): blowing-sand speed and amount, and the wind volume.
   desert: { wind: 0.5 },
