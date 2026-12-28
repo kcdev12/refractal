@@ -14,6 +14,8 @@ export const PLAYLISTS = {
   warp: ['warp'], // driving, spacey
   battle: ['battle'], // orchestral-leaning sci-fi
   mono: ['mono'], // stark, minimal
+  city: ['city'], // night synthwave
+  hills: ['hills'], // digital, glitchy synthwave
 };
 
 class Voice {

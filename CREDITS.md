@@ -103,6 +103,8 @@ loudness-matches them into `public/audio/music/*.ogg`.
 | fs436130.mp3 | [Em Pentatonic Pads 80bpm.WAV](https://freesound.org/s/436130/) | BuytheField | level 1 (`beach2`) |
 | fs829151.mp3 | [Angelic heaven atmosphere](https://freesound.org/s/829151/) | numerocuatro | level 1 (`beach3`) |
 | fs686838.mp3 | [Desert ambient music](https://freesound.org/s/686838/) | ZHRØ | alien desert (`desert`) |
+| fs665188.mp3 | [The visitor.flac](https://freesound.org/s/665188/) | ir0nwave | city rooftops (`city`) |
+| fs460357.mp3 | [Circuit Synthwave](https://freesound.org/s/460357/) | Doctor_Dreamchip | digital hills (`hills`) |
 | fs473996.mp3 | [Space Arp F Chords.wav](https://freesound.org/s/473996/) | BuytheField | warp deck (`warp`) |
 | fs518933.mp3 | [Interstellar sound space orchestral](https://freesound.org/s/518933/) | hicixama | space battle (`battle`) |
 | fs332802.mp3 | [Drone 070116 03](https://freesound.org/s/332802/) | cabled_mess | monochrome (`mono`) |

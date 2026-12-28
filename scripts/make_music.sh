@@ -21,3 +21,5 @@ track $src/fs686838.mp3 1 232 desert # warm, sparse desert ambient
 track $src/fs473996.mp3 1.5 150.8 warp # driving space arp
 track $src/fs518933.mp3 0 164 battle   # orchestral sci-fi
 track $src/fs332802.mp3 0 124.8 mono   # stark drone
+track $src/fs665188.mp3 0.5 203.5 city # night synthwave
+track $src/fs460357.mp3 0.5 192 hills  # digital glitchy synthwave
