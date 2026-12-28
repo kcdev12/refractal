@@ -10,6 +10,10 @@ import { playSample } from '../core/audio.js';
 // thrusters, slowly advancing, and fires slow green projectiles at you (1 damage each). Touching it
 // hurts (5). Defeat: chained blasts, then a huge explosion, then the level clears.
 //
+// It has six arms and two legs. Now and then it drops onto four limbs (the legs and its lowest pair
+// of arms, which stretch down to the ground) and guns at you with the other four arms and the twin
+// shoulder cannons, faster; then it stands up again. Eight guns in all.
+//
 // One draw call: all voxels in one face-culled geometry; each voxel carries a part id and the
 // vertex shader moves it with that part's matrix (legs, torso, head, six arms).
 const V = 0.17; // voxel size (m)
@@ -46,6 +50,9 @@ function buildModel() {
     for (let y = 15; y <= 21; y += 2) put(s * 5, y, 4, C.light, P.torso, 0.7); // vents
     box(s < 0 ? -8 : 7, s < 0 ? -7 : 8, 20, 23, -2, 2, C.light, P.torso); // shoulder pads
     put(s * 8, 23, 0, C.hi, P.torso, 0.8);
+    // shoulder cannon: a long twin barrel over each shoulder pad
+    box(s < 0 ? -8 : 7, s < 0 ? -7 : 8, 24, 25, -2, 1, C.deep, P.torso);
+    for (const bx of s < 0 ? [-8, -7] : [7, 8]) { box(bx, bx, 25, 25, 2, 6, C.metal, P.torso); put(bx, 25, 7, C.core, P.torso, 1.0); }
   }
   box(-1, 1, 24, 24, -1, 1, C.metal, P.head); // neck
   // Head: blocky helm with a glowing visor and side fins; the red weak spot on top.
@@ -53,8 +60,8 @@ function buildModel() {
   box(-2, 2, 27, 28, 4, 4, C.visor, P.head, 1.0);
   put(-1, 28, 5, C.hi, P.head, 1.0); put(1, 28, 5, C.hi, P.head, 1.0);
   for (const s of [-1, 1]) { box(s * 4, s * 4, 26, 29, -1, 1, C.deep, P.head); put(s * 5, 29, 0, C.hi, P.head, 0.8); }
-  box(-2, 2, 31, 31, -2, 2, (x, y, z) => (Math.abs(x) + Math.abs(z) < 3 ? C.redhi : C.red), P.head, 1.0);
-  box(-1, 1, 32, 32, -1, 1, C.redhi, P.head, 1.0);
+  box(-1, 1, 31, 31, -1, 1, (x, y, z) => (x === 0 && z === 0 ? C.redhi : C.red), P.head, 1.0); // small red weak spot
+  put(0, 32, 0, C.redhi, P.head, 1.0);
   // Six arms: three per side (upper, mid, low): out from the shoulder, down, then forward to a blaster.
   const shoulders = [];
   [22, 19, 16].forEach((ys, i) => {
@@ -97,7 +104,8 @@ function buildModel() {
   g.setAttribute('aPart', new THREE.Float32BufferAttribute(part, 1));
   g.setAttribute('aGlow', new THREE.Float32BufferAttribute(glow, 1));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 3, 0), 7);
-  return { geometry: g, shoulders, voxels: [...vox.entries()] };
+  const cannons = [-1, 1].map((s) => new THREE.Vector3(s * 7.5 * V, 25.5 * V, 7.5 * V)); // torso-local muzzles
+  return { geometry: g, shoulders, cannons, voxels: [...vox.entries()] };
 }
 
 const vert = /* glsl */ `
@@ -154,8 +162,9 @@ const GREEN2 = new THREE.Color(0.6, 1, 0.55);
 export class Boss {
   constructor(scene, particles, shards, player, game) {
     Object.assign(this, { scene, particles, shards, player, game });
-    const { geometry, shoulders, voxels } = buildModel();
+    const { geometry, shoulders, cannons, voxels } = buildModel();
     this.shoulders = shoulders;
+    this.cannons = cannons;
     this.voxels = voxels;
     this.parts = Array.from({ length: 9 }, () => new THREE.Matrix4());
     this.material = new THREE.ShaderMaterial({
@@ -194,6 +203,9 @@ export class Boss {
     this.t = 0;
     this.bend = 0;
     this.bendT = T.boss.bendEvery * 0.6;
+    this.crawl = 0; // 0 = upright on two legs, 1 = down on four (two legs + the lowest pair of arms)
+    this.crawlWant = 0;
+    this.modeT = T.boss.modeEvery * 0.7;
     this.fireT = 2.5;
     this.touchT = 0;
     this.hitFlash = 0;
@@ -219,15 +231,32 @@ export class Boss {
     const sway = Math.sin(t * 1.6) * 0.04;
     legs.makeRotationX(sway * 0.5);
     _a.set(0, HIP_Y * V, 0);
-    torso.makeTranslation(_a.x, _a.y, _a.z).multiply(_m.makeRotationX(this.bend * T.boss.bendAngle + sway)).multiply(_m2.makeTranslation(-_a.x, -_a.y, -_a.z));
+    const pitch = this.bend * T.boss.bendAngle + this.crawl * 0.55 + sway;
+    torso.makeTranslation(_a.x, _a.y, _a.z).multiply(_m.makeRotationX(pitch)).multiply(_m2.makeTranslation(-_a.x, -_a.y, -_a.z));
     _a.set(0, NECK_Y * V, 0);
     head.copy(torso).multiply(_m.makeTranslation(_a.x, _a.y, _a.z)).multiply(_m2.makeRotationY(Math.sin(t * 0.7) * 0.25 * (1 - this.bend))).multiply(_m.makeTranslation(-_a.x, -_a.y, -_a.z));
+    this.mesh.updateMatrixWorld();
     this.shoulders.forEach((s, i) => {
       const side = i % 2 ? 1 : -1, row = Math.floor(i / 2);
-      const swing = Math.sin(t * 2.2 + row * 1.3 + side) * 0.35 - (this.aimArm === i ? 0.6 * this.armKick : 0);
-      const out = side * (0.15 + 0.12 * Math.sin(t * 1.3 + i));
+      let swing = Math.sin(t * 2.2 + row * 1.3 + side) * 0.35 - (this.aimArm === i ? 0.6 * this.armKick : 0);
+      let out = side * (0.15 + 0.12 * Math.sin(t * 1.3 + i));
+      let k = 1;
+      if (row === 2 && this.crawl > 0.01) {
+        // Walking on these: the forearm points straight down to the ground and stretches to reach it,
+        // stepping in turn.
+        const step = Math.sin(t * 3.2 + side * 1.6) * 0.18;
+        const down = Math.PI / 2 - pitch + step;
+        swing = THREE.MathUtils.lerp(swing, down, this.crawl);
+        out = THREE.MathUtils.lerp(out, side * 0.22, this.crawl);
+        _b.copy(s.pivot).applyMatrix4(_m.multiplyMatrices(this.mesh.matrixWorld, torso));
+        const reach = (_b.y - this.mesh.position.y + 0.25 - Math.max(0, Math.sin(t * 3.2 + side * 1.6)) * 0.3) / (7.5 * V);
+        k = THREE.MathUtils.lerp(1, Math.max(1, reach), this.crawl);
+      } else if (row < 2 && this.crawl > 0.01) {
+        swing = THREE.MathUtils.lerp(swing, -pitch * 0.9 + Math.sin(t * 2.6 + i) * 0.12, this.crawl); // gunning forward
+      }
       this.parts[3 + i].copy(torso).multiply(_m.makeTranslation(s.pivot.x, s.pivot.y, s.pivot.z))
         .multiply(_m2.makeRotationFromEuler(new THREE.Euler(swing - this.bend * 0.6, 0, out)))
+        .multiply(_m2.makeScale(1, 1, k))
         .multiply(_m.makeTranslation(-s.pivot.x, -s.pivot.y, -s.pivot.z));
     });
     this.mesh.updateMatrixWorld();
@@ -364,10 +393,18 @@ export class Boss {
       if ((this.stepT -= dt) <= 0) { this.stepT = 1.5; playSample('bossstep', { gain: 0.45, rate: 0.9 + Math.random() * 0.15 }); }
     }
     p.y = 0.25 + Math.sin(t * 1.4) * 0.08;
-    // Bend forward now and then, showing the weak spot.
+    // Now and then it drops onto four limbs (two legs and its lowest pair of arms) and guns at you
+    // with the other four arms and the shoulder cannons, then stands up again.
+    if ((this.modeT -= dt) <= 0) {
+      this.crawlWant = this.crawlWant ? 0 : 1;
+      this.modeT = (this.crawlWant ? B.crawlTime : B.modeEvery) * (0.8 + Math.random() * 0.4);
+      playSample('bossstep', { gain: 0.7, rate: 0.6 });
+    }
+    this.crawl += (this.crawlWant - this.crawl) * Math.min(1, dt * 1.8);
+    // Bend forward now and then (upright only), showing the weak spot.
     this.bendT -= dt;
     let want = 0;
-    if (this.bendT <= 0) {
+    if (this.bendT <= 0 && this.crawl < 0.2) {
       const k = -this.bendT;
       if (k < B.bendHold + 1.6) want = 1;
       else this.bendT = B.bendEvery * (0.8 + Math.random() * 0.4);
@@ -377,8 +414,10 @@ export class Boss {
     this._pose(t);
     // Fire green projectiles from the blaster tips (not while bent over).
     if (this.state === 'in' && this.bend < 0.3 && (this.fireT -= dt) <= 0) {
-      this.fireT = B.fireEvery * (0.7 + Math.random() * 0.6);
-      for (let k = 0; k < B.volley; k++) this._fire(Math.floor(Math.random() * 6));
+      const four = this.crawl > 0.5; // on four limbs: faster volleys from the four free arms plus the cannons
+      this.fireT = B.fireEvery * (four ? 0.55 : 1) * (0.7 + Math.random() * 0.6);
+      for (let k = 0; k < B.volley + (four ? 1 : 0); k++) this._fire(four ? Math.floor(Math.random() * 4) : Math.floor(Math.random() * 6));
+      if (Math.random() < (four ? 0.8 : 0.4)) this._fire(6 + (Math.random() < 0.5 ? 0 : 1)); // a shoulder cannon
     }
     // Touching it hurts.
     this.touchT = Math.max(0, this.touchT - dt);
@@ -410,8 +449,9 @@ export class Boss {
 
   _fire(arm) {
     if (this.shots.length >= MAXP) return;
-    const s = this.shoulders[arm];
-    const tip = s.tip.clone().applyMatrix4(_m.multiplyMatrices(this.mesh.matrixWorld, this.parts[3 + arm]));
+    const tip = arm >= 6
+      ? this.cannons[arm - 6].clone().applyMatrix4(_m.multiplyMatrices(this.mesh.matrixWorld, this.parts[P.torso]))
+      : this.shoulders[arm].tip.clone().applyMatrix4(_m.multiplyMatrices(this.mesh.matrixWorld, this.parts[3 + arm]));
     this.player.camera.getWorldPosition(_head);
     _a.subVectors(_head, tip).add(_b.set((Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.5, 0)).normalize().multiplyScalar(T.boss.shotSpeed);
     this.shots.push({ pos: tip, vel: _a.clone(), life: 9 });

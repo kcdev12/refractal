@@ -145,8 +145,8 @@ export const T = {
   // (bendAngle rad) to show its head top; fires `volley` green shots every ~fireEvery s (shotSpeed m/s,
   // shotDamage each); touching it costs touchDamage. weakRadius: size of the head-top target (m).
   boss: {
-    enabled: true, hp: 20, startDist: 22, speed: 0.35, stopDist: 4.5, bendEvery: 7, bendHold: 2.5, bendAngle: 1.2,
-    fireEvery: 1.8, volley: 2, shotSpeed: 6, shotDamage: 1, shotHitRadius: 0.35, touchDamage: 5, weakRadius: 0.6, crystals: 12, deathTime: 2.4,
+    enabled: true, hp: 20, startDist: 22, speed: 0.35, stopDist: 4.5, bendEvery: 7, bendHold: 2.5, bendAngle: 0.7, modeEvery: 9, crawlTime: 7,
+    fireEvery: 1.8, volley: 2, shotSpeed: 6, shotDamage: 1, shotHitRadius: 0.35, touchDamage: 5, weakRadius: 0.4, crystals: 12, deathTime: 2.4,
   },
   // Final boss (end of the desert): the crystal sand serpent. hp = core hits to kill. It rumbles under
   // the sand for underTime s (positional), breaches breachDist m from you in breachTime s, rears up
