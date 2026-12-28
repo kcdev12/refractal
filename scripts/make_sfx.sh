@@ -187,5 +187,20 @@ norm "$tmp/nc.wav" $out/nukecharge.mp3
 ffmpeg -loglevel error -y -i $src/fs741175.mp3 -af "atrim=0:9,afade=t=out:st=6:d=3" "$tmp/nk.wav"
 norm "$tmp/nk.wav" $out/nuke.mp3
 
+# Prism crystal break: a laser zip through crystal glass.
+ffmpeg -loglevel error -y -i $src/fs517763.mp3 -i $src/fs417981.mp3 -filter_complex "\
+[0]atrim=0:1.0,asetpts=PTS-STARTPTS,volume=0.8[a];[1]atrim=0:1.2,asetpts=PTS-STARTPTS,highpass=f=600[b];\
+[a][b]amix=inputs=2:normalize=0,afade=t=out:st=0.8:d=0.4" "$tmp/pr.wav"
+norm "$tmp/pr.wav" $out/prism.mp3
+
+# Spore crystal break: a burst of little pops (seeds flying out).
+ffmpeg -loglevel error -y -i $src/fs882266.mp3 -af "atrim=0:1.2,afade=t=out:st=0.9:d=0.3" "$tmp/sp.wav"
+norm "$tmp/sp.wav" $out/spore.mp3
+
+# Gyro crystal break: a spinning metal ring with a coin shimmer on top.
+ffmpeg -loglevel error -y -i $src/fs405764.mp3 -i $src/fs248143.mp3 -filter_complex "\
+[0]atrim=0:1.4,asetpts=PTS-STARTPTS[a];[1]volume=0.7[b];[a][b]amix=inputs=2:normalize=0,afade=t=out:st=1.0:d=0.4" "$tmp/gy.wav"
+norm "$tmp/gy.wav" $out/gyro.mp3
+
 rm -rf "$tmp"
 ls -la $out

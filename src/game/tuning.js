@@ -126,6 +126,12 @@ export const T = {
   // every `every` s while you have none). A clap = the controllers coming together (within dist m) at
   // speed m/s or faster. Above your head (hands > overhead m above the eyes): an explosion sphere out to
   // radius m over blastTime s. In front: a beam `width` m wide for beamTime s, aimed by pointing both hands.
+  // Newer crystal types. Prism: six straight rays `length` m (x sqrt(power)), `width` m thick, plus
+  // `reach` m hit margin. Spore: `seeds` seeker seeds at `speed` m/s to the nearest crystals within
+  // `reach` m. Gyro: three rings out to `radius` m over `time` s, `thick` m hit margin off the plane.
+  prism: { length: 14, width: 0.12, reach: 0.35 },
+  spore: { seeds: 6, reach: 9, speed: 16 },
+  gyro: { radius: 7, time: 0.6, thick: 0.6 },
   // Sand burrowers (src/game/burrowers.js), sand levels only: tunnel at `speed` m/s leaving a track
   // (trackLife s), pop up for popTime s about every popEvery s (only then can you shoot them); a bite
   // within reachDist costs `damage`, then they back off for `retreat` s. First after `first` s, then

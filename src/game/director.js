@@ -30,11 +30,11 @@ export const LEVELS = [
   { name: 'City rooftops', build: buildCity, palette: 'city', music: 'battle', accent: '#ff4fc8',
     allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 0.8 }, enemiesFrom: 0.2, boss: 'spider' },
   { name: 'Black and white', build: buildMono, palette: 'mono', music: 'mono', accent: '#ffffff',
-    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1 }, enemiesFrom: 0.15 },
+    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1, prism: 0.9 }, enemiesFrom: 0.15 },
   { name: 'Digital hills', build: buildHills, palette: 'digital', music: 'warp', accent: '#5dff8f',
-    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1.2 }, enemiesFrom: 0.1, enemyBoost: 1.15 },
+    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1.2, prism: 0.8, spore: 0.9, gyro: 0.9 }, enemiesFrom: 0.1, enemyBoost: 1.15 },
   { name: 'Alien desert', build: buildDesert, palette: 'desert', music: 'desert', accent: '#ffb060',
-    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1.4 }, enemiesFrom: 0, enemyBoost: 1.3, boss: 'serpent', burrowFrom: 0.05 },
+    allow: { lightning: 1, paint: 1, mandelbrot: 1, blackhole: 1.4, prism: 0.8, spore: 0.8, gyro: 0.8 }, enemiesFrom: 0, enemyBoost: 1.3, boss: 'serpent', burrowFrom: 0.05 },
 ];
 const lerp = (a, b, t) => a + (b - a) * t;
 const _cam = new THREE.Vector3();

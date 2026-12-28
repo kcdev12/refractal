@@ -41,6 +41,11 @@ All CC0 (Creative Commons 0, public domain) from Freesound. Source files (Freeso
 | fs880760.mp3 | [Ice Spell Freeze](https://freesound.org/s/880760/) | Qvantor | freeze bomb (`freeze`) |
 | fs878599.mp3 | [Power Up Charge](https://freesound.org/s/878599/) | Qvantor | nuke charging (`nukecharge`) |
 | fs741175.mp3 | [Massive Explosion](https://freesound.org/s/741175/) | qubodup | nuke (`nuke`) |
+| fs517763.mp3 | [Laser FX #3](https://freesound.org/s/517763/) | danlucaz | prism crystal break (`prism`) |
+| fs417981.mp3 | [Glass of crystal](https://freesound.org/s/417981/) | PappaBert | prism crystal break (`prism`) |
+| fs882266.mp3 | [Cartoon Pops Popping](https://freesound.org/s/882266/) | Qvantor | spore crystal break (`spore`) |
+| fs405764.mp3 | [metal bowl - spinning - upside down 01](https://freesound.org/s/405764/) | Anthousai | gyro crystal break (`gyro`) |
+| fs248143.mp3 | [Coin Flip Shimmer](https://freesound.org/s/248143/) | dpren | gyro crystal break (`gyro`) |
 | fs883854.mp3 | [Force Field Hum Loop](https://freesound.org/s/883854/) | Qvantor | shield coming on |
 | fs812750.mp3 | [Sound Design Elements Impact SFX PS 084](https://freesound.org/s/812750/) | AudioPapkin | shield block |
 | fs646831.mp3 | [Sci-Fi Impact](https://freesound.org/s/646831/) | Kierham | sky wedge going up |
